@@ -337,10 +337,10 @@ index e804b2f..f4805a2 100644
      'El controlador debe preservar el catálogo y el ítem al filtrar, editar y volver de una escritura.'
 diff --git a/tools/php/diagnose_catalog_search.php b/tools/php/diagnose_catalog_search.php
 new file mode 100644
-index 0000000..3070b85
+index 0000000..51ee625
 --- /dev/null
 +++ b/tools/php/diagnose_catalog_search.php
-@@ -0,0 +1,194 @@
+@@ -0,0 +1,220 @@
 +<?php
 +
 +declare(strict_types=1);
@@ -349,6 +349,7 @@ index 0000000..3070b85
 +
 +use OrigenSalud\Portal\Config;
 +use OrigenSalud\Portal\Repositories\CatalogGovernanceRepository;
++use OrigenSalud\Portal\Repositories\RelationAdminRepository;
 +
 +/**
 + * Diagnóstico READ ONLY del buscador administrativo de catálogos.
@@ -523,6 +524,8 @@ index 0000000..3070b85
 +    echo 'Mensaje: ' . $exception->getMessage() . "\n";
 +}
 +
++$rows = [];
++
 +try {
 +    $rows = CatalogGovernanceRepository::items($catalog, $query);
 +    echo "CatalogGovernanceRepository::items(): " . count($rows) . " fila(s)\n";
@@ -532,6 +535,29 @@ index 0000000..3070b85
 +    }
 +} catch (Throwable $exception) {
 +    echo "CatalogGovernanceRepository::items(): FALLÓ\n";
++    echo 'Clase: ' . $exception::class . "\n";
++    echo 'Mensaje: ' . $exception->getMessage() . "\n";
++}
++
++$firstId = isset($rows[0]['id']) ? (int) $rows[0]['id'] : 1;
++echo "\nITEM_ID usado para las pruebas de detalle/foco: {$firstId}\n";
++
++try {
++    $detail = CatalogGovernanceRepository::item($catalog, $firstId);
++    echo 'CatalogGovernanceRepository::item(): '
++        . ($detail === null ? 'NULL' : 'OK ' . (string) ($detail['item']['permanent_code'] ?? '')) . "\n";
++} catch (Throwable $exception) {
++    echo "CatalogGovernanceRepository::item(): FALLÓ\n";
++    echo 'Clase: ' . $exception::class . "\n";
++    echo 'Mensaje: ' . $exception->getMessage() . "\n";
++}
++
++try {
++    $focus = (new RelationAdminRepository())->item($firstId);
++    echo 'RelationAdminRepository::item(): '
++        . ($focus === null ? 'NULL' : 'OK ' . (string) ($focus['permanent_code'] ?? '')) . "\n";
++} catch (Throwable $exception) {
++    echo "RelationAdminRepository::item(): FALLÓ\n";
 +    echo 'Clase: ' . $exception::class . "\n";
 +    echo 'Mensaje: ' . $exception->getMessage() . "\n";
 +}

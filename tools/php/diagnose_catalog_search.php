@@ -6,6 +6,7 @@ require dirname(__DIR__, 2) . '/portal/bootstrap.php';
 
 use OrigenSalud\Portal\Config;
 use OrigenSalud\Portal\Repositories\CatalogGovernanceRepository;
+use OrigenSalud\Portal\Repositories\RelationAdminRepository;
 
 /**
  * Diagnóstico READ ONLY del buscador administrativo de catálogos.
@@ -180,6 +181,8 @@ try {
     echo 'Mensaje: ' . $exception->getMessage() . "\n";
 }
 
+$rows = [];
+
 try {
     $rows = CatalogGovernanceRepository::items($catalog, $query);
     echo "CatalogGovernanceRepository::items(): " . count($rows) . " fila(s)\n";
@@ -189,6 +192,29 @@ try {
     }
 } catch (Throwable $exception) {
     echo "CatalogGovernanceRepository::items(): FALLÓ\n";
+    echo 'Clase: ' . $exception::class . "\n";
+    echo 'Mensaje: ' . $exception->getMessage() . "\n";
+}
+
+$firstId = isset($rows[0]['id']) ? (int) $rows[0]['id'] : 1;
+echo "\nITEM_ID usado para las pruebas de detalle/foco: {$firstId}\n";
+
+try {
+    $detail = CatalogGovernanceRepository::item($catalog, $firstId);
+    echo 'CatalogGovernanceRepository::item(): '
+        . ($detail === null ? 'NULL' : 'OK ' . (string) ($detail['permanent_code'] ?? '')) . "\n";
+} catch (Throwable $exception) {
+    echo "CatalogGovernanceRepository::item(): FALLÓ\n";
+    echo 'Clase: ' . $exception::class . "\n";
+    echo 'Mensaje: ' . $exception->getMessage() . "\n";
+}
+
+try {
+    $focus = (new RelationAdminRepository())->item($firstId);
+    echo 'RelationAdminRepository::item(): '
+        . ($focus === null ? 'NULL' : 'OK ' . (string) ($focus['permanent_code'] ?? '')) . "\n";
+} catch (Throwable $exception) {
+    echo "RelationAdminRepository::item(): FALLÓ\n";
     echo 'Clase: ' . $exception::class . "\n";
     echo 'Mensaje: ' . $exception->getMessage() . "\n";
 }
