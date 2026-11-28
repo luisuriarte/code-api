@@ -61,6 +61,8 @@ final class CatalogGovernanceRepository
             ? ' (EXISTS (SELECT 1 FROM public.os_catalog_identifier ei'
               . ' WHERE ei.item_id = i.id AND ei.value = :needle)) DESC,'
             : '';
+        $preferredWhere = ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version pv'
+            . ' WHERE pv.item_id = i.id AND pv.preferred_term ILIKE :query)';
         $termWhere = $term
             ? ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version sv'
               . ' JOIN public.os_catalog_term st ON st.item_version_id = sv.id'
@@ -83,7 +85,7 @@ final class CatalogGovernanceRepository
             . ' WHERE c.code = :code'
             . '   AND (i.permanent_code ILIKE :query'
             . '        OR COALESCE(v.preferred_term, \'\') ILIKE :query'
-            . $identifierWhere . $termWhere . ')'
+            . $preferredWhere . $identifierWhere . $termWhere . ')'
             . ' ORDER BY (lower(i.permanent_code) = lower(:needle)) DESC,'
             . $exactIdentifier . chr(10)
             . '          i.permanent_code'

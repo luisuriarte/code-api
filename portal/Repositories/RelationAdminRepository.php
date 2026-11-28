@@ -296,6 +296,8 @@ final class RelationAdminRepository
             . " OR COALESCE(latest.preferred_term, '') ILIKE :q"
             . ' OR EXISTS (SELECT 1 FROM public.os_catalog_identifier si'
             . ' WHERE si.item_id = i.id AND si.value ILIKE :q)'
+            . ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version pv'
+            . ' WHERE pv.item_id = i.id AND pv.preferred_term ILIKE :q)'
             . ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version sv'
             . ' JOIN public.os_catalog_term st ON st.item_version_id = sv.id'
             . ' WHERE sv.item_id = i.id AND st.term ILIKE :q))'

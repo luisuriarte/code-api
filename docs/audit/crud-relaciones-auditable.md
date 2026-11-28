@@ -138,7 +138,9 @@ Estados forzados por la función:
 
 `[P]` Segundo ajuste local, **también sin copiar al VPS**: el selector de catálogo del panel de relaciones se envía solo al cambiar (abre el listado de códigos del catálogo), el campo de búsqueda ofrece un `datalist` con códigos del catálogo, el listado vacío se rotula «Códigos del catálogo» y se añadieron las claves `lookup_list_hint` y `lookup_codes_title` en los cuatro idiomas. `php -l` limpio en los tres archivos PHP tocados y `php tests/run.php` → `OK: 4149 comprobaciones`.
 
-`[I]` Diagnóstico pendiente de datos, **solo para ejecución `READ ONLY` por el responsable**. La búsqueda de `Gestión de catálogos` está limitada al catálogo elegido y cubre `permanent_code`, `preferred_term`, `os_catalog_identifier.value` y `os_catalog_term.term`; si `caries` no existe en `DENTAR-DX`, cero filas es el resultado correcto:
+`[H]` Nuevo reporte del responsable: en **Gestión de catálogos** eligió `DENTAR-PR`, buscó `Caries` y `DNT-PR-000001` y tampoco obtuvo filas; en **Relaciones** sigue sin verse el listado inicial de códigos. `[P]` Se amplió adicionalmente la búsqueda: ahora `CatalogGovernanceRepository::items()` y `RelationAdminRepository::items()` consultan `preferred_term` de **todas** las versiones/idiomas, no solo la última en `es-AR`. El listado inicial de códigos del panel de relaciones es justamente el cambio del segundo ajuste; si no aparece, el VPS todavía no tiene ese parche aplicado.
+
+`[I]` Diagnóstico pendiente de datos, **solo para ejecución `READ ONLY` por el responsable**. La búsqueda de `Gestión de catálogos` está limitada al catálogo elegido y cubre `permanent_code`, `preferred_term` de todas las versiones, `os_catalog_identifier.value` y `os_catalog_term.term`; si `caries` no existe en el catálogo elegido, cero filas es el resultado correcto:
 
 ```sql
 SELECT i.permanent_code, v.preferred_term, t.term, t.term_type
@@ -150,6 +152,16 @@ SELECT i.permanent_code, v.preferred_term, t.term, t.term_type
     OR v.preferred_term ILIKE '%caries%'
     OR t.term ILIKE '%caries%'
  LIMIT 20;
+```
+
+`[H]` Para `DNT-PR-000001`, verificar primero que el ítem siga existiendo y en qué catálogo; la búsqueda exacta no puede fallar si esta consulta devuelve `dentar-pr`:
+
+```sql
+SELECT c.code AS catalog_code, i.id, i.permanent_code, i.status,
+       (SELECT count(*) FROM public.os_catalog_item_version v WHERE v.item_id = i.id) AS versiones
+  FROM public.os_catalog_item i
+  JOIN public.os_catalog c ON c.id = i.catalog_id
+ WHERE i.permanent_code = 'DNT-PR-000001';
 ```
 
 `[I]` Para el foco con `0` filas, la vista consulta relaciones por `item_id` del ítem elegido, en ambos sentidos, y pares por identificadores del ítem. Si el ítem con relaciones es el del nomenclador (`01.01`) y se abre el candidato `DNT-PR-000001`, el foco no cruza automáticamente entre catálogos. Verificar con `READ ONLY`, sustituyendo `<item_id>` por el `id` mostrado en el candidato:
@@ -185,15 +197,15 @@ SELECT m.source_catalog_code, m.source_code, m.target_code, m.review_status
 `[P]` Hashes del estado actual del working tree, calculados localmente:
 
 ```text
-752117b630457d1d9177108097aff4fc682b2c37ce5872a3c57b06505a3ee173  portal/Repositories/CatalogGovernanceRepository.php
-ba7a21a593e9510f90489ee8ddac56d8d6d0cd4c2c1ef940643ab678533a4ae0  portal/Repositories/RelationAdminRepository.php
+5c368a967d58a9f8591e646524872c121b12cfca1865b7c80a72b0d231720d94  portal/Repositories/CatalogGovernanceRepository.php
+13403db0da9820315ec608aea0d5524085ad0eef8fc355b923eee97bf4fa8085  portal/Repositories/RelationAdminRepository.php
 0ec3084272700187feebeefda7867a2375989388138645b81feb344f4e8bcc90  portal/Controllers/AdminRelationController.php
 c920c1853854c7b6df6cf136deb98a71974ccf7bd0fe0193a2b594ffd1053d0d  portal/Views/admin/relations/index.php
-a3b860ad5bae661d2e910d38677ba11c2e1dc8f050f1b36294ff733b058bb625  tests/run.php
-8eb7c05eba18a4bdb796cbc085a98a7c9037f61ea703c1ac44a6c83ec8d6d1fa  patches/admin_search_foco_relaciones.patch
+a655b68556f6329b7fe1346fc147151e944e91fd030d220614c72dfa8dd8cb20  tests/run.php
+33cb6dfe27f3741776712dfeb2417de53efd6377175cc10ec4f955ca888d26d0  patches/admin_search_foco_relaciones.patch
 ```
 
-`[P]` `git apply --check --reverse patches/admin_search_foco_relaciones.patch` → `EXIT=0`. El parche incluye el controlador, la vista, las cuatro traducciones y `tests/run.php`; el acta se actualiza aparte y los dos repositorios ya están en `HEAD`, por lo que no aparecen en el parche.
+`[P]` `git apply --check --reverse patches/admin_search_foco_relaciones.patch` → `EXIT=0`. El parche se generó con base `8fcab64`, que es el estado que el responsable tenía visible en el VPS; por eso incluye los dos repositorios, el controlador, la vista, las cuatro traducciones y `tests/run.php`. El commit local `afb5c6d` del responsable agrupó una parte intermedia; el acta se actualiza aparte. El agente no hizo commit, push ni deploy.
 
 ### 5.2 Referencia de aplicación (para el expediente)
 

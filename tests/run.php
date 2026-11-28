@@ -4931,12 +4931,14 @@ $check(
 $catalogGovernanceRepoSource = $auditRead('portal/Repositories/CatalogGovernanceRepository.php');
 $check(
     str_contains($catalogGovernanceRepoSource, 'si.value ILIKE :query')
+        && str_contains($catalogGovernanceRepoSource, 'pv.preferred_term ILIKE :query')
         && str_contains($catalogGovernanceRepoSource, 'st.term ILIKE :query')
         && str_contains($catalogGovernanceRepoSource, 'AS identifiers'),
     'La búsqueda del panel de catálogos debe cubrir identificadores y términos, no solo permanent_code.'
 );
 $check(
     str_contains($relationRepoSource, 'public function items(string $catalog, string $query): array')
+        && str_contains($relationRepoSource, 'pv.preferred_term ILIKE :q')
         && str_contains($relationRepoSource, 'public function itemRelations(int $itemId): array')
         && str_contains($relationRepoSource, 'public function itemMappings(int $itemId): array')
         && str_contains($relationRepoSource, 'public function itemMatches(int $itemId): array'),
