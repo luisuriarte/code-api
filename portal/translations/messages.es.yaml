@@ -1093,6 +1093,8 @@ admin:
         search_submit: 'Filtrar'
         lookup_title: 'Ver y editar relaciones de un código'
         lookup_hint: 'Elija un catálogo y busque por código permanente, identificador (por ejemplo 460105) o término; luego abra «Ver relaciones».'
+        lookup_list_hint: 'Al elegir un catálogo se abre el listado de códigos; también puede dejar el buscador vacío y presionar «Buscar código».'
+        lookup_codes_title: 'Códigos del catálogo'
         lookup_placeholder: 'Ej.: OFT-PR-000025, 460105, glaucoma'
         lookup_submit: 'Buscar código'
         lookup_empty: 'No hay códigos que coincidan con la búsqueda.'

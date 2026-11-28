@@ -40,6 +40,7 @@ final class AdminRelationController
 
         $focus = null;
         $candidates = null;
+        $codeHints = [];
 
         if ($itemId > 0) {
             try {
@@ -53,6 +54,16 @@ final class AdminRelationController
             } catch (RepositoryException) {
                 $candidates = [];
             }
+        }
+
+        if ($focus === null && $candidates === null) {
+            try {
+                $codeHints = $repo->items($catalog, '');
+            } catch (RepositoryException) {
+                $codeHints = [];
+            }
+        } else {
+            $codeHints = $candidates ?? [];
         }
 
         try {
@@ -109,6 +120,7 @@ final class AdminRelationController
             'itemId' => $itemId,
             'focus' => $focus,
             'candidates' => $candidates,
+            'codeHints' => $codeHints,
             'focusError' => $itemId > 0 && $focus === null,
             'rows' => $entity === '' ? $all : [$entity => $all[$entity] ?? []],
             'editing' => $editing,

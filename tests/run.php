@@ -4889,6 +4889,9 @@ $check(
     str_contains($relationViewSource, "t('admin.relations.draft_notice')")
         && str_contains($relationViewSource, 'Csrf::FIELD')
         && str_contains($relationViewSource, 'id="match-targets"')
+        && str_contains($relationViewSource, 'id="relation-code-hints"')
+        && str_contains($relationViewSource, 'list="relation-code-hints"')
+        && str_contains($relationViewSource, 'onchange="this.form.submit()"')
         && str_contains($relationViewSource, "t('admin.relations.resolved_as')"),
     'La vista debe advertir el estado borrador, usar CSRF y mostrar resolución por identificador.'
 );
@@ -4912,6 +4915,8 @@ foreach (['es-AR', 'es', 'en', 'pt-BR'] as $locale) {
             && isset($messages['admin']['catalogs']['relations_manage'])
             && isset($messages['admin']['relations']['lookup_title'])
             && isset($messages['admin']['relations']['candidate_view'])
+            && isset($messages['admin']['relations']['lookup_list_hint'])
+            && isset($messages['admin']['relations']['lookup_codes_title'])
             && isset($messages['admin']['relations']['col_direction']),
         'Las traducciones de ' . $locale . ' deben incluir la búsqueda por identificador y el foco por código.'
     );
@@ -4940,6 +4945,7 @@ $check(
 $check(
     str_contains($relationControllerSource, "'itemId' => \$itemId")
         && str_contains($relationControllerSource, "'candidates' => \$candidates")
+        && str_contains($relationControllerSource, "'codeHints' => \$codeHints")
         && str_contains($relationControllerSource, 'return_catalog')
         && str_contains($relationControllerSource, 'return_item'),
     'El controlador debe preservar el catálogo y el ítem al filtrar, editar y volver de una escritura.'

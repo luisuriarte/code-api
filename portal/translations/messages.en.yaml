@@ -1838,6 +1838,8 @@ admin:
         search_submit: 'Filter'
         lookup_title: 'View and edit relations for a code'
         lookup_hint: 'Choose a catalog and search by permanent code, identifier (e.g. 460105) or term; then open “View relations”.'
+        lookup_list_hint: 'Choosing a catalog opens the code list; you can also leave the search box empty and press “Search code”.'
+        lookup_codes_title: 'Catalog codes'
         lookup_placeholder: 'e.g. OFT-PR-000025, 460105, glaucoma'
         lookup_submit: 'Find code'
         lookup_empty: 'No codes match the search.'

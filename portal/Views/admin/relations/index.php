@@ -19,6 +19,7 @@ use OrigenSalud\Portal\Services\Csrf;
 /** @var int $itemId */
 /** @var array<string, mixed>|null $focus */
 /** @var list<array<string, mixed>>|null $candidates */
+/** @var list<array<string, mixed>> $codeHints */
 /** @var bool $focusError */
 
 require __DIR__ . '/../_flash.php';
@@ -38,6 +39,7 @@ $catalog = is_string($catalog ?? null) ? $catalog : '';
 $itemId = is_int($itemId ?? null) ? $itemId : 0;
 $focus = is_array($focus ?? null) ? $focus : null;
 $candidates = is_array($candidates ?? null) ? $candidates : null;
+$codeHints = is_array($codeHints ?? null) ? $codeHints : [];
 $focusError = (bool) ($focusError ?? false);
 
 $value = static function (string $key, string $default = '') use ($flashValues, $editing): string {
@@ -89,6 +91,7 @@ $rowKey = static function (string $targetEntity, array $row): string {
             <div>
                 <h2 class="text-lg font-semibold text-ink"><?= e($t('admin.relations.lookup_title')) ?></h2>
                 <p class="ui-subtitle"><?= e($t('admin.relations.lookup_hint')) ?></p>
+                <p class="ui-subtitle mt-1"><?= e($t('admin.relations.lookup_list_hint')) ?></p>
             </div>
             <?php if ($focus !== null): ?>
                 <a href="/admin/relations" class="text-sm font-medium text-teal-dark hover:underline">
@@ -101,7 +104,7 @@ $rowKey = static function (string $targetEntity, array $row): string {
             <input type="hidden" name="lookup" value="1">
             <div>
                 <label for="relation-catalog" class="ui-label"><?= e($t('admin.uvr.col_catalog')) ?></label>
-                <select id="relation-catalog" name="catalog" class="ui-input">
+                <select id="relation-catalog" name="catalog" class="ui-input" onchange="this.form.submit()">
                     <option value=""><?= e($t('admin.select')) ?></option>
                     <?php foreach ($catalogs as $catalogRow): ?>
                         <?php $catalogCode = (string) ($catalogRow['code'] ?? ''); ?>
@@ -115,12 +118,21 @@ $rowKey = static function (string $targetEntity, array $row): string {
             <div>
                 <label for="relation-code" class="ui-label"><?= e($t('admin.relations.search')) ?></label>
                 <input id="relation-code" name="q" value="<?= e($query) ?>" class="ui-input" maxlength="80"
+                       list="relation-code-hints"
                        placeholder="<?= e($t('admin.relations.lookup_placeholder')) ?>">
             </div>
             <div>
                 <button type="submit" class="ui-btn ui-btn-sm"><?= e($t('admin.relations.lookup_submit')) ?></button>
             </div>
         </form>
+
+        <datalist id="relation-code-hints">
+            <?php foreach ($codeHints as $hint): ?>
+                <?php $hintCode = (string) ($hint['permanent_code'] ?? ''); ?>
+                <?php if ($hintCode === '') { continue; } ?>
+                <option value="<?= e($hintCode) ?>"><?= e((string) ($hint['display'] ?? '')) ?></option>
+            <?php endforeach; ?>
+        </datalist>
 
         <?php if ($focusError): ?>
             <p class="ui-alert mt-4" role="alert"><?= e($t('admin.relations.focus_not_found')) ?></p>
@@ -143,7 +155,10 @@ $rowKey = static function (string $targetEntity, array $row): string {
             <?php if ($candidates === []): ?>
                 <p class="ui-empty mt-5"><?= e($t('admin.relations.lookup_empty')) ?></p>
             <?php else: ?>
-                <div class="ui-table-wrap mt-5">
+                <?php if ($query === ''): ?>
+                    <h3 class="mt-5 text-sm font-semibold text-ink"><?= e($t('admin.relations.lookup_codes_title')) ?></h3>
+                <?php endif; ?>
+                <div class="ui-table-wrap mt-3">
                     <table class="ui-table">
                         <thead>
                         <tr>
