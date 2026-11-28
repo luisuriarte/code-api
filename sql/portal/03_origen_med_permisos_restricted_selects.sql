@@ -30,6 +30,9 @@ DECLARE
 BEGIN
     FOREACH t IN ARRAY ARRAY[
         'os_concept_mapping',
+        -- El detalle de Gestión de catálogos lee las relaciones internas; sin
+        -- este SELECT, service()->item() falla y muestra "código no existe".
+        'os_catalog_relation',
         'os_terminology_system',
         'os_fee_item',
         'os_fee_schedule',
@@ -63,7 +66,7 @@ SELECT tablename,
             ELSE has_table_privilege('origen_med', 'public.' || tablename, 'SELECT')
        END AS puede_leer
   FROM (VALUES
-      ('os_concept_mapping'), ('os_terminology_system'),
+      ('os_concept_mapping'), ('os_catalog_relation'), ('os_terminology_system'),
       ('os_fee_item'), ('os_fee_schedule'), ('os_pricing_unit'),
       ('loinc_localized_text')
   ) AS v(tablename)

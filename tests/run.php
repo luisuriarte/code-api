@@ -4677,6 +4677,17 @@ $check(
         && str_contains($auditRead('sql/portal/03_origen_med_permisos_restricted_selects.sql'), 'has_table_privilege'),
     'El rol de solo lectura debe tener SELECT sobre loinc_localized_text para que «Todos» no falle.'
 );
+$relationGrantSql = $auditRead('sql/portal/03_origen_med_permisos_restricted_selects.sql');
+$relationDetailRepo = $auditRead('portal/Repositories/CatalogGovernanceRepository.php');
+$check(
+    str_contains($relationGrantSql, "'os_catalog_relation'")
+        && str_contains($relationDetailRepo, 'Relaciones internas del detalle')
+        && preg_match(
+            '/public static function relations\(int \$itemId\): array\s*\{.*?catch \(RepositoryException\) \{\s*return \[\];\s*\}/s',
+            $relationDetailRepo
+        ) === 1,
+    'El detalle de catálogos no debe caer por falta de SELECT en os_catalog_relation; la sección es opcional y el GRANT debe estar documentado.'
+);
 $check(
     str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'private const MAX_PAGE_SIZE = 100;')
         && str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'SEARCH_DOMAIN_CHUNK')

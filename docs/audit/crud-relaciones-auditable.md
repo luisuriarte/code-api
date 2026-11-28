@@ -197,16 +197,16 @@ SELECT m.source_catalog_code, m.source_code, m.target_code, m.review_status
 `[P]` Hashes del estado actual del working tree, calculados localmente:
 
 ```text
-35879820185ca64dc79eb4a917bcdb09ff50dacdb2a9ce92e93114e4059dceda  portal/Repositories/CatalogGovernanceRepository.php
+da51c63185cb51431857bbcc632b52151e48c56854e54329623d826c41198f8e  portal/Repositories/CatalogGovernanceRepository.php
 13403db0da9820315ec608aea0d5524085ad0eef8fc355b923eee97bf4fa8085  portal/Repositories/RelationAdminRepository.php
 0ec3084272700187feebeefda7867a2375989388138645b81feb344f4e8bcc90  portal/Controllers/AdminRelationController.php
 c920c1853854c7b6df6cf136deb98a71974ccf7bd0fe0193a2b594ffd1053d0d  portal/Views/admin/relations/index.php
-2db7362feffc1158bf6add0772c68ceafc1d609d55b61cc91ec6b53dd6fd0ef6  tests/run.php
-2a2b406376cc92a2093298b74686aedb2ab4ed53b155b8004332b580b4043c4b  tools/php/diagnose_catalog_search.php
-4a109aebbc333600bdffbcbd58bcc2cab3a95d204c875b1c48dbb9e8c31e38fd  patches/admin_search_foco_relaciones.patch
+483717976e76c0d8630580ac416fc9ffbd0eb4f07bb0fab837bef363da45660d  tests/run.php
+4f5cd43710069c4f468240b5a86ca66ba8f4b7230fa28aca66e75112ed78561b  tools/php/diagnose_catalog_search.php
+daa2971cf023d4573fb4effb14935622d9f46acae378b7aa4cfc3c7126c5baa8  sql/portal/03_origen_med_permisos_restricted_selects.sql
 ```
 
-`[P]` `git apply --check --reverse patches/admin_search_foco_relaciones.patch` → `EXIT=0`. El parche se generó con base `8fcab64`, que es el estado que el responsable tenía visible en el VPS; por eso incluye los dos repositorios, el controlador, la vista, las cuatro traducciones, `tests/run.php` y el script `tools/php/diagnose_catalog_search.php`. El commit local `afb5c6d` del responsable agrupó una parte intermedia; el acta se actualiza aparte. El agente no hizo commit, push ni deploy.
+`[P]` El responsable indicó que **no se generen más parches**: la entrega al VPS es por archivos completos. `patches/admin_search_foco_relaciones.patch` queda en desuso; los hashes vigentes son los de arriba. El commit local `afb5c6d` del responsable agrupó una parte intermedia; el acta se actualiza aparte. El agente no hizo commit, push ni deploy.
 
 `[P]` Script de diagnóstico `READ ONLY` para ejecutar en el VPS si el panel sigue vacío:
 
@@ -216,13 +216,19 @@ php tools/php/diagnose_catalog_search.php dentar-pr DNT-PR-000001
 php tools/php/diagnose_catalog_search.php dentar-dx Caries
 ```
 
-Imprime el DSN sin contraseña, usuario, timeout, los permisos SELECT de las tablas de catálogo, el resultado de una consulta simple, la consulta ampliada y `CatalogGovernanceRepository::items()`, con SQLSTATE y mensaje si alguna falla.
+Imprime el DSN sin contraseña, usuario, timeout, los permisos SELECT de las tablas de catálogo y detalle, el resultado de una consulta simple, la consulta ampliada, `CatalogGovernanceRepository::items()`, `item()`, el foco de relaciones, el conteo de relaciones internas y cada sección del detalle (`versions`, `relations`, `releases`, `languages`), con SQLSTATE y mensaje si alguna falla.
 
 `[H]` El responsable ejecutó el script: la conexión es correcta (`dbname=origen_codes`, usuario `origen_med`), la consulta simple devuelve `1 fila(s)`, la consulta ampliada devuelve `25 fila(s)` para `Caries`, pero `CatalogGovernanceRepository::items()` devuelve `catalog_read_unavailable`. `[I]` Hipótesis de permisos descartada: `origen_med` **sí tiene SELECT** en las cuatro tablas clínicas, según `has_table_privilege`.
 
 `[H]` Causa raíz definitiva: la consulta exacta del repositorio devuelve **`SQLSTATE 42601`, syntax error at or near "FROM"**. `$identifierColumns` terminaba en coma y se concatenaba justo antes de `FROM`, dejando `..., (SELECT ...) AS identifiers,\n FROM ...`. Lo mismo ocurría en `item()`, por lo que el detalle del código también fallaba.
 
-`[P]` Corrección: se quitó la coma final de `$identifierColumns` en `items()` y `item()`. `tableExists()` también pasó a ser `tableReadable()` (`to_regclass()` + `has_table_privilege`), como defensa adicional. El controlador convierte cualquier `RepositoryException` en lista vacía, por eso el navegador no mostraba el error. No se concedieron permisos nuevos ni se escribió en la base.
+`[P]` Corrección: se quitó la coma final de `$identifierColumns` en `items()` y `item()`. `tableExists()` también pasó a ser `tableReadable()` (`to_regclass()` + `has_table_privilege`), como defensa adicional. El controlador convierte cualquier `RepositoryException` en lista vacía, por eso el navegador no mostraba el error.
+
+`[H]` Con los listados ya visibles, el responsable reportó que al abrir un código aparece «El código solicitado no existe». El script confirmó `CatalogGovernanceRepository::items()`, `item()` y `RelationAdminRepository::item()` correctos para `item_id = 1`. `[I]` Causa: `CatalogGovernanceService::item()` también llama a `CatalogGovernanceRepository::relations()`, que consulta `public.os_catalog_relation`; esa tabla **no figuraba en los GRANT de `origen_med`**. El `42501` se propagaba y el controlador mostraba el mensaje rojo aunque el código existiera.
+
+`[P]` Corrección: `relations()` ahora captura `RepositoryException` y devuelve `[]`, igual que `languages()`, para que una sección opcional no invalide toda la ficha. Además se agregó `'os_catalog_relation'` a la lista y a la verificación de `sql/portal/03_origen_med_permisos_restricted_selects.sql`: es un SELECT de solo lectura, sin escritura ni permisos de administración. El diagnóstico ahora imprime los permisos de las tablas del detalle, el conteo de relaciones y cada sección por separado.
+
+`[P]` `php -l` limpio en los archivos PHP; `php tests/run.php` → **`OK: 4152 comprobaciones`**. No se escribió en la base, no se concedió ningún permiso desde el agente y no hubo commit, push ni deploy.
 
 ### 5.2 Referencia de aplicación (para el expediente)
 

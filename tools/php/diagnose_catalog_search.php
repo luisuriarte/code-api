@@ -70,16 +70,20 @@ try {
     echo 'Mensaje: ' . $exception->getMessage() . "\n";
 }
 
-$clinicalTables = [
+$readTables = [
     'os_catalog_identifier',
     'os_catalog_term',
     'os_clinical_category',
     'os_catalog_item_clinical_category',
     'os_catalog_category_clinical_map',
     'os_catalog_clinical_default',
+    'os_catalog_item_version',
+    'os_catalog_release',
+    'os_catalog_language',
+    'os_catalog_relation',
 ];
 
-foreach ($clinicalTables as $table) {
+foreach ($readTables as $table) {
     try {
         $statement = $pdo->prepare(
             'SELECT CASE WHEN to_regclass(:name) IS NULL THEN FALSE'
@@ -217,4 +221,34 @@ try {
     echo "RelationAdminRepository::item(): FALLÓ\n";
     echo 'Clase: ' . $exception::class . "\n";
     echo 'Mensaje: ' . $exception->getMessage() . "\n";
+}
+
+try {
+    $statement = $pdo->prepare(
+        'SELECT count(*) FROM public.os_catalog_relation WHERE source_item_id = :id'
+    );
+    $statement->execute([':id' => $firstId]);
+    echo 'Relaciones internas del índice ' . $firstId . ': '
+        . $statement->fetchColumn() . " fila(s)\n";
+} catch (PDOException $exception) {
+    echo "Relaciones internas del índice {$firstId}: FALLÓ\n";
+    echo 'SQLSTATE: ' . $exception->getCode() . "\n";
+    echo 'Mensaje: ' . $exception->getMessage() . "\n";
+}
+
+$detailSections = [
+    'versions' => static fn (): array => CatalogGovernanceRepository::versions($firstId),
+    'relations' => static fn (): array => CatalogGovernanceRepository::relations($firstId),
+    'releases' => static fn (): array => CatalogGovernanceRepository::releases($catalog),
+    'languages' => static fn (): array => CatalogGovernanceRepository::languages($catalog),
+];
+
+foreach ($detailSections as $section => $read) {
+    try {
+        echo "CatalogGovernanceRepository::{$section}(): " . count($read()) . " fila(s)\n";
+    } catch (Throwable $exception) {
+        echo "CatalogGovernanceRepository::{$section}(): FALLÓ\n";
+        echo 'Clase: ' . $exception::class . "\n";
+        echo 'Mensaje: ' . $exception->getMessage() . "\n";
+    }
 }

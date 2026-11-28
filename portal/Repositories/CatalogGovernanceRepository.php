@@ -186,20 +186,30 @@ final class CatalogGovernanceRepository
         );
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * Relaciones internas del detalle. Es una sección opcional: si el rol de
+     * solo lectura no tiene SELECT en `os_catalog_relation`, el detalle del
+     * código debe seguir abriéndose. La edición va por `RelationAdminRepository`.
+     *
+     * @return list<array<string, mixed>>
+     */
     public static function relations(int $itemId): array
     {
-        return self::publicRows(
-            'SELECT r.id, r.target_item_id, t.permanent_code AS target_code,
-                    r.relation_type, r.source_system_code, r.source_field,
-                    r.source_value, r.context_text, r.review_status, r.provenance
-               FROM public.os_catalog_relation r
-               LEFT JOIN public.os_catalog_item t ON t.id = r.target_item_id
-              WHERE r.source_item_id = :id
-              ORDER BY r.id DESC
-              LIMIT 50',
-            [':id' => $itemId]
-        );
+        try {
+            return self::publicRows(
+                'SELECT r.id, r.target_item_id, t.permanent_code AS target_code,
+                        r.relation_type, r.source_system_code, r.source_field,
+                        r.source_value, r.context_text, r.review_status, r.provenance
+                   FROM public.os_catalog_relation r
+                   LEFT JOIN public.os_catalog_item t ON t.id = r.target_item_id
+                  WHERE r.source_item_id = :id
+                  ORDER BY r.id DESC
+                  LIMIT 50',
+                [':id' => $itemId]
+            );
+        } catch (RepositoryException) {
+            return [];
+        }
     }
 
     /** @return list<array<string, mixed>> */
