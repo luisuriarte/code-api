@@ -123,6 +123,63 @@ try {
     echo 'Mensaje: ' . $exception->getMessage() . "\n";
 }
 
+$exact = 'SELECT i.id, i.permanent_code, i.status, v.preferred_term,'
+    . ' COALESCE(icc.clinical_category_code, map.clinical_category_code, def.clinical_category_code) AS clinical_category_code,'
+    . ' catclin.name AS clinical_category_name,'
+    . " (SELECT string_agg(COALESCE(si.system_name, '') || ':' || si.value, ', '"
+    . ' ORDER BY si.is_primary DESC, si.id)'
+    . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers' . "\n"
+    . '  FROM public.os_catalog_item i'
+    . '  JOIN public.os_catalog c ON c.id = i.catalog_id'
+    . ' LEFT JOIN public.os_catalog_item_clinical_category icc ON icc.item_id = i.id'
+    . ' LEFT JOIN LATERAL ('
+    . '     SELECT ccm.clinical_category_code'
+    . '       FROM public.os_catalog_item_version cv'
+    . '       JOIN public.os_catalog_category_clinical_map ccm ON ccm.category_id = cv.category_id'
+    . '      WHERE cv.item_id = i.id'
+    . '      ORDER BY cv.id DESC LIMIT 1'
+    . ' ) map ON TRUE'
+    . ' LEFT JOIN public.os_catalog_clinical_default def ON def.catalog_code = c.code'
+    . ' LEFT JOIN public.os_clinical_category catclin'
+    . '   ON catclin.code = COALESCE(icc.clinical_category_code, map.clinical_category_code, def.clinical_category_code)' . "\n"
+    . '  LEFT JOIN LATERAL ('
+    . '       SELECT v2.preferred_term'
+    . '         FROM public.os_catalog_item_version v2'
+    . '        WHERE v2.item_id = i.id'
+    . "        ORDER BY (v2.language_code = 'es-AR') DESC, v2.id DESC"
+    . '        LIMIT 1'
+    . '  ) v ON TRUE'
+    . ' WHERE c.code = :code'
+    . '   AND (i.permanent_code ILIKE :query'
+    . "        OR COALESCE(v.preferred_term, '') ILIKE :query"
+    . ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version pv'
+    . ' WHERE pv.item_id = i.id AND pv.preferred_term ILIKE :query)'
+    . ' OR EXISTS (SELECT 1 FROM public.os_catalog_identifier si'
+    . ' WHERE si.item_id = i.id AND si.value ILIKE :query)'
+    . ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version sv'
+    . ' JOIN public.os_catalog_term st ON st.item_version_id = sv.id'
+    . ' WHERE sv.item_id = i.id AND st.term ILIKE :query))'
+    . ' ORDER BY (lower(i.permanent_code) = lower(:needle)) DESC,'
+    . ' (EXISTS (SELECT 1 FROM public.os_catalog_identifier ei'
+    . ' WHERE ei.item_id = i.id AND ei.value = :needle)) DESC,' . "\n"
+    . '          i.permanent_code'
+    . ' LIMIT 200';
+
+try {
+    $statement = $pdo->prepare($exact);
+    $statement->execute([
+        ':code' => $catalog,
+        ':query' => '%' . $query . '%',
+        ':needle' => $query,
+    ]);
+    $rows = $statement->fetchAll();
+    echo "Consulta exacta del repositorio: " . count($rows) . " fila(s)\n";
+} catch (PDOException $exception) {
+    echo "Consulta exacta del repositorio: FALLÓ\n";
+    echo 'SQLSTATE: ' . $exception->getCode() . "\n";
+    echo 'Mensaje: ' . $exception->getMessage() . "\n";
+}
+
 try {
     $rows = CatalogGovernanceRepository::items($catalog, $query);
     echo "CatalogGovernanceRepository::items(): " . count($rows) . " fila(s)\n";

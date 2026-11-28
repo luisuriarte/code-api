@@ -51,8 +51,8 @@ final class CatalogGovernanceRepository
         $identifierColumns = $identifier
             ? " (SELECT string_agg(COALESCE(si.system_name, '') || ':' || si.value, ', '"
               . ' ORDER BY si.is_primary DESC, si.id)'
-              . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers,'
-            : ' NULL::text AS identifiers,';
+              . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers'
+            : ' NULL::text AS identifiers';
         $identifierWhere = $identifier
             ? ' OR EXISTS (SELECT 1 FROM public.os_catalog_identifier si'
               . ' WHERE si.item_id = i.id AND si.value ILIKE :query)'
@@ -122,8 +122,8 @@ final class CatalogGovernanceRepository
         $identifierColumns = $identifier
             ? " (SELECT string_agg(COALESCE(si.system_name, '') || ':' || si.value, ', '"
               . ' ORDER BY si.is_primary DESC, si.id)'
-              . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers,'
-            : ' NULL::text AS identifiers,';
+              . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers'
+            : ' NULL::text AS identifiers';
         $clinicalJoins = $clinical
             ? ' LEFT JOIN public.os_catalog_item_clinical_category icc ON icc.item_id = i.id'
             . ' LEFT JOIN LATERAL ('

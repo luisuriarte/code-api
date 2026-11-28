@@ -4938,6 +4938,12 @@ $check(
     'La búsqueda del panel de catálogos debe cubrir identificadores y términos, no solo permanent_code.'
 );
 $check(
+    str_contains($catalogGovernanceRepoSource, "WHERE si.item_id = i.id) AS identifiers'")
+        && !str_contains($catalogGovernanceRepoSource, "AS identifiers,'")
+        && str_contains($catalogGovernanceRepoSource, ": ' NULL::text AS identifiers'"),
+    'La lista SELECT del repositorio no debe terminar en coma antes de FROM (SQLSTATE 42601).'
+);
+$check(
     str_contains($catalogGovernanceRepoSource, 'private static function tableReadable(PDO $pdo, string $table): bool')
         && str_contains($catalogGovernanceRepoSource, 'to_regclass(:name) IS NULL THEN FALSE')
         && str_contains($catalogGovernanceRepoSource, "tableReadable(\$pdo, 'os_clinical_category')"),

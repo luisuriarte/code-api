@@ -36,9 +36,20 @@ index 3243c45..7967bce 100644
              'rows' => $entity === '' ? $all : [$entity => $all[$entity] ?? []],
              'editing' => $editing,
 diff --git a/portal/Repositories/CatalogGovernanceRepository.php b/portal/Repositories/CatalogGovernanceRepository.php
-index 3235653..eff56dd 100644
+index 3235653..bb2cac2 100644
 --- a/portal/Repositories/CatalogGovernanceRepository.php
 +++ b/portal/Repositories/CatalogGovernanceRepository.php
+@@ -51,8 +51,8 @@ final class CatalogGovernanceRepository
+         $identifierColumns = $identifier
+             ? " (SELECT string_agg(COALESCE(si.system_name, '') || ':' || si.value, ', '"
+               . ' ORDER BY si.is_primary DESC, si.id)'
+-              . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers,'
+-            : ' NULL::text AS identifiers,';
++              . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers'
++            : ' NULL::text AS identifiers';
+         $identifierWhere = $identifier
+             ? ' OR EXISTS (SELECT 1 FROM public.os_catalog_identifier si'
+               . ' WHERE si.item_id = i.id AND si.value ILIKE :query)'
 @@ -61,6 +61,8 @@ final class CatalogGovernanceRepository
              ? ' (EXISTS (SELECT 1 FROM public.os_catalog_identifier ei'
                . ' WHERE ei.item_id = i.id AND ei.value = :needle)) DESC,'
@@ -57,6 +68,17 @@ index 3235653..eff56dd 100644
              . ' ORDER BY (lower(i.permanent_code) = lower(:needle)) DESC,'
              . $exactIdentifier . chr(10)
              . '          i.permanent_code'
+@@ -120,8 +122,8 @@ final class CatalogGovernanceRepository
+         $identifierColumns = $identifier
+             ? " (SELECT string_agg(COALESCE(si.system_name, '') || ':' || si.value, ', '"
+               . ' ORDER BY si.is_primary DESC, si.id)'
+-              . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers,'
+-            : ' NULL::text AS identifiers,';
++              . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers'
++            : ' NULL::text AS identifiers';
+         $clinicalJoins = $clinical
+             ? ' LEFT JOIN public.os_catalog_item_clinical_category icc ON icc.item_id = i.id'
+             . ' LEFT JOIN LATERAL ('
 @@ -442,7 +444,7 @@ final class CatalogGovernanceRepository
          }
  
@@ -254,7 +276,7 @@ index f25b905..493c4ca 100644
          lookup_submit: 'Buscar código'
          lookup_empty: 'Não há códigos que correspondam à busca.'
 diff --git a/tests/run.php b/tests/run.php
-index e804b2f..37a84c0 100644
+index e804b2f..f4805a2 100644
 --- a/tests/run.php
 +++ b/tests/run.php
 @@ -4889,6 +4889,9 @@ $check(
@@ -276,7 +298,7 @@ index e804b2f..37a84c0 100644
              && isset($messages['admin']['relations']['col_direction']),
          'Las traducciones de ' . $locale . ' deben incluir la búsqueda por identificador y el foco por código.'
      );
-@@ -4926,12 +4931,21 @@ $check(
+@@ -4926,12 +4931,27 @@ $check(
  $catalogGovernanceRepoSource = $auditRead('portal/Repositories/CatalogGovernanceRepository.php');
  $check(
      str_contains($catalogGovernanceRepoSource, 'si.value ILIKE :query')
@@ -287,6 +309,12 @@ index e804b2f..37a84c0 100644
 +        && str_contains($catalogGovernanceRepoSource, "has_table_privilege(:name, 'SELECT')"),
      'La búsqueda del panel de catálogos debe cubrir identificadores y términos, no solo permanent_code.'
  );
++$check(
++    str_contains($catalogGovernanceRepoSource, "WHERE si.item_id = i.id) AS identifiers'")
++        && !str_contains($catalogGovernanceRepoSource, "AS identifiers,'")
++        && str_contains($catalogGovernanceRepoSource, ": ' NULL::text AS identifiers'"),
++    'La lista SELECT del repositorio no debe terminar en coma antes de FROM (SQLSTATE 42601).'
++);
 +$check(
 +    str_contains($catalogGovernanceRepoSource, 'private static function tableReadable(PDO $pdo, string $table): bool')
 +        && str_contains($catalogGovernanceRepoSource, 'to_regclass(:name) IS NULL THEN FALSE')
@@ -299,7 +327,7 @@ index e804b2f..37a84c0 100644
          && str_contains($relationRepoSource, 'public function itemRelations(int $itemId): array')
          && str_contains($relationRepoSource, 'public function itemMappings(int $itemId): array')
          && str_contains($relationRepoSource, 'public function itemMatches(int $itemId): array'),
-@@ -4940,6 +4954,7 @@ $check(
+@@ -4940,6 +4960,7 @@ $check(
  $check(
      str_contains($relationControllerSource, "'itemId' => \$itemId")
          && str_contains($relationControllerSource, "'candidates' => \$candidates")
@@ -309,10 +337,10 @@ index e804b2f..37a84c0 100644
      'El controlador debe preservar el catálogo y el ítem al filtrar, editar y volver de una escritura.'
 diff --git a/tools/php/diagnose_catalog_search.php b/tools/php/diagnose_catalog_search.php
 new file mode 100644
-index 0000000..a3801f4
+index 0000000..3070b85
 --- /dev/null
 +++ b/tools/php/diagnose_catalog_search.php
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,194 @@
 +<?php
 +
 +declare(strict_types=1);
@@ -434,6 +462,63 @@ index 0000000..a3801f4
 +    }
 +} catch (PDOException $exception) {
 +    echo "Consulta ampliada: FALLÓ\n";
++    echo 'SQLSTATE: ' . $exception->getCode() . "\n";
++    echo 'Mensaje: ' . $exception->getMessage() . "\n";
++}
++
++$exact = 'SELECT i.id, i.permanent_code, i.status, v.preferred_term,'
++    . ' COALESCE(icc.clinical_category_code, map.clinical_category_code, def.clinical_category_code) AS clinical_category_code,'
++    . ' catclin.name AS clinical_category_name,'
++    . " (SELECT string_agg(COALESCE(si.system_name, '') || ':' || si.value, ', '"
++    . ' ORDER BY si.is_primary DESC, si.id)'
++    . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers' . "\n"
++    . '  FROM public.os_catalog_item i'
++    . '  JOIN public.os_catalog c ON c.id = i.catalog_id'
++    . ' LEFT JOIN public.os_catalog_item_clinical_category icc ON icc.item_id = i.id'
++    . ' LEFT JOIN LATERAL ('
++    . '     SELECT ccm.clinical_category_code'
++    . '       FROM public.os_catalog_item_version cv'
++    . '       JOIN public.os_catalog_category_clinical_map ccm ON ccm.category_id = cv.category_id'
++    . '      WHERE cv.item_id = i.id'
++    . '      ORDER BY cv.id DESC LIMIT 1'
++    . ' ) map ON TRUE'
++    . ' LEFT JOIN public.os_catalog_clinical_default def ON def.catalog_code = c.code'
++    . ' LEFT JOIN public.os_clinical_category catclin'
++    . '   ON catclin.code = COALESCE(icc.clinical_category_code, map.clinical_category_code, def.clinical_category_code)' . "\n"
++    . '  LEFT JOIN LATERAL ('
++    . '       SELECT v2.preferred_term'
++    . '         FROM public.os_catalog_item_version v2'
++    . '        WHERE v2.item_id = i.id'
++    . "        ORDER BY (v2.language_code = 'es-AR') DESC, v2.id DESC"
++    . '        LIMIT 1'
++    . '  ) v ON TRUE'
++    . ' WHERE c.code = :code'
++    . '   AND (i.permanent_code ILIKE :query'
++    . "        OR COALESCE(v.preferred_term, '') ILIKE :query"
++    . ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version pv'
++    . ' WHERE pv.item_id = i.id AND pv.preferred_term ILIKE :query)'
++    . ' OR EXISTS (SELECT 1 FROM public.os_catalog_identifier si'
++    . ' WHERE si.item_id = i.id AND si.value ILIKE :query)'
++    . ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version sv'
++    . ' JOIN public.os_catalog_term st ON st.item_version_id = sv.id'
++    . ' WHERE sv.item_id = i.id AND st.term ILIKE :query))'
++    . ' ORDER BY (lower(i.permanent_code) = lower(:needle)) DESC,'
++    . ' (EXISTS (SELECT 1 FROM public.os_catalog_identifier ei'
++    . ' WHERE ei.item_id = i.id AND ei.value = :needle)) DESC,' . "\n"
++    . '          i.permanent_code'
++    . ' LIMIT 200';
++
++try {
++    $statement = $pdo->prepare($exact);
++    $statement->execute([
++        ':code' => $catalog,
++        ':query' => '%' . $query . '%',
++        ':needle' => $query,
++    ]);
++    $rows = $statement->fetchAll();
++    echo "Consulta exacta del repositorio: " . count($rows) . " fila(s)\n";
++} catch (PDOException $exception) {
++    echo "Consulta exacta del repositorio: FALLÓ\n";
 +    echo 'SQLSTATE: ' . $exception->getCode() . "\n";
 +    echo 'Mensaje: ' . $exception->getMessage() . "\n";
 +}
