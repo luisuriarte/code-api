@@ -197,15 +197,30 @@ SELECT m.source_catalog_code, m.source_code, m.target_code, m.review_status
 `[P]` Hashes del estado actual del working tree, calculados localmente:
 
 ```text
-5c368a967d58a9f8591e646524872c121b12cfca1865b7c80a72b0d231720d94  portal/Repositories/CatalogGovernanceRepository.php
+075d577d38263582083a80f07d7237c6678f89efd03b457bec665ce5b0ff9d5d  portal/Repositories/CatalogGovernanceRepository.php
 13403db0da9820315ec608aea0d5524085ad0eef8fc355b923eee97bf4fa8085  portal/Repositories/RelationAdminRepository.php
 0ec3084272700187feebeefda7867a2375989388138645b81feb344f4e8bcc90  portal/Controllers/AdminRelationController.php
 c920c1853854c7b6df6cf136deb98a71974ccf7bd0fe0193a2b594ffd1053d0d  portal/Views/admin/relations/index.php
-a655b68556f6329b7fe1346fc147151e944e91fd030d220614c72dfa8dd8cb20  tests/run.php
-33cb6dfe27f3741776712dfeb2417de53efd6377175cc10ec4f955ca888d26d0  patches/admin_search_foco_relaciones.patch
+8411fa8cf3db5421c6362bf19fc5a29a4d8dad1c1c6a27c2fff2b60f9b52d685  tests/run.php
+4f3809f9d59e73fd7820166cded47d5f5476994464337961b02044b090d31eee  tools/php/diagnose_catalog_search.php
+88ae9bb66da571cf4e53673af1972ea74c0e448034f0cce531defa9d816f8f27  patches/admin_search_foco_relaciones.patch
 ```
 
-`[P]` `git apply --check --reverse patches/admin_search_foco_relaciones.patch` → `EXIT=0`. El parche se generó con base `8fcab64`, que es el estado que el responsable tenía visible en el VPS; por eso incluye los dos repositorios, el controlador, la vista, las cuatro traducciones y `tests/run.php`. El commit local `afb5c6d` del responsable agrupó una parte intermedia; el acta se actualiza aparte. El agente no hizo commit, push ni deploy.
+`[P]` `git apply --check --reverse patches/admin_search_foco_relaciones.patch` → `EXIT=0`. El parche se generó con base `8fcab64`, que es el estado que el responsable tenía visible en el VPS; por eso incluye los dos repositorios, el controlador, la vista, las cuatro traducciones, `tests/run.php` y el script `tools/php/diagnose_catalog_search.php`. El commit local `afb5c6d` del responsable agrupó una parte intermedia; el acta se actualiza aparte. El agente no hizo commit, push ni deploy.
+
+`[P]` Script de diagnóstico `READ ONLY` para ejecutar en el VPS si el panel sigue vacío:
+
+```bash
+cd /var/www/html/origen.ar/code-api
+php tools/php/diagnose_catalog_search.php dentar-pr DNT-PR-000001
+php tools/php/diagnose_catalog_search.php dentar-dx Caries
+```
+
+Imprime el DSN sin contraseña, usuario, timeout, los permisos SELECT de las tablas de catálogo, el resultado de una consulta simple, la consulta ampliada y `CatalogGovernanceRepository::items()`, con SQLSTATE y mensaje si alguna falla.
+
+`[H]` Causa raíz confirmada por el responsable con ese script: la conexión es correcta (`dbname=origen_codes`, usuario `origen_med`), las consultas directas devuelven `1 fila(s)`, pero `CatalogGovernanceRepository::items()` devuelve `catalog_read_unavailable`. No era falta de datos ni de búsqueda por término: `clinicalCategoryAvailable()` usaba `to_regclass()` y, al existir las tablas clínicas, agregaba joins sobre `os_clinical_category`, `os_catalog_item_clinical_category`, `os_catalog_category_clinical_map` y `os_catalog_clinical_default`, que **no están en el GRANT de `origen_med`** (`sql/portal/01_origen_med_permisos.sql` y `03_origen_med_permisos_restricted_selects.sql`). PostgreSQL devuelve `42501`, `publicRows()` lo convierte en `RepositoryException` y el controlador muestra la lista vacía.
+
+`[P]` Corrección aplicada al working tree: `tableExists()` pasó a ser `tableReadable()` y verifica `to_regclass()` **y** `has_table_privilege(:name, 'SELECT')`. Las capas clínicas solo se unen si el rol de solo lectura puede consultarlas; si no, se muestran como `NULL` y la búsqueda sigue funcionando. No se concedieron permisos nuevos ni se escribió en la base.
 
 ### 5.2 Referencia de aplicación (para el expediente)
 

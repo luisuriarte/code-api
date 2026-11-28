@@ -444,7 +444,7 @@ final class CatalogGovernanceRepository
         }
 
         try {
-            $available = self::tableExists(PortalDatabase::connection(), 'os_catalog_identifier');
+            $available = self::tableReadable(PortalDatabase::connection(), 'os_catalog_identifier');
         } catch (\Throwable) {
             $available = false;
         }
@@ -461,7 +461,7 @@ final class CatalogGovernanceRepository
         }
 
         try {
-            $available = self::tableExists(PortalDatabase::connection(), 'os_catalog_term');
+            $available = self::tableReadable(PortalDatabase::connection(), 'os_catalog_term');
         } catch (\Throwable) {
             $available = false;
         }
@@ -479,10 +479,10 @@ final class CatalogGovernanceRepository
 
         try {
             $pdo = PortalDatabase::connection();
-            $available = self::tableExists($pdo, 'os_clinical_category')
-                && self::tableExists($pdo, 'os_catalog_item_clinical_category')
-                && self::tableExists($pdo, 'os_catalog_category_clinical_map')
-                && self::tableExists($pdo, 'os_catalog_clinical_default');
+            $available = self::tableReadable($pdo, 'os_clinical_category')
+                && self::tableReadable($pdo, 'os_catalog_item_clinical_category')
+                && self::tableReadable($pdo, 'os_catalog_category_clinical_map')
+                && self::tableReadable($pdo, 'os_catalog_clinical_default');
         } catch (\Throwable) {
             $available = false;
         }
@@ -490,14 +490,23 @@ final class CatalogGovernanceRepository
         return $available;
     }
 
-    private static function tableExists(PDO $pdo, string $table): bool
+    /**
+     * Una tabla existe, pero eso no significa que el rol de solo lectura del
+     * portal pueda consultarla. Las capas clínicas no están en el GRANT de
+     * `origen_med`: si se unen de todos modos, PostgreSQL devuelve 42501 y
+     * `publicRows()` convierte el error en una lista vacía sin mensaje.
+     */
+    private static function tableReadable(PDO $pdo, string $table): bool
     {
         if (preg_match('/^[a-z0-9_]+$/i', $table) !== 1) {
             return false;
         }
 
         try {
-            $statement = $pdo->prepare('SELECT to_regclass(:name) IS NOT NULL');
+            $statement = $pdo->prepare(
+                'SELECT CASE WHEN to_regclass(:name) IS NULL THEN FALSE'
+                . " ELSE has_table_privilege(:name, 'SELECT') END"
+            );
             $statement->execute([':name' => 'public.' . $table]);
 
             return (bool) $statement->fetchColumn();

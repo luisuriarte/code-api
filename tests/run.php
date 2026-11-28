@@ -4933,8 +4933,15 @@ $check(
     str_contains($catalogGovernanceRepoSource, 'si.value ILIKE :query')
         && str_contains($catalogGovernanceRepoSource, 'pv.preferred_term ILIKE :query')
         && str_contains($catalogGovernanceRepoSource, 'st.term ILIKE :query')
-        && str_contains($catalogGovernanceRepoSource, 'AS identifiers'),
+        && str_contains($catalogGovernanceRepoSource, 'AS identifiers')
+        && str_contains($catalogGovernanceRepoSource, "has_table_privilege(:name, 'SELECT')"),
     'La búsqueda del panel de catálogos debe cubrir identificadores y términos, no solo permanent_code.'
+);
+$check(
+    str_contains($catalogGovernanceRepoSource, 'private static function tableReadable(PDO $pdo, string $table): bool')
+        && str_contains($catalogGovernanceRepoSource, 'to_regclass(:name) IS NULL THEN FALSE')
+        && str_contains($catalogGovernanceRepoSource, "tableReadable(\$pdo, 'os_clinical_category')"),
+    'Las capas clínicas solo se deben unir si origen_med tiene SELECT; si no, la búsqueda queda vacía sin mensaje.'
 );
 $check(
     str_contains($relationRepoSource, 'public function items(string $catalog, string $query): array')
