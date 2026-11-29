@@ -8,6 +8,7 @@ use OrigenSalud\CustomerPortal\Controllers\ApiController;
 use OrigenSalud\CustomerPortal\Controllers\AuthController;
 use OrigenSalud\CustomerPortal\Controllers\BillingController;
 use OrigenSalud\CustomerPortal\Controllers\CredentialController;
+use OrigenSalud\CustomerPortal\Controllers\CustomerRequestController;
 use OrigenSalud\CustomerPortal\Controllers\DocumentationController;
 use OrigenSalud\CustomerPortal\Controllers\HomeController;
 use OrigenSalud\CustomerPortal\Controllers\InvitationController;
@@ -226,6 +227,34 @@ final class Router
             }
 
             CredentialController::{$credentialActions[$section]}();
+
+            return;
+        }
+
+        if (preg_match('#^servicios/requests/(\d+)$#', $section, $matches) === 1) {
+            if ($method !== 'GET') {
+                Http::abort(404, 'errors/404');
+
+                return;
+            }
+
+            CustomerRequestController::show((int) $matches[1]);
+
+            return;
+        }
+
+        if (preg_match('#^servicios/requests/(\d+)/(answer|cancel)$#', $section, $matches) === 1) {
+            if ($method !== 'POST') {
+                Http::abort(404, 'errors/404');
+
+                return;
+            }
+
+            if ($matches[2] === 'answer') {
+                CustomerRequestController::answerSubmit((int) $matches[1]);
+            } else {
+                CustomerRequestController::cancelSubmit((int) $matches[1]);
+            }
 
             return;
         }

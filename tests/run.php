@@ -10,10 +10,15 @@ declare(strict_types=1);
  */
 
 use OrigenSalud\Api\Http\ApiException;
+use OrigenSalud\Commercial\Cuit;
+use OrigenSalud\Commercial\ServiceRequestLifecycle;
 use Symfony\Component\Yaml\Yaml;
 
 $root = dirname(__DIR__);
 require $root . '/vendor/autoload.php';
+require_once $root . '/src/Commercial/Cuit.php';
+require_once $root . '/src/Commercial/ServiceRequestLifecycle.php';
+require_once $root . '/src/Commercial/InvoiceNinjaGateway.php';
 
 $failures = [];
 $checks = 0;
@@ -2467,7 +2472,15 @@ $check(str_contains($uvrVerify, '\pset pager off'), 'La verificación UVR debe d
 $uvrServiceSource = (string) file_get_contents($root . '/portal/Admin/UvrGovernanceService.php');
 $uvrControllerSource = (string) file_get_contents($root . '/portal/Controllers/AdminUvrController.php');
 $uvrRepoSource = (string) file_get_contents($root . '/portal/Repositories/UvrRepository.php');
-$check(count(\OrigenSalud\Portal\Admin\Rbac::PERMISSIONS) === 14, 'La gestión UVR no debe crear permisos nuevos.');
+$rbacPermissionKeys = array_keys(\OrigenSalud\Portal\Admin\Rbac::PERMISSIONS);
+$nonCommercialPermissions = array_values(array_filter(
+    $rbacPermissionKeys,
+    static fn (string $key): bool => !str_starts_with($key, 'commercial.')
+));
+$check(
+    count($nonCommercialPermissions) === 14 && count($rbacPermissionKeys) === 17,
+    'La gestión UVR no debe crear permisos nuevos; solo se añaden los tres permisos comerciales.'
+);
 $check(str_contains($uvrServiceSource, 'Rbac::canApprove('), 'La decisión debe usar Rbac::canApprove() en servicio.');
 $check(str_contains($uvrServiceSource, 'UvrImporteService::calcular'), 'El importe debe derivarse en servicio.');
 $check(str_contains($uvrServiceSource, 'clinical') && str_contains($uvrServiceSource, 'economic'), 'Debe haber dos revisiones independientes.');
@@ -5045,6 +5058,171 @@ $check(
     str_contains($auditRead('portal/Views/admin/catalogs/item.php'), 'admin.catalogs.relations_manage')
         && str_contains($auditRead('portal/Views/admin/catalogs/index.php'), 'admin.catalogs.col_identifiers'),
     'La ficha y el listado de catálogos deben mostrar identificadores y enlazar con la gestión de relaciones.'
+);
+
+// Fases 1 y 2 de la integración con Invoice Ninja.
+$check(Cuit::isValid('20-26756539-3'), 'Fase 1: un CUIT válido con guiones debe aprobarse.');
+$check(Cuit::isValid('20 26756539 3'), 'Fase 1: un CUIT válido con espacios debe aprobarse.');
+$check(Cuit::digits('20-26756539-3') === '20267565393', 'Fase 1: la comparación debe ignorar guiones.');
+$check(Cuit::canonical('20 26756539 3') === '20267565393', 'Fase 1: el CUIT canónico debe tener 11 dígitos.');
+$check(!Cuit::isValid('20267565390'), 'Fase 1: un dígito verificador incorrecto debe rechazarse.');
+$check(!Cuit::isValid('20-12345678-9'), 'Fase 1: un CUIT de formato válido pero dígito inválido debe rechazarse.');
+$check(Cuit::isCuitLike('20-26756539-3') && !Cuit::isCuitLike('IVA-123'), 'Fase 1: solo se valida como CUIT lo que tenga 11 dígitos.');
+$check(
+    Cuit::matchingKey('20-26756539-3') === Cuit::matchingKey('20267565393'),
+    'Fase 1: la clave de correspondencia debe ser igual con o sin formato.'
+);
+
+$check(
+    ServiceRequestLifecycle::STATUSES === [
+        'submitted', 'under_review', 'additional_information_required',
+        'approved', 'rejected', 'cancelled',
+    ],
+    'Fase 2: el ciclo debe publicar exactamente los seis estados autorizados.'
+);
+$check(ServiceRequestLifecycle::can('submitted', 'under_review'), 'Fase 2: submitted debe poder pasar a under_review.');
+$check(ServiceRequestLifecycle::can('under_review', 'additional_information_required'), 'Fase 2: se debe poder pedir información.');
+$check(ServiceRequestLifecycle::can('additional_information_required', 'under_review'), 'Fase 2: la respuesta del cliente debe volver a revisión.');
+$check(!ServiceRequestLifecycle::can('approved', 'under_review'), 'Fase 2: approved debe ser terminal.');
+$check(!ServiceRequestLifecycle::can('cancelled', 'submitted'), 'Fase 2: cancelled no debe reabrirse.');
+$check(ServiceRequestLifecycle::normalize('received') === 'submitted', 'Fase 2: received debe leerse como submitted.');
+$check(ServiceRequestLifecycle::normalize('needs_info') === 'additional_information_required', 'Fase 2: needs_info debe leerse como pedido de información.');
+$check(ServiceRequestLifecycle::normalize('converted') === 'approved', 'Fase 2: converted debe leerse como approved.');
+$check(!ServiceRequestLifecycle::isValid('unknown_status'), 'Fase 2: un estado desconocido no debe ser válido.');
+$check(
+    preg_match('/^SR-[A-Z0-9]{8}$/', ServiceRequestLifecycle::reference()) === 1,
+    'Fase 2: el identificador legible debe tener el formato SR-xxxxxxxx.'
+);
+
+$commercialCandidate = [['client_id' => 'cli_1']];
+$commercialMultiple = [['client_id' => 'cli_1'], ['client_id' => 'cli_2']];
+$check(
+    \OrigenSalud\Commercial\InvoiceNinjaGateway::classify($commercialCandidate, ['tax_id'])['status'] === 'exact',
+    'Fase 1: un único cliente por CUIT debe ser candidato inequívoco.'
+);
+$check(
+    \OrigenSalud\Commercial\InvoiceNinjaGateway::classify([], [])['status'] === 'none',
+    'Fase 1: sin coincidencias debe informarse cliente inexistente.'
+);
+$check(
+    \OrigenSalud\Commercial\InvoiceNinjaGateway::classify($commercialMultiple, ['tax_id'])['status'] === 'needs_review',
+    'Fase 1: varios candidatos deben exigir resolución manual.'
+);
+$check(
+    \OrigenSalud\Commercial\InvoiceNinjaGateway::classify($commercialCandidate, ['contact_email'])['status'] === 'needs_review',
+    'Fase 1: el correo nunca basta por sí solo para identificar un cliente.'
+);
+
+$commercialLinkServiceSource = $auditRead('src/Commercial/CommercialLinkService.php');
+$commercialLinkRepositorySource = $auditRead('src/Commercial/CommercialLinkRepository.php');
+$commercialAdminControllerSource = $auditRead('portal/Controllers/AdminCommercialController.php');
+$check(
+    str_contains($commercialLinkServiceSource, 'organization_already_linked')
+        && str_contains($commercialLinkServiceSource, 'client_already_linked')
+        && str_contains($commercialLinkServiceSource, 'duplicate_tax_id')
+        && str_contains($commercialLinkServiceSource, 'findOrganizationByTaxKey'),
+    'Fase 1: deben rechazarse CUIT duplicado, organización ya vinculada y cliente ya vinculado.'
+);
+$check(
+    str_contains($commercialLinkServiceSource, "function unlink(int \$linkId, int \$organizationId")
+        && str_contains($commercialLinkServiceSource, "(int) (\$link['organization_id'] ?? 0) !== \$organizationId")
+        && str_contains($commercialAdminControllerSource, "            \$organizationId,\n            (int) (\$current['user']['id'] ?? 0),"),
+    'Fase 1: la desvinculación debe validar la organización del vínculo y usar el actor de /admin.'
+);
+$check(
+    str_contains($commercialLinkRepositorySource, 'action LIKE')
+        && str_contains($commercialLinkRepositorySource, 'commercial.%')
+        && str_contains($commercialLinkRepositorySource, 'actor_admin_user_id')
+        && str_contains($commercialAdminControllerSource, "'audit' => \$service->auditHistory(\$organizationId)"),
+    'Fase 1: el panel debe mostrar la auditoría técnica de os_customer.audit_log.'
+);
+$check(
+    str_contains($commercialLinkRepositorySource, 'ON CONFLICT (organization_id) DO UPDATE')
+        && str_contains($commercialLinkRepositorySource, 'unlink_reason = NULL'),
+    'Fase 1: una desvinculación es lógica y debe permitir una nueva vinculación auditada.'
+);
+$check(
+    str_contains($commercialLinkRepositorySource, "VALUES (:org, :client, :reason, \\'pending\\', NULL, :admin)")
+        && str_contains($commercialLinkRepositorySource, 'reviewed_by = NULL'),
+    'Fase 1: las revisiones creadas desde /admin no deben falsificar actores del portal de clientes.'
+);
+$check(
+    str_contains($commercialLinkServiceSource, 'return $this->error(\'organization_already_linked\')'),
+    'Fase 1: resolver una revisión no debe vincular una organización que ya tiene vínculo activo.'
+);
+
+$commercialGatewaySource = $auditRead('src/Commercial/InvoiceNinjaGateway.php');
+$legacyNinjaServiceSource = $auditRead('portal-clientes/Services/InvoiceNinjaService.php');
+$check(
+    str_contains($commercialGatewaySource, "get('/clients'")
+        && !str_contains($commercialGatewaySource, 'post(')
+        && !str_contains($commercialGatewaySource, 'PUT '),
+    'Fase 1: la única puerta a Invoice Ninja debe ser de lectura.'
+);
+$check(
+    str_contains($legacyNinjaServiceSource, "'review_id' => null")
+        && str_contains($legacyNinjaServiceSource, "'link_id' => null")
+        && !str_contains($legacyNinjaServiceSource, 'createReview('),
+    'Fase 1: la fachada histórica no debe vincular ni resolver revisiones automáticamente.'
+);
+
+$commercialRequestServiceSource = $auditRead('src/Commercial/ServiceRequestService.php');
+$commercialRequestRepositorySource = $auditRead('src/Commercial/ServiceRequestRepository.php');
+$customerServiceControllerSource = $auditRead('portal-clientes/Controllers/ServiceController.php');
+$check(
+    str_contains($commercialRequestServiceSource, 'availableServiceIds($serviceIds)')
+        && str_contains($commercialRequestServiceSource, 'count($availableIds) !== count($serviceIds)')
+        && str_contains($commercialRequestRepositorySource, "status = \\'available\\'"),
+    'Fase 2: solo se deben aceptar servicios disponibles del catálogo técnico.'
+);
+$check(
+    str_contains($customerServiceControllerSource, "\$_POST['service_ids']")
+        && str_contains($customerServiceControllerSource, "'reference' => (string) \$result['reference']"),
+    'Fase 2: el envío debe leer los checkbox del catálogo y devolver el identificador al cliente.'
+);
+$check(
+    str_contains($commercialRequestServiceSource, "'client_visible'")
+        && str_contains($commercialRequestServiceSource, "'internal'")
+        && str_contains($commercialRequestRepositorySource, 'visibility'),
+    'Fase 2: notas internas y mensajes visibles al cliente deben distinguirse en el historial.'
+);
+$check(
+    str_contains($auditRead('portal-clientes/Router.php'), 'CustomerRequestController::show')
+        && str_contains($auditRead('portal-clientes/Router.php'), 'CustomerRequestController::answerSubmit')
+        && str_contains($auditRead('portal-clientes/Router.php'), 'CustomerRequestController::cancelSubmit'),
+    'Fase 2: el cliente debe poder consultar, responder y cancelar sus solicitudes.'
+);
+$check(
+    str_contains($auditRead('portal/Router.php'), 'AdminCommercialController::requests')
+        && str_contains($auditRead('portal/Router.php'), "'status' => 'requestStatus'")
+        && str_contains($commercialAdminControllerSource, "'commercial.request.review'"),
+    'Fase 2: la revisión administrativa debe vivir en /admin con su propio permiso.'
+);
+$check(
+    \OrigenSalud\Portal\Admin\Rbac::hasPermission(['*'], 'commercial.link.manage')
+        && !\OrigenSalud\Portal\Admin\Rbac::hasPermission(['catalog.view'], 'commercial.link.manage'),
+    'Las fases 1 y 2 no deben conceder permisos comerciales sin el permiso explícito o wildcard.'
+);
+$check(
+    str_contains($auditRead('sql/09_admin/fase3_comercial_permisos.sql'), 'commercial.request.review')
+        && str_contains($auditRead('sql/09_admin/fase3_comercial_permisos.sql'), "SELECT 'superadmin'"),
+    'Los permisos comerciales de /admin deben prepararse solo para superadmin.'
+);
+$commercialIdentityMigration = $auditRead('sql/10_portal_clientes/V12.001__commercial_identity.up.sql');
+$check(
+    !str_contains($commercialIdentityMigration, 'INSERT INTO os_customer.permission')
+        && !str_contains($commercialIdentityMigration, 'INSERT INTO os_customer.role_permission')
+        && str_contains($commercialIdentityMigration, 'fase3_comercial_permisos.sql'),
+    'Fase 1: los permisos comerciales solo deben vivir en os_admin, nunca en los roles del portal de clientes.'
+);
+$check(
+    str_contains($auditRead('sql/10_portal_clientes/V12.002__service_request_lifecycle.up.sql'), 'WHEN duplicate_object THEN NULL')
+        && str_contains($commercialIdentityMigration, 'WHEN duplicate_object THEN NULL'),
+    'Las constraints nuevas de las migraciones V12 deben ser idempotentes.'
+);
+$check(
+    str_contains($auditRead('docs/audit/auditoria-integracion-invoice-ninja.md'), 'No implementada'),
+    'La auditoría previa debe conservarse como punto de partida histórico.'
 );
 
 // Resultado.

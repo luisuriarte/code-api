@@ -54,12 +54,12 @@ final class ServiceRequestRepository
     public static function findByOrganization(int $organizationId): array
     {
         $statement = CustomerDatabase::connection()->prepare(
-            'SELECT r.id, r.status, r.note, r.created_at,
+            'SELECT r.id, r.reference, r.status, r.note, r.created_at,
                     count(i.service_id) AS service_count
                FROM os_customer.service_request r
                LEFT JOIN os_customer.service_request_item i ON i.request_id = r.id
               WHERE r.organization_id = :org
-              GROUP BY r.id, r.status, r.note, r.created_at
+              GROUP BY r.id, r.reference, r.status, r.note, r.created_at
               ORDER BY r.id DESC
               LIMIT 50'
         );

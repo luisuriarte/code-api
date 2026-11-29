@@ -185,17 +185,19 @@
                     <table class="w-full min-w-[24rem] text-sm">
                         <thead>
                         <tr class="border-b border-line">
-                            <th class="table-head px-2 py-3 text-left">ID</th>
+                            <th class="table-head px-2 py-3 text-left"><?= e($t('customer.service.reference')) ?></th>
                             <th class="table-head px-2 py-3 text-left"><?= e($t('customer.service.status_label')) ?></th>
                             <th class="table-head px-2 py-3 text-left"><?= e($t('customer.service.created_at')) ?></th>
+                            <th class="table-head px-2 py-3 text-left"><?= e($t('customer.service.actions')) ?></th>
                         </tr>
                         </thead>
                         <tbody class="divide-y divide-line">
                         <?php foreach ($requests as $request): ?>
                             <tr class="transition hover:bg-paper/70">
-                                <td class="px-2 py-3"><code class="text-xs text-ink-soft"><?= e((string) $request['id']) ?></code></td>
+                                <td class="px-2 py-3"><code class="text-xs text-ink-soft"><?= e((string) ($request['reference'] ?? $request['id'])) ?></code></td>
                                 <td class="px-2 py-3"><span class="rounded-full bg-paper px-2.5 py-1 text-xs font-semibold text-ink-soft"><?= e($t('customer.service.request_status.' . (string) $request['status'])) ?></span></td>
                                 <td class="px-2 py-3 text-muted"><?= e((string) $request['created_at']) ?></td>
+                                <td class="px-2 py-3"><a class="text-teal underline" href="/portal-clientes/<?= e($locale) ?>/servicios/requests/<?= (int) $request['id'] ?>"><?= e($t('customer.service.detail')) ?></a></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>

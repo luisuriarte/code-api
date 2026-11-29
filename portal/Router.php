@@ -8,6 +8,7 @@ use OrigenSalud\Portal\Admin\AdminGuard;
 use OrigenSalud\Portal\Controllers\AboutController;
 use OrigenSalud\Portal\Controllers\AdminAuthController;
 use OrigenSalud\Portal\Controllers\AdminCatalogController;
+use OrigenSalud\Portal\Controllers\AdminCommercialController;
 use OrigenSalud\Portal\Controllers\AdminContextController;
 use OrigenSalud\Portal\Controllers\AdminHomeController;
 use OrigenSalud\Portal\Controllers\AdminInvitationController;
@@ -278,6 +279,11 @@ final class Router
             return;
         }
 
+        // Administración comercial (Fase 1/2), con DSN y permisos propios.
+        if ($this->commercial($section, $method, $path)) {
+            return;
+        }
+
         // CRUD auditable de relaciones, mapeos y pares CAO/Regional ↔ OFT-PR.
         if ($this->relations($section, $method)) {
             return;
@@ -291,6 +297,102 @@ final class Router
         }
 
         $this->notFound(I18n::locale(), $path);
+    }
+
+    /** Rutas de administración comercial: vínculos y solicitudes. */
+    private function commercial(string $section, string $method, string $path): bool
+    {
+        if ($section === 'commercial') {
+            if ($method !== 'GET') {
+                $this->notFound(I18n::locale(), $path);
+
+                return true;
+            }
+            AdminCommercialController::index();
+
+            return true;
+        }
+
+        if ($section === 'commercial/requests') {
+            if ($method !== 'GET') {
+                $this->notFound(I18n::locale(), $path);
+
+                return true;
+            }
+            AdminCommercialController::requests();
+
+            return true;
+        }
+
+        if (preg_match('#^commercial/organizations/(\d+)$#', $section, $matches) === 1) {
+            if ($method !== 'GET') {
+                $this->notFound(I18n::locale(), $path);
+
+                return true;
+            }
+            AdminCommercialController::organization((int) $matches[1]);
+
+            return true;
+        }
+
+        $organizationActions = [
+            'tax-id' => 'taxId',
+            'search' => 'search',
+            'link' => 'link',
+            'unlink' => 'unlink',
+        ];
+        if (preg_match('#^commercial/organizations/(\d+)/([a-z-]+)$#', $section, $matches) === 1) {
+            $action = $organizationActions[$matches[2]] ?? null;
+            if ($action === null || $method !== 'POST') {
+                $this->notFound(I18n::locale(), $path);
+
+                return true;
+            }
+            AdminCommercialController::{$action}((int) $matches[1]);
+
+            return true;
+        }
+
+        if (preg_match('#^commercial/reviews/(\d+)/resolve$#', $section, $matches) === 1) {
+            if ($method !== 'POST') {
+                $this->notFound(I18n::locale(), $path);
+
+                return true;
+            }
+            AdminCommercialController::review((int) $matches[1]);
+
+            return true;
+        }
+
+        if (preg_match('#^commercial/requests/(\d+)$#', $section, $matches) === 1) {
+            if ($method !== 'GET') {
+                $this->notFound(I18n::locale(), $path);
+
+                return true;
+            }
+            AdminCommercialController::request((int) $matches[1]);
+
+            return true;
+        }
+
+        $requestActions = [
+            'status' => 'requestStatus',
+            'information' => 'requestInformation',
+            'note' => 'requestNote',
+        ];
+        if (preg_match('#^commercial/requests/(\d+)/([a-z]+)$#', $section, $matches) === 1) {
+            $action = $requestActions[$matches[2]] ?? null;
+            if ($action === null || $method !== 'POST') {
+                $this->notFound(I18n::locale(), $path);
+
+                return true;
+            }
+            AdminCommercialController::{$action}((int) $matches[1]);
+
+            return true;
+        }
+
+        return false;
     }
 
     /** Rutas planas para el CRUD auditable de relaciones. */

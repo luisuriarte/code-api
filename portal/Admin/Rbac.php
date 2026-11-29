@@ -30,6 +30,9 @@ final class Rbac
         'admin.invites.manage' => 'Gestionar invitaciones de colaboradores',
         'admin.memberships.manage' => 'Gestionar memberships y roles',
         'admin.grants.manage' => 'Gestionar permisos por catálogo',
+        'commercial.link.read' => 'Consultar vínculos comerciales',
+        'commercial.link.manage' => 'Gestionar vínculos comerciales',
+        'commercial.request.review' => 'Revisar solicitudes comerciales de servicios',
     ];
 
     /** Tipos de organización admitidos por la UI (D-02). */

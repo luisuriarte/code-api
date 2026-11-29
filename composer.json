@@ -18,6 +18,7 @@
             "OrigenSalud\\Api\\Controllers\\": "api/controllers/",
             "OrigenSalud\\Api\\Http\\": "api/http/",
             "OrigenSalud\\Api\\Services\\": "api/services/",
+            "OrigenSalud\\Commercial\\": "src/Commercial/",
             "OrigenSalud\\Tools\\Php\\": "tools/php/"
         },
         "classmap": [
