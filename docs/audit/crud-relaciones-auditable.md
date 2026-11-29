@@ -202,10 +202,10 @@ da51c63185cb51431857bbcc632b52151e48c56854e54329623d826c41198f8e  portal/Reposit
 0ec3084272700187feebeefda7867a2375989388138645b81feb344f4e8bcc90  portal/Controllers/AdminRelationController.php
 a7d170105bcb2623e4ac14dfb7b3e9a28c8a6c7a751b04dca430b55bce8255ed  portal/Views/admin/relations/index.php
 b3d3e9f4311aa9df8ffd146cfb595741db926a4b82490036ec591d1cd99f2237  portal/Repositories/CatalogRepository.php
-34f1dcb33618453a9b0020d1a3eb0bb8bbef231848bb199943ebaca8f48d653d  tests/run.php
+d341d9519e0a1bf4393965dcc7e77f8b00b6647833c9ddec217a09065ced06c6  tests/run.php
 9a0d282a2f6420e7966c2914a995d3ddb6df29beca35bcc441430c33fb148a56  tools/php/diagnose_catalog_search.php
 daa2971cf023d4573fb4effb14935622d9f46acae378b7aa4cfc3c7126c5baa8  sql/portal/03_origen_med_permisos_restricted_selects.sql
-fa8676d2063b669ce6841acaaa2cd1832011d8f2c345efc30dfaca3878deecf3  sql/portal/04_permisos_propuesta_catalogo.sql
+3a5de567ce96e4487faa3bb42dafba8f71021aeb308df1c70847e668720caebe  sql/portal/04_permisos_propuesta_catalogo.sql
 ```
 
 `[P]` El responsable indicó que **no se generen más parches**: la entrega al VPS es por archivos completos. `patches/admin_search_foco_relaciones.patch` queda en desuso; los hashes vigentes son los de arriba. El commit local `afb5c6d` del responsable agrupó una parte intermedia; el acta se actualiza aparte. El agente no hizo commit, push ni deploy.
@@ -244,7 +244,9 @@ Imprime el DSN sin contraseña, usuario, timeout, los permisos SELECT de las tab
 
 `[I]` Causa raíz: `loadOsCatalogVariants()` devuelve un mapa indexado por `item_id`, pero `osCatalogDetail()` lo recorría como si fuera un array plano `['versions' => ..., 'terms' => ...]`. Eso descartaba todas las versiones y términos de `os_catalog_item_version` en la ficha pública. `[P]` Se corrigió para usar `$variants[$itemId] ?? ['versions' => [], 'terms' => []]` en ambos recorridos.
 
-`[H]` El responsable subió `CatalogRepository.php` y repitió el diagnóstico en el VPS: desaparecieron los `PHP Warning`, `criteria_len 1108` sigue en la versión `1763` y `detailSections()` devuelve `clinical_criteria: len 1132 … estado draft`. La diferencia de longitud es bytes UTF-8 (`strlen`) vs. caracteres (`length` de PostgreSQL), no un cambio de contenido. El responsable confirmó después: **Code Browser ya muestra los criterios clínicos**. Queda pendiente el error rojo al proponer cambios.
+`[H]` El responsable subió `CatalogRepository.php` y repitió el diagnóstico en el VPS: desaparecieron los `PHP Warning`, `criteria_len 1108` sigue en la versión `1763` y `detailSections()` devuelve `clinical_criteria: len 1132 … estado draft`. La diferencia de longitud es bytes UTF-8 (`strlen`) vs. caracteres (`length` de PostgreSQL), no un cambio de contenido. El responsable confirmó después: **Code Browser ya muestra los criterios clínicos**.
+
+`[H]` El responsable aplicó `sql/portal/04_permisos_propuesta_catalogo.sql`; la verificación devolvió `t` para `public.os_governance_request`, su secuencia y `os_admin.audit_log`, pero el panel sigue respondiendo «El servicio no está disponible». `[I]` Falta el segundo destino de auditoría: `trg_os_governance_request_audit` no es `SECURITY DEFINER` e inserta en `public.os_audit_log` con los privilegios de `origen_admin`; `uvr_gobernanza_datos.sql` ya documenta `GRANT SELECT, INSERT ON TABLE public.os_audit_log` y `USAGE` sobre `public.os_audit_log_id_seq`. `[P]` Se agregaron ambos permisos y sus verificaciones al mismo archivo aditivo.
 
 `[P]` `php -l` limpio en los archivos PHP; `php tests/run.php` → **`OK: 4156 comprobaciones`**. No se escribió en la base, no se concedió ningún permiso desde el agente y no hubo commit, push ni deploy.
 

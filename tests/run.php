@@ -4702,8 +4702,10 @@ $proposalGrantSql = $auditRead('sql/portal/04_permisos_propuesta_catalogo.sql');
 $check(
     str_contains($proposalGrantSql, 'GRANT USAGE, SELECT ON SEQUENCE public.os_governance_request_id_seq TO origen_admin')
         && str_contains($proposalGrantSql, 'GRANT SELECT, INSERT ON TABLE os_admin.audit_log TO origen_admin')
-        && str_contains($proposalGrantSql, 'has_sequence_privilege(\'origen_admin\', \'public.os_governance_request_id_seq\', \'USAGE\')'),
-    'La propuesta gobernada necesita USAGE de secuencia e INSERT en auditoría; sin eso el panel responde «servicio no disponible».'
+        && str_contains($proposalGrantSql, 'GRANT SELECT, INSERT ON TABLE public.os_audit_log TO origen_admin')
+        && str_contains($proposalGrantSql, 'GRANT USAGE, SELECT ON SEQUENCE public.os_audit_log_id_seq TO origen_admin')
+        && str_contains($proposalGrantSql, 'has_sequence_privilege(\'origen_admin\', \'public.os_audit_log_id_seq\', \'USAGE\')'),
+    'La propuesta gobernada necesita USAGE de secuencias e INSERT en ambas auditorías; sin eso el panel responde «servicio no disponible».'
 );
 $diagnosticSource = $auditRead('tools/php/diagnose_catalog_search.php');
 $check(
