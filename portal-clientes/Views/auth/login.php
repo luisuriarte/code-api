@@ -41,12 +41,10 @@
             </button>
         </form>
 
-        <p class="mt-5 text-center text-sm">
+        <p class="mt-5 border-t border-line pt-5 text-center text-sm">
             <a class="font-semibold text-teal transition hover:text-teal-dark" href="<?= e($baseUrl . '/' . $locale . '/forgot') ?>"><?= e($t('customer.login.forgot')) ?></a>
         </p>
-    </div>
 
-    <p class="mt-5 text-center">
-        <a class="btn-secondary" href="https://med.origen.ar/"><?= e($t('customer.login.back_site')) ?></a>
-    </p>
+        <a class="btn-secondary mt-5 w-full" href="https://med.origen.ar/"><?= e($t('customer.login.back_site')) ?></a>
+    </div>
 </div>

@@ -26,7 +26,7 @@ $flags = [
             <?php if ($flag !== ''): ?>
                 <span class="size-4 shrink-0 overflow-hidden rounded-full ring-1 ring-black/10 [&>svg]:size-4 [&>svg]:block"><?= $flag ?></span>
             <?php endif; ?>
-            <?= e($alternate['short']) ?>
+            <?= e(strtoupper((string) $alternate['hreflang'])) ?>
         </a>
     <?php endforeach; ?>
 </div>

@@ -209,6 +209,8 @@ ed2f4af39e43d95d625f3a611ea490aa5a418725c0a74d438a459a5af1b1859b  tests/run.php
 23af413e45590b548d8214849467148a9c1c4cadcdd7be0b80a478e5b59eaf54  tools/php/diagnose_catalog_proposal.php
 daa2971cf023d4573fb4effb14935622d9f46acae378b7aa4cfc3c7126c5baa8  sql/portal/03_origen_med_permisos_restricted_selects.sql
 3a5de567ce96e4487faa3bb42dafba8f71021aeb308df1c70847e668720caebe  sql/portal/04_permisos_propuesta_catalogo.sql
+74b74e8a73f962653ee161db48fc7f2aff321324bbbdb2d5c66a89a711ffb064  portal-clientes/Views/auth/login.php
+0e60353a43c0433bb94c553ea1815b3a72db111d3e54c2f3f346c15f38603a14  portal/Views/partials/language-switcher.php
 ```
 
 `[P]` El responsable indicó que **no se generen más parches**: la entrega al VPS es por archivos completos. `patches/admin_search_foco_relaciones.patch` queda en desuso; los hashes vigentes son los de arriba. El commit local `afb5c6d` del responsable agrupó una parte intermedia; el acta se actualiza aparte. El agente no hizo commit, push ni deploy.
@@ -272,6 +274,8 @@ Imprime el DSN sin contraseña, usuario, timeout, los permisos SELECT de las tab
 `[H]` El responsable subió los archivos, reinició `php8.5-fpm` y confirmó: **la propuesta quedó registrada**. Con esto se cierra el error «El servicio no está disponible» del alta de propuestas. Sigue pendiente la revisión formal (dos aprobaciones), la decisión y la publicación manual, además de completar T-35/T-36 con verificación visual y la firma del acta. No se hizo commit, push ni deploy adicional.
 
 `[P]` `php -l` limpio en los archivos PHP; `php tests/run.php` → **`OK: 4157 comprobaciones`**. No se escribió en la base, no se concedió ningún permiso desde el agente y no hubo commit, push ni deploy.
+
+`[P]` Ajustes de UI pendientes de verificación visual en el VPS: en `portal-clientes/Views/auth/login.php` el enlace «Ir al Origen Salud» se movió dentro del `surface-card` del login, con separador y botón a ancho completo, igual que el enlace de retorno de `/admin/login`; en `portal/Views/partials/language-switcher.php` las etiquetas visibles pasaron a `ES-AR` / `EN` / `PT-BR`, igual que en el Portal Cliente, conservando las banderas inline y el `title` descriptivo. `php -l` limpio en ambos archivos y `php tests/run.php` → **`OK: 4159 comprobaciones`**. No se copió ningún archivo al VPS.
 
 ### 5.2 Referencia de aplicación (para el expediente)
 
