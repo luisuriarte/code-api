@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 require dirname(__DIR__, 2) . '/portal/bootstrap.php';
 
+use OrigenSalud\Portal\Admin\CatalogGovernanceService;
 use OrigenSalud\Portal\Config;
+use OrigenSalud\Portal\Repositories\AdminDatabase;
 
 /**
  * Diagnóstico de la escritura de propuestas gobernadas con ROLLBACK.
@@ -73,6 +75,53 @@ foreach ($privileges as [$kind, $object, $right, $function]) {
     } catch (PDOException $exception) {
         echo "{$kind} {$object} · {$right}: ERROR " . $exception->getMessage() . "\n";
     }
+}
+
+echo "\n=== Propuestas recientes (READ ONLY) ===\n";
+try {
+    $rows = $pdo->query(
+        'SELECT id, subject_id, review_status, left(proposed_change, 240) AS change, created_at'
+        . ' FROM public.os_governance_request'
+        . ' ORDER BY id DESC LIMIT 10'
+    )->fetchAll();
+
+    if ($rows === []) {
+        echo "Sin filas.\n";
+    }
+
+    foreach ($rows as $row) {
+        echo 'id=' . $row['id']
+            . ' | subject=' . $row['subject_id']
+            . ' | estado=' . $row['review_status']
+            . ' | ' . $row['created_at'] . "\n"
+            . '  change: ' . $row['change'] . "\n";
+    }
+} catch (PDOException $exception) {
+    echo "FALLÓ: SQLSTATE " . $exception->getCode() . ' · ' . $exception->getMessage() . "\n";
+}
+
+echo "\n=== Auditoría de la app reciente (READ ONLY) ===\n";
+try {
+    $rows = $pdo->query(
+        'SELECT id, action, entity_id, catalog_code, request_id, occurred_at'
+        . ' FROM os_admin.audit_log'
+        . ' ORDER BY id DESC LIMIT 10'
+    )->fetchAll();
+
+    if ($rows === []) {
+        echo "Sin filas.\n";
+    }
+
+    foreach ($rows as $row) {
+        echo 'id=' . $row['id']
+            . ' | ' . $row['action']
+            . ' | entity=' . ($row['entity_id'] ?? '-')
+            . ' | catalog=' . ($row['catalog_code'] ?? '-')
+            . ' | request=' . ($row['request_id'] ?? '-')
+            . ' | ' . $row['occurred_at'] . "\n";
+    }
+} catch (PDOException $exception) {
+    echo "FALLÓ: SQLSTATE " . $exception->getCode() . ' · ' . $exception->getMessage() . "\n";
 }
 
 $actorIdRow = null;
@@ -188,3 +237,39 @@ foreach ($steps as $name => $step) {
 
 $pdo->exec('ROLLBACK');
 echo "\nROLLBACK ejecutado. No quedaron filas de diagnóstico.\n";
+
+echo "\n=== Servicio completo propose() con ROLLBACK ===\n";
+echo "Entrada mínima: dentar-pr / item 1 / clinical_category_code=CLIN-PROC\n";
+
+$input = [
+    'code' => 'dentar-pr',
+    'operation' => 'update',
+    'item_id' => 1,
+    'source_reference' => 'DIAGNOSTICO ROLLBACK',
+    'clinical_category_code' => 'CLIN-PROC',
+];
+$actor = [
+    'id' => $actorId ?? 0,
+    'email' => $actorEmail,
+    'permissions' => ['*'],
+    'grants' => [],
+];
+
+$admin = null;
+
+try {
+    $admin = AdminDatabase::connection();
+    $admin->beginTransaction();
+    $proposalId = (new CatalogGovernanceService())->propose($input, $actor);
+    echo "CatalogGovernanceService::propose(): OK id={$proposalId}\n";
+} catch (Throwable $exception) {
+    echo "CatalogGovernanceService::propose(): FALLÓ\n";
+    echo '  Clase: ' . $exception::class . "\n";
+    echo '  Mensaje: ' . $exception->getMessage() . "\n";
+    echo '  Código: ' . $exception->getCode() . "\n";
+} finally {
+    if ($admin !== null && $admin->inTransaction()) {
+        $admin->rollBack();
+        echo "ROLLBACK del servicio ejecutado.\n";
+    }
+}

@@ -204,7 +204,7 @@ a7d170105bcb2623e4ac14dfb7b3e9a28c8a6c7a751b04dca430b55bce8255ed  portal/Views/a
 b3d3e9f4311aa9df8ffd146cfb595741db926a4b82490036ec591d1cd99f2237  portal/Repositories/CatalogRepository.php
 37736298fe127eaa8973ff6d80304575191b93fddc5eba59caaef286af9e55eb  tests/run.php
 9a0d282a2f6420e7966c2914a995d3ddb6df29beca35bcc441430c33fb148a56  tools/php/diagnose_catalog_search.php
-23e8c54f27ca010158b5d20ab879e298a050c4e0825a9cc994f24fbaded8d35b  tools/php/diagnose_catalog_proposal.php
+7129721703249814845a578cd0c10f0b5ba5292dd23fe1c7c3f4d7b9752cd4f8  tools/php/diagnose_catalog_proposal.php
 daa2971cf023d4573fb4effb14935622d9f46acae378b7aa4cfc3c7126c5baa8  sql/portal/03_origen_med_permisos_restricted_selects.sql
 3a5de567ce96e4487faa3bb42dafba8f71021aeb308df1c70847e668720caebe  sql/portal/04_permisos_propuesta_catalogo.sql
 ```
@@ -252,6 +252,10 @@ Imprime el DSN sin contraseña, usuario, timeout, los permisos SELECT de las tab
 `[H]` El responsable volvió a aplicar el archivo corregido; las 5 verificaciones devolvieron `t`, pero el panel sigue con «El servicio no está disponible». Como los permisos ya están confirmados, el siguiente paso no puede ser otro grant a ciegas.
 
 `[P]` Se creó `tools/php/diagnose_catalog_proposal.php`: usa la conexión administrativa real, reproduce los tres INSERT de `propose()` (solicitud, auditoría de la app y auditoría del trigger), usa IDs negativos para no avanzar secuencias y termina con `ROLLBACK`. Imprime `SQLSTATE` y mensaje de cada paso para identificar la sentencia que falla sin dejar datos.
+
+`[H]` El responsable ejecutó el diagnóstico: los tres INSERT son `OK` y el `ROLLBACK` se completó. Por tanto el fallo del panel no está en los permisos ni en esas tres sentencias aisladas. `[P]` Se agregó al mismo diagnóstico una lectura de las 10 propuestas y las 10 entradas de auditoría recientes; no hay propuesta duplicada ni intento previo de `catalog_change_proposed`.
+
+`[P]` Se agregó además una llamada real a `CatalogGovernanceService::propose()` con entrada mínima (`dentar-pr`, ítem 1, `CLIN-PROC`) dentro de una transacción de `AdminDatabase` que termina con `ROLLBACK`. Imprime la clase y el mensaje de la excepción exacta, para distinguir `catalog_read_unavailable`, `catalog_reference_unavailable`, `admin_database_unavailable` o `audit_unavailable` sin tocar datos persistentes.
 
 `[P]` `php -l` limpio en los archivos PHP; `php tests/run.php` → **`OK: 4157 comprobaciones`**. No se escribió en la base, no se concedió ningún permiso desde el agente y no hubo commit, push ni deploy.
 
