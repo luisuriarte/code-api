@@ -250,8 +250,10 @@ $input = [
     'clinical_category_code' => 'CLIN-PROC',
 ];
 $actor = [
-    'id' => $actorId ?? 0,
-    'email' => $actorEmail,
+    'user' => [
+        'id' => $actorId ?? 0,
+        'email' => $actorEmail,
+    ],
     'permissions' => ['*'],
     'grants' => [],
 ];

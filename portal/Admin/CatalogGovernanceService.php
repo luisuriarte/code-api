@@ -589,13 +589,13 @@ final class CatalogGovernanceService
     /** @param array<string, mixed> $actor */
     private function actorId(array $actor): int
     {
-        return (int) ($actor['id'] ?? 0);
+        return (int) ($actor['user']['id'] ?? 0);
     }
 
     /** @param array<string, mixed> $actor */
     private function actorEmail(array $actor): string
     {
-        return (string) ($actor['email'] ?? '');
+        return (string) ($actor['user']['email'] ?? '');
     }
 
     private function text(mixed $value, int $max): string

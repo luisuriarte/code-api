@@ -198,13 +198,15 @@ SELECT m.source_catalog_code, m.source_code, m.target_code, m.review_status
 
 ```text
 da51c63185cb51431857bbcc632b52151e48c56854e54329623d826c41198f8e  portal/Repositories/CatalogGovernanceRepository.php
-74e1c228d49a5e96e41515d55a77e3b22dbaa7d7095ac36b74f5e11033141e4d  portal/Repositories/RelationAdminRepository.php
+49576e4d9b15ef28427704b13af601fb313445fef23327e426e07400d36efe9f  portal/Admin/CatalogGovernanceService.php
+c3a59669934e23a7fed7b8571e3b2d26249a6e263aa35bc59a8003ea8b631708  portal/Repositories/RelationAdminRepository.php
 0ec3084272700187feebeefda7867a2375989388138645b81feb344f4e8bcc90  portal/Controllers/AdminRelationController.php
 a7d170105bcb2623e4ac14dfb7b3e9a28c8a6c7a751b04dca430b55bce8255ed  portal/Views/admin/relations/index.php
 b3d3e9f4311aa9df8ffd146cfb595741db926a4b82490036ec591d1cd99f2237  portal/Repositories/CatalogRepository.php
-af491b383798a771eaa811cb28d6e5a0b7a25d2f13b18dfc93f881a79c7f9f91  tests/run.php
+e22f1d6ea189819a36f4570393fefaa8ba565af85c82ac0d2e14092085b0d70d  portal/Controllers/AdminForm.php
+ed2f4af39e43d95d625f3a611ea490aa5a418725c0a74d438a459a5af1b1859b  tests/run.php
 9a0d282a2f6420e7966c2914a995d3ddb6df29beca35bcc441430c33fb148a56  tools/php/diagnose_catalog_search.php
-f59e7f5eb3f4004ac1223a6a71f1dcec20911769cce56be62a50307afc226791  tools/php/diagnose_catalog_proposal.php
+23af413e45590b548d8214849467148a9c1c4cadcdd7be0b80a478e5b59eaf54  tools/php/diagnose_catalog_proposal.php
 daa2971cf023d4573fb4effb14935622d9f46acae378b7aa4cfc3c7126c5baa8  sql/portal/03_origen_med_permisos_restricted_selects.sql
 3a5de567ce96e4487faa3bb42dafba8f71021aeb308df1c70847e668720caebe  sql/portal/04_permisos_propuesta_catalogo.sql
 ```
@@ -258,6 +260,14 @@ Imprime el DSN sin contraseña, usuario, timeout, los permisos SELECT de las tab
 `[P]` Se agregó además una llamada real a `CatalogGovernanceService::propose()` con entrada mínima (`dentar-pr`, ítem 1, `CLIN-PROC`) dentro de una transacción de `AdminDatabase` que termina con `ROLLBACK`. Imprime la clase y el mensaje de la excepción exacta, para distinguir `catalog_read_unavailable`, `catalog_reference_unavailable`, `admin_database_unavailable` o `audit_unavailable` sin tocar datos persistentes.
 
 `[H]` El responsable ejecutó esa llamada: `propose(): OK id=7`; el `ROLLBACK` se completó. El fallo del panel no está en la base ni en los permisos con la entrada mínima. `[I]` El ID `7` implica que la secuencia ya había entregado los IDs `2…6` en intentos anteriores sin filas persistentes, compatible con un error posterior al `INSERT` o con inserciones fallidas por restricción. `[P]` Se amplió el diagnóstico con los usuarios de `os_admin.app_user` y los `actor_user_id` de la auditoría web, y con una segunda llamada a `propose()` usando el payload completo del formulario de edición (release, término, criterios, relación e idioma leídos de la base), también con `ROLLBACK`.
+
+`[H]` El responsable confirmó que ambas llamadas terminan `OK` (`id=8` y `id=9`) y que el error ocurre en **Catálogos → editar código → Guardar propuesta**. El actor web es `id=1`, existente en `os_admin.app_user`. `[I]` Como CLI y web usan la misma base y el mismo payload, la diferencia queda reducida al entorno PHP-FPM o al código cargado por éste (opcache/ruta distinta). `[P]` Se agregó un `error_log` temporal en `AdminForm::exception()` que registra solo la clase y el mensaje estable de la excepción; se retirará una vez identificada la causa.
+
+`[H]` Tras subir `AdminForm.php` y reiniciar `php8.5-fpm`, el log de nginx mostró `RepositoryException: admin_database_unavailable`. Con los logs puntuales se obtuvo: `SQLSTATE=23503`, `insert or update on table "os_governance_request" violates foreign key constraint "os_governance_request_requested_by_user_id_fkey"`, `Key (requested_by_user_id)=(0) is not present in table "app_user"`.
+
+`[I]` Causa raíz: `AdminGuard::require()` devuelve el actor con la forma `['user' => ['id' => …, 'email' => …], …]`, igual que en `UvrGovernanceService` y `GovernanceService`. `CatalogGovernanceService::actorId()`/`actorEmail()` y `RelationAdminRepository::write()` leían `$actor['id']`/`$actor['email']` en la raíz, por lo que en el panel se obtenían `0` y `''`. El CLI de diagnóstico pasaba el actor plano, por eso las pruebas daban `OK` y el navegador fallaba. En relaciones, `p_actor_email=''` además habría provocado `RELATION_ACTOR_REQUIRED`.
+
+`[P]` Se alinearon ambos lectores a `$actor['user']['id']` y `$actor['user']['email']`; se actualizó el diagnóstico al mismo shape; se retiraron los tres logs temporales. `php -l` limpio y `php tests/run.php` → **`OK: 4159 comprobaciones`**. Queda pendiente que el responsable suba los archivos completos, reinicie `php8.5-fpm` y confirme el alta de la propuesta en el panel.
 
 `[P]` `php -l` limpio en los archivos PHP; `php tests/run.php` → **`OK: 4157 comprobaciones`**. No se escribió en la base, no se concedió ningún permiso desde el agente y no hubo commit, push ni deploy.
 

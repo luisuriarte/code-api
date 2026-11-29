@@ -5006,6 +5006,13 @@ $check(
     'La lista SELECT del repositorio no debe terminar en coma antes de FROM (SQLSTATE 42601).'
 );
 $check(
+    str_contains($catalogServiceSource, "return (int) (\$actor['user']['id'] ?? 0);")
+        && str_contains($catalogServiceSource, "return (string) (\$actor['user']['email'] ?? '');")
+        && str_contains($auditRead('portal/Repositories/RelationAdminRepository.php'), "\$actorId = (int) (\$actor['user']['id'] ?? 0);")
+        && str_contains($auditRead('portal/Repositories/RelationAdminRepository.php'), "\$actorEmail = (string) (\$actor['user']['email'] ?? '');"),
+    'Las escrituras gobernadas deben leer el actor anidado de AdminGuard; leer $actor[id] daba 0 y rompía el FK.'
+);
+$check(
     str_contains($catalogGovernanceRepoSource, 'private static function tableReadable(PDO $pdo, string $table): bool')
         && str_contains($catalogGovernanceRepoSource, 'to_regclass(:name) IS NULL THEN FALSE')
         && str_contains($catalogGovernanceRepoSource, "tableReadable(\$pdo, 'os_clinical_category')"),

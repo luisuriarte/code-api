@@ -395,8 +395,11 @@ final class RelationAdminRepository
         string $reason,
         array $actor
     ): void {
-        $actorId = (int) ($actor['id'] ?? 0);
-        $actorEmail = (string) ($actor['email'] ?? '');
+        // AdminGuard devuelve el actor anidado en 'user', igual que en los
+        // demás servicios de gobernanza. Leer $actor['id'] daba 0 y hacía
+        // fallar os_relation_admin_write (RELATION_ACTOR_REQUIRED).
+        $actorId = (int) ($actor['user']['id'] ?? 0);
+        $actorEmail = (string) ($actor['user']['email'] ?? '');
         $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         if ($encoded === false) {
