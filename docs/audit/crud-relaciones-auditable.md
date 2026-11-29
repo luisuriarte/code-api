@@ -210,7 +210,9 @@ ed2f4af39e43d95d625f3a611ea490aa5a418725c0a74d438a459a5af1b1859b  tests/run.php
 daa2971cf023d4573fb4effb14935622d9f46acae378b7aa4cfc3c7126c5baa8  sql/portal/03_origen_med_permisos_restricted_selects.sql
 3a5de567ce96e4487faa3bb42dafba8f71021aeb308df1c70847e668720caebe  sql/portal/04_permisos_propuesta_catalogo.sql
 74b74e8a73f962653ee161db48fc7f2aff321324bbbdb2d5c66a89a711ffb064  portal-clientes/Views/auth/login.php
-6668e091e0f1a8e82222252d5afdb1ec41f8c3c75855786c1bafe55b81776b95  portal-clientes/Views/layouts/customer.php
+93bba158b871155f07901f6cfcf24611013e0ade6508303dce4836f516353421  portal-clientes/Views/layouts/customer.php
+50e282c46b83bce8f5fe2df8f06058403ee7f2e8f357259e6e7e21698cef6680  portal/Views/layouts/main.php
+041aa7b63b26a01836f4cdfd9f5b584a721e634c53c31e484b085d692ce4e85d  portal/Views/layouts/admin.php
 37bca3fe7e1531010f96dd80fa0b4d95f5d5b1455b378601d561d36ec823790c  portal/Views/partials/language-switcher.php
 ```
 
@@ -277,6 +279,8 @@ Imprime el DSN sin contraseña, usuario, timeout, los permisos SELECT de las tab
 `[P]` `php -l` limpio en los archivos PHP; `php tests/run.php` → **`OK: 4157 comprobaciones`**. No se escribió en la base, no se concedió ningún permiso desde el agente y no hubo commit, push ni deploy.
 
 `[P]` Ajustes de UI pendientes de verificación visual en el VPS: en `portal-clientes/Views/auth/login.php` el enlace «Ir al Origen Salud» se movió dentro del `surface-card` del login, con separador y botón a ancho completo, igual que el enlace de retorno de `/admin/login`. `[I]` El responsable confirmó que ese botón quedó bien. `[P]` Los selectores de idioma del sitio principal (`portal/Views/partials/language-switcher.php`) y del Portal Cliente (`portal-clientes/Views/layouts/customer.php`) se reformularon con el patrón visual de `/admin/login`: botón con bandera rectangular 24×16, código en mayúsculas y chevron, menú desplegable con la opción activa en `bg-mint` y check. Se usa `<details>` para evitar depender de Flowbite/lucide en los portales públicos; se conservan las rutas localizadas de cada sitio y los atributos `hreflang`/`lang`/`aria-current`. `php -l` limpio en los tres archivos y `php tests/run.php` → **`OK: 4159 comprobaciones`**. No se copió ningún archivo al VPS.
+
+`[P]` Favicon del sitio completo: `web/favicon.ico` y `web/favicon.png` ya existen en el DocumentRoot y se sirven como estáticos (`.htaccess` no los reescribe). Se agregaron las referencias en los tres layouts: `portal/Views/layouts/main.php`, `portal/Views/layouts/admin.php` y `portal-clientes/Views/layouts/customer.php`, con `rel="icon" sizes="any"` para ICO, `rel="icon" type="image/png"` y `rel="apple-touch-icon"` para PNG. `php -l` limpio y `php tests/run.php` → **`OK: 4159 comprobaciones`**.
 
 ### 5.2 Referencia de aplicación (para el expediente)
 
