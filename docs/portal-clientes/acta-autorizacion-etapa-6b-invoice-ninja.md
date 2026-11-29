@@ -1,8 +1,9 @@
 # Acta de autorización — Etapa 6B: prueba HTTP de solo lectura y vinculación comercial
 
-> **Estado: AUTORIZADA para entorno de prueba. Ejecución parcial.**
-> Ya se realizaron llamadas `GET /api/v1/clients` con token de prueba. **No se
-> crearon vínculos reales ni se escribió en Invoice Ninja.**
+> **Estado: AUTORIZADA para entorno de prueba. Ejecutada; pendiente de cierre formal.**
+> Se realizaron llamadas `GET /api/v1/clients` con token de prueba y se creó una
+> vinculación explícita en la base de prueba. **No se escribió en Invoice Ninja
+> ni se usaron credenciales productivas.**
 > **Fecha:** 2026-11-29.
 > **Autorizado por:** responsable del proyecto (confirmación en sesión).
 > **Relación:** continúa la Etapa 6 (`acta-autorizacion-etapa-6.md`) y la
@@ -174,17 +175,23 @@ sería una escritura en Invoice Ninja y requiere acta separada.
 | Búsqueda por número de cliente | Ejecutada en VPS: `exact / exact_match`, 1 candidato, `matched_by=number` |
 | Búsqueda por correo → `needs_review` | Ejecutada en VPS: `needs_review / email_only_match`, 1 candidato, `matched_by=contact`, `review_id=3`. No auto-link |
 | Unicidad del candidato | Las cuatro búsquedas devolvieron el mismo `client_id` hasheado (`546de1fa9f6f`) |
-| Solo `GET /clients` en logs de Invoice Ninja | Pendiente de filtrar por agente `curl` y ventana horaria; el log general muestra otros `POST` de otros sistemas |
-| Vínculos creados manualmente con actor admin | Pendiente: el sondeo deliberadamente **no llamó a `link()`** |
-| Eventos y auditoría registrados | Ejecutado en `origen_codes_portal_clientes`: `search/success=4` y `review_requested/success=1`; eventos antes=2, después=7 |
+| Solo `GET /clients` en logs de Invoice Ninja | Verificado: los únicos `/api/v1/clients` son `GET` con `vat_number`, `id_number`, `name`, `number` y `email`. El tráfico `curl/` restante es un escáner a otras rutas, sin escrituras |
+| Vínculos creados manualmente con actor admin | Ejecutado: organización 12 (`VAL-NLK`), `link_id=3`, `matched_by=tax_id`, `confidence=manual`, `admin_actor_user_id=2`, hash de cliente `546de1fa9f6f` |
+| Eventos y auditoría registrados | Org 7: `search/success=4` + `review_requested/success=1` (antes 2, después 7). Org 12: `search/success=5`, `review_requested/success=1`, `link_created/success=1`; auditoría `commercial.client_search/success=5` y `commercial.link_created/success=1` |
 | Corrección de mapeo de campos | Parche aplicado en VPS; los cuatro criterios devolvieron metadatos correctos |
-| Suite estática tras el cambio | Local: `OK: 4220/4220`. VPS: `FALLOS (4 de 4220)` en traducciones; bajo diagnóstico |
+| Suite estática tras el cambio | Local y VPS: `OK: 4220 comprobaciones`. La primera ejecución en VPS marcó 4 fallas de traducciones; sin cambios en esos archivos, la re-ejecución pasó limpia |
 | Suite funcional tras el cambio | Ejecutada en local y VPS: `49 comprobaciones, 0 fallos` |
 | Producción intacta | Pendiente de confirmación final |
 
 Logs del sondeo: `/root/etapa6b_probe_<fecha>_<hora>.log`,
 `/root/etapa6b_campos_<fecha>_<hora>.log` y
 `/root/etapa6b_admin_<fecha>_<hora>.log`.
+
+La organización 7 (`VAL-CUIT`) ya tenía un vínculo `active` creado por la suite
+funcional con otro cliente (hash `3caea010e054`, `matched_by=manual`). El intento
+de vinculación sobre ella devolvió correctamente `organization_already_linked`;
+no se desvinculó nada. Por autorización del responsable se usó la organización
+12 (`VAL-NLK`), que no tenía vínculo activo.
 
 **Hallazgo de configuración (no corregido):** `COMMERCIAL_ADMIN_DB_DSN` /
 `PORTAL_CUSTOMER_DB_DSN` del `.env` del VPS apunta a
@@ -194,12 +201,13 @@ a la base autorizada, reutilizando usuario/contraseña existentes y sin modifica
 `.env`. La diferencia debe resolverse por separado antes de operar `/admin`.
 
 El aviso `Deprecated: curl_close()` apareció en la ejecución original del VPS.
-Ya fue eliminado en la copia local; seguirá apareciendo en el VPS hasta que se
-sincronicen los archivos. No afectó el resultado (`status=200`).
+Fue eliminado en el código y el parche quedó aplicado tanto en local como en el
+VPS. No afectó el resultado (`status=200`).
 
 La salida del log de Nginx incluye `POST /api/v1/tokens` desde el navegador,
-correspondiente a la creación manual del token de prueba por el responsable;
-no fue generado por el script de sondeo. Confirmar ese extremo antes de cerrar.
+correspondiente a la creación manual del token de prueba por el responsable
+(User-Agent Mozilla); no fue generado por el script de sondeo, cuyo tráfico es
+solo `GET /api/v1/clients` con User-Agent `curl/`.
 
 **Sin commit, push ni deploy.** La sincronización al VPS y la re-ejecución del
 sondeo con el mapeo corregido quedan pendientes de una instrucción explícita.
