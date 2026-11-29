@@ -210,7 +210,8 @@ ed2f4af39e43d95d625f3a611ea490aa5a418725c0a74d438a459a5af1b1859b  tests/run.php
 daa2971cf023d4573fb4effb14935622d9f46acae378b7aa4cfc3c7126c5baa8  sql/portal/03_origen_med_permisos_restricted_selects.sql
 3a5de567ce96e4487faa3bb42dafba8f71021aeb308df1c70847e668720caebe  sql/portal/04_permisos_propuesta_catalogo.sql
 74b74e8a73f962653ee161db48fc7f2aff321324bbbdb2d5c66a89a711ffb064  portal-clientes/Views/auth/login.php
-0e60353a43c0433bb94c553ea1815b3a72db111d3e54c2f3f346c15f38603a14  portal/Views/partials/language-switcher.php
+6668e091e0f1a8e82222252d5afdb1ec41f8c3c75855786c1bafe55b81776b95  portal-clientes/Views/layouts/customer.php
+37bca3fe7e1531010f96dd80fa0b4d95f5d5b1455b378601d561d36ec823790c  portal/Views/partials/language-switcher.php
 ```
 
 `[P]` El responsable indicó que **no se generen más parches**: la entrega al VPS es por archivos completos. `patches/admin_search_foco_relaciones.patch` queda en desuso; los hashes vigentes son los de arriba. El commit local `afb5c6d` del responsable agrupó una parte intermedia; el acta se actualiza aparte. El agente no hizo commit, push ni deploy.
@@ -275,7 +276,7 @@ Imprime el DSN sin contraseña, usuario, timeout, los permisos SELECT de las tab
 
 `[P]` `php -l` limpio en los archivos PHP; `php tests/run.php` → **`OK: 4157 comprobaciones`**. No se escribió en la base, no se concedió ningún permiso desde el agente y no hubo commit, push ni deploy.
 
-`[P]` Ajustes de UI pendientes de verificación visual en el VPS: en `portal-clientes/Views/auth/login.php` el enlace «Ir al Origen Salud» se movió dentro del `surface-card` del login, con separador y botón a ancho completo, igual que el enlace de retorno de `/admin/login`; en `portal/Views/partials/language-switcher.php` las etiquetas visibles pasaron a `ES-AR` / `EN` / `PT-BR`, igual que en el Portal Cliente, conservando las banderas inline y el `title` descriptivo. `php -l` limpio en ambos archivos y `php tests/run.php` → **`OK: 4159 comprobaciones`**. No se copió ningún archivo al VPS.
+`[P]` Ajustes de UI pendientes de verificación visual en el VPS: en `portal-clientes/Views/auth/login.php` el enlace «Ir al Origen Salud» se movió dentro del `surface-card` del login, con separador y botón a ancho completo, igual que el enlace de retorno de `/admin/login`. `[I]` El responsable confirmó que ese botón quedó bien. `[P]` Los selectores de idioma del sitio principal (`portal/Views/partials/language-switcher.php`) y del Portal Cliente (`portal-clientes/Views/layouts/customer.php`) se reformularon con el patrón visual de `/admin/login`: botón con bandera rectangular 24×16, código en mayúsculas y chevron, menú desplegable con la opción activa en `bg-mint` y check. Se usa `<details>` para evitar depender de Flowbite/lucide en los portales públicos; se conservan las rutas localizadas de cada sitio y los atributos `hreflang`/`lang`/`aria-current`. `php -l` limpio en los tres archivos y `php tests/run.php` → **`OK: 4159 comprobaciones`**. No se copió ningún archivo al VPS.
 
 ### 5.2 Referencia de aplicación (para el expediente)
 
