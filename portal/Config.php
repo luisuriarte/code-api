@@ -62,6 +62,28 @@ final class Config
     }
 
     /**
+     * DSN dedicado para la administración comercial desde /admin.
+     *
+     * Usa el rol operativo existente (origen_customer), pero es una conexión
+     * separada y solo se emplea después de AdminGuard. No comparte la sesión
+     * ni las identidades de os_admin con el portal de clientes.
+     *
+     * @return array{dsn: string, user: string, pass: string, timeout: int}
+     */
+    public static function commercialAdminDatabase(): array
+    {
+        return [
+            'dsn' => (string) env(
+                'COMMERCIAL_ADMIN_DB_DSN',
+                (string) env('PORTAL_CUSTOMER_DB_DSN', '')
+            ),
+            'user' => (string) env('COMMERCIAL_ADMIN_DB_USER', (string) env('PORTAL_CUSTOMER_DB_USER', 'origen_customer')),
+            'pass' => (string) env('COMMERCIAL_ADMIN_DB_PASS', (string) env('PORTAL_CUSTOMER_DB_PASS', '')),
+            'timeout' => (int) env('COMMERCIAL_ADMIN_DB_STATEMENT_TIMEOUT', '3'),
+        ];
+    }
+
+    /**
      * Habilita los enlaces públicos a la Solicitud de Servicios (nav, footer y home).
      * Por defecto el flujo queda accesible solo por URL directa.
      */

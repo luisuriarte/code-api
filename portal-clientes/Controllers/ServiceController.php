@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace OrigenSalud\CustomerPortal\Controllers;
 
+use OrigenSalud\Commercial\CommercialAudit;
+use OrigenSalud\Commercial\ServiceRequestRepository as CommercialServiceRequestRepository;
+use OrigenSalud\Commercial\ServiceRequestService as CommercialServiceRequestService;
 use OrigenSalud\CustomerPortal\I18n\CustomerI18n;
 use OrigenSalud\CustomerPortal\Repositories\AuditRepository;
 use OrigenSalud\CustomerPortal\Repositories\ContractRepository;
@@ -13,6 +16,7 @@ use OrigenSalud\CustomerPortal\Repositories\ServiceCatalogRepository;
 use OrigenSalud\CustomerPortal\Repositories\ServiceRequestRepository;
 use OrigenSalud\CustomerPortal\Services\AccessControl;
 use OrigenSalud\CustomerPortal\Services\CustomerCsrf;
+use OrigenSalud\CustomerPortal\Services\CustomerDatabase;
 use OrigenSalud\CustomerPortal\Services\CustomerSession;
 use OrigenSalud\CustomerPortal\Services\EntitlementService;
 use OrigenSalud\CustomerPortal\Services\Http;
@@ -73,14 +77,27 @@ final class ServiceController
             }
         }
 
-        $result = EntitlementService::request(
+        $connection = CustomerDatabase::available() ? CustomerDatabase::connection() : null;
+        if ($connection === null) {
+            CustomerSession::set('flash', ['key' => 'customer.service.invalid', 'params' => []]);
+            Http::redirect(CustomerI18n::locale() . '/servicios');
+        }
+
+        $service = new CommercialServiceRequestService(
+            new CommercialServiceRequestRepository($connection),
+            new CommercialAudit($connection)
+        );
+        $result = $service->submit(
             $context['organization_id'],
             (int) $context['user']['user_id'],
             $serviceIds,
             isset($post['note']) && is_string($post['note']) ? $post['note'] : null
         );
 
-        CustomerSession::set('flash', ['key' => $result['ok'] ? 'customer.service.created' : (string) $result['error'], 'params' => []]);
+        CustomerSession::set('flash', [
+            'key' => $result['ok'] ? 'customer.service.created' : 'customer.service.invalid',
+            'params' => $result['ok'] ? ['reference' => (string) $result['reference']] : [],
+        ]);
         Http::redirect(CustomerI18n::locale() . '/servicios');
     }
 

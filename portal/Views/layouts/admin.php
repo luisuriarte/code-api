@@ -65,6 +65,7 @@ $adminNav = [
     ['/admin/relations', 'admin.relations.nav', 'git-fork', 'catalog.view'],
     ['/admin/organizations', 'admin.orgs.title', 'building-2', 'admin.orgs.manage'],
     ['/admin/invitations', 'admin.invites.title', 'mail', 'admin.invites.manage'],
+    ['/admin/commercial', 'admin.commercial.nav', 'link', 'commercial.link.read'],
     ['/admin/audit', 'admin.audit.title', 'scroll-text', 'audit.view'],
 ];
 ?>

@@ -28,6 +28,30 @@ if (!is_file($autoload)) {
 
 require $autoload;
 
+// Capa comercial compartida. El autoloader evita depender de regenerar el
+// autoloader de Composer en cada despliegue. No comparte sesiones ni roles:
+// solo código de dominio y adaptadores de solo lectura.
+spl_autoload_register(static function (string $class): void {
+    $prefixes = [
+        'OrigenSalud\\Commercial\\' => BASE_PATH . '/src/Commercial/',
+        'OrigenSalud\\CustomerPortal\\' => BASE_PATH . '/portal-clientes/',
+    ];
+
+    foreach ($prefixes as $prefix => $directory) {
+        if (!str_starts_with($class, $prefix)) {
+            continue;
+        }
+
+        $relative = substr($class, strlen($prefix));
+        $path = $directory . str_replace('\\', '/', $relative) . '.php';
+        if (is_file($path)) {
+            require_once $path;
+        }
+
+        return;
+    }
+});
+
 /*
  * safeLoad() no falla si el archivo .env no existe: en producción es válido
  * inyectar las variables directamente desde el servidor web o el contenedor.

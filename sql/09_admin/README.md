@@ -60,6 +60,7 @@ Sigue pendiente de configuración operativa (no bloquea la base):
 | `verificacion.sql` | Verificación `SELECT`-only de M1. |
 | `fase2_gobernanza.sql` | M2: organizaciones, invitaciones, memberships y grants por membership. **Aplicado.** |
 | `verificacion_fase2.sql` | Verificación `SELECT`-only de M2 (`BEGIN READ ONLY` / `ROLLBACK`). |
+| `fase3_comercial_permisos.sql` | Tres permisos comerciales nuevos para `superadmin`. **Preparado, no ejecutado.** |
 
 ## Si M1 ya está aplicado
 
