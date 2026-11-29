@@ -267,7 +267,9 @@ Imprime el DSN sin contraseña, usuario, timeout, los permisos SELECT de las tab
 
 `[I]` Causa raíz: `AdminGuard::require()` devuelve el actor con la forma `['user' => ['id' => …, 'email' => …], …]`, igual que en `UvrGovernanceService` y `GovernanceService`. `CatalogGovernanceService::actorId()`/`actorEmail()` y `RelationAdminRepository::write()` leían `$actor['id']`/`$actor['email']` en la raíz, por lo que en el panel se obtenían `0` y `''`. El CLI de diagnóstico pasaba el actor plano, por eso las pruebas daban `OK` y el navegador fallaba. En relaciones, `p_actor_email=''` además habría provocado `RELATION_ACTOR_REQUIRED`.
 
-`[P]` Se alinearon ambos lectores a `$actor['user']['id']` y `$actor['user']['email']`; se actualizó el diagnóstico al mismo shape; se retiraron los tres logs temporales. `php -l` limpio y `php tests/run.php` → **`OK: 4159 comprobaciones`**. Queda pendiente que el responsable suba los archivos completos, reinicie `php8.5-fpm` y confirme el alta de la propuesta en el panel.
+`[P]` Se alinearon ambos lectores a `$actor['user']['id']` y `$actor['user']['email']`; se actualizó el diagnóstico al mismo shape; se retiraron los tres logs temporales. `php -l` limpio y `php tests/run.php` → **`OK: 4159 comprobaciones`**.
+
+`[H]` El responsable subió los archivos, reinició `php8.5-fpm` y confirmó: **la propuesta quedó registrada**. Con esto se cierra el error «El servicio no está disponible» del alta de propuestas. Sigue pendiente la revisión formal (dos aprobaciones), la decisión y la publicación manual, además de completar T-35/T-36 con verificación visual y la firma del acta. No se hizo commit, push ni deploy adicional.
 
 `[P]` `php -l` limpio en los archivos PHP; `php tests/run.php` → **`OK: 4157 comprobaciones`**. No se escribió en la base, no se concedió ningún permiso desde el agente y no hubo commit, push ni deploy.
 
