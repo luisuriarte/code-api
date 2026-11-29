@@ -50,4 +50,5 @@ php -d extension=php_pgsql.dll -d extension=php_pdo_pgsql.dll tests/functional_p
 
 `00_recreate`, `baseline_01`…`baseline_06`, `cycle_01`…`cycle_12`,
 `13_integrity`, `14_functional_php`, `15_static_suite`, `16_i18n`,
-`17_permissions_regressions`. Todos los pasos terminaron con `EXIT=0`.
+`17_permissions_regressions`, más `deploy_01`…`deploy_05` de la aplicación
+`up` final. Todos los pasos terminaron con `EXIT=0`.

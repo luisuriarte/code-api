@@ -62,6 +62,23 @@ o `origen_codes_portal_clientes_validation`.
 La reinstalación posterior al rollback confirma que no quedaron dependencias
 huérfanas y que el orden `V12.001 → V12.002` es reproducible.
 
+### 2.1 Aplicación `up` en la base de prueba local
+
+Tras confirmar backup verificado, se aplicó el despliegue `up` (sin `down`) sobre
+la base de prueba local autorizada `origen_codes_portal_clientes_test`
+(PostgreSQL 16.4, `127.0.0.1:55432`):
+
+| Paso | Log | Salida |
+|---|---|---|
+| `V12.001 up` | `logs/deploy_01_*.log` | `EXIT=0` |
+| `V12.001 verify` | `logs/deploy_02_*.log` | `EXIT=0` |
+| `V12.002 up` | `logs/deploy_03_*.log` | `EXIT=0` |
+| `V12.002 verify` | `logs/deploy_04_*.log` | `EXIT=0` |
+| Suite funcional | `logs/deploy_05_functional.log` | 46 comprobaciones, 0 fallos |
+
+No se ejecutó rollback ni recreación en esta aplicación; la base queda con
+ambas migraciones instaladas y verificadas.
+
 ---
 
 ## 3. Defectos reales detectados y corregidos
@@ -316,10 +333,11 @@ No se eliminó ni se modificó en esta validación.
 - No se desplegó, no se escribió en Invoice Ninja, no se usaron credenciales
   productivas y no se modificaron `os_catalog`, catálogos ni la API pública.
 - No se hizo `commit`, `push`, `merge` ni `deploy` en esta sesión. Estado actual:
-  rama `main`, HEAD `1140ddb88df7edab407da4578896f8e8a3aeb092`, alineado con
-  `origin/main`; 6 archivos rastreados modificados (4 SQL de V12.002,
-  `ServiceRequestRepository.php` y `tests/run.php`) más los archivos nuevos
-  `docs/validation/` y `tests/functional_postgres.php`.
+  rama `main`, HEAD `e721ffe85a58684e795462335d57b8e37ee3754e`, alineado con
+  `origin/main`. Ese commit ya incluye las correcciones SQL/PHP, la suite
+  funcional y los artefactos de validación. Quedan modificados localmente solo
+  este informe y `docs/validation/README.md`, para registrar el despliegue
+  `up` final descrito en la sección 2.1.
 - Conclusión: **las migraciones y el comportamiento a nivel de base están
   validados y son reproducibles**. La prueba HTTP real contra Invoice Ninja y la
   separación de roles requieren entorno/credenciales y aprobación; se registran
