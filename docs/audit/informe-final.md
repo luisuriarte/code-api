@@ -36,7 +36,7 @@ Leyenda: **Corregido** = change aplicado y verificado localmente. **Condicionado
 | SEG-01 | P0 | Corregido | Reset e invitaciones por SMTP real vía `CustomerNotification` + `SmtpMailer`; token nunca en flash, sesión, URL ni logs. `portal-clientes/Services/AuthService.php`, `CustomerNotification.php`, `Controllers/AuthController.php`; regresiones en `tests/run.php:4454-4486`. Requiere SMTP real configurado en el VPS. |
 | UX-01 | P0 | Corregido | Selector de `domain`/`catalog` mutuamente excluyente y canonicalización en `portal/Views/browse.php` y `web/assets/js/browse-explorer.js:917-1065`; mensajes por parámetro en los tres idiomas. El servicio conserva el rechazo de combinaciones inválidas (`BrowseService.php:57-60`). |
 
-### P1 — Altos (15 corregidos, 5 condicionados)
+### P1 — Altos (15 corregidos, 4 condicionados, 1 cerrado por decisión comercial)
 
 | ID | Pri. | Estado | Evidencia / nota |
 |---|---|---|---|
@@ -50,7 +50,7 @@ Leyenda: **Corregido** = change aplicado y verificado localmente. **Condicionado
 | SQL-04 | P1 | Corregido | Encabezado de `sql/09_admin/fase1_identidad.sql` unificado con `sql/09_admin/README.md` (Fase 1 aplicada y verificada el 2026-11-19). |
 | SQL-05 | P1 | Corregido | Decisión del responsable: **documentar la excepción**. Las escrituras operativas sobre `public.api_clients` en `origen_codes` quedan descritas como autorizadas (acta Etapa 8), sin migración de datos. `portal-clientes/README.md:215,302`; `docs/portal-clientes/arquitectura-credenciales-api.md`. |
 | COM-01 | P1 | Corregido | `priceDetail()` e `isTruncated()` en `portal/Services/InvoiceNinjaCatalogService.php`; la vista muestra moneda, periodicidad, impuestos y cargo solo cuando Invoice Ninja los devuelve; sin valores inventados. |
-| COM-02 | P1 | Condicionado | `ServiceRequestService` propaga `sent`/`partial`/`failed` y envía correo de confirmación al solicitante; la vista refleja el estado real (`notification_partial`/`notification_failed`). **No se implementó** `notification_status` persistido con reintento/cola: queda como decisión comercial abierta. |
+| COM-02 | P1 | Cerrado por decisión comercial | `ServiceRequestService` propaga `sent`/`partial`/`failed` y envía correo de confirmación al solicitante; la vista refleja el estado real (`notification_partial`/`notification_failed`). **No se implementó** `notification_status` persistido con reintento/cola. El responsable decidió aceptar el estado actual el 2026-11-29; ver `docs/portal-clientes/decision-com02-notificaciones-solicitudes.md`. No se marca como corregido. |
 | I18-01 | P1 | Corregido | 25 claves `docs.*` agregadas con paridad en los tres idiomas activos; `/docs` deja de mostrar identificadores literales. |
 | I18-02 | P1 | Corregido | Textos públicos de DENTAR/OFTAR/UVR ajustados a los catálogos publicados y a la semántica de UVR como unidad relativa; sin equivalencias clínicas inventadas. |
 | DOC-01 | P1 | Corregido | Decisión **trilingüe con `?lang=` real**: sitemap con 30 URLs (3 locales × 10 rutas) y `x-default`; sin migración de router. `web/sitemap.php`, `web/docs.php`, `web/uvr.php`, `portal/Router.php`. |
@@ -164,7 +164,7 @@ Estas acciones **no fueron ejecutadas por el asistente** y son necesarias para c
 4. **Limitador.** Asegurar que `var/api-rate` exista y sea escribible por el usuario de `php-fpm`; sin eso el limitador falla abierto (se registra en `error_log`). Verificar una respuesta `429` controlada.
 5. **Proxy y headers (SEG-05 / SEG-10).** Aportar evidencia de qué emite el proxy (`X-Forwarded-Proto`, HSTS, CSP). Con esa información se decide dónde emitir HSTS/CSP; no se agregaron cabeceras a ciegas.
 6. **Verificación HTTP posterior al despliegue.** Estados de `/es-AR/`, `/docs?lang=es-AR`, `/sitemap.xml` (debe contener `<urlset`), `/robots.txt`, `/terminos`, `/privacidad`, las tres variantes de `/solicitud`, `/forgot` (sin token de 64 hex en HTML) y una `429` controlada. Antes del despliegue, `/sitemap.xml` daba 404 y `/robots.txt` daba 200.
-7. **Correo comercial (COM-02).** Decidir si se requiere `notification_status` persistido con reintento/cola; hoy el fallo SMTP se informa en la respuesta y se registra, sin reintento automático.
+7. **Correo comercial (COM-02).** Decidido: se acepta el estado actual. El fallo SMTP se informa en la respuesta y se registra en `error_log`, sin reintento automático ni `notification_status`. Riesgo comercial asumido; ver `docs/portal-clientes/decision-com02-notificaciones-solicitudes.md`.
 8. **Runbook (DOC-08).** Ensayar el cierre de la Etapa 13 con datos reales del VPS y completar el registro.
 
 ---

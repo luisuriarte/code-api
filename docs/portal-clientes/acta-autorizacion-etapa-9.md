@@ -1,6 +1,8 @@
 # Acta de autorización — Etapa 9: Interfaz del portal
 
-> **Estado:** AUTORIZADA el 2026-11-26 e **IMPLEMENTADA EN LOCAL**. Pendiente de verificación en el VPS y de subida por el responsable. **No desplegada en producción.**
+> **Estado:** AUTORIZADA el 2026-11-26, **IMPLEMENTADA Y CERRADA EN PRUEBA**.
+> Publicada posteriormente por las Etapas 12 y 13. **No desplegada en producción
+> por esta acta.**
 > **Autorizado por:** responsable del proyecto.
 > **Relación:** continuación de la Etapa 8, cerrada en `origen_codes_portal_clientes_test`.
 
@@ -70,4 +72,14 @@ Precauciones documentadas que se conservan: DENTAR no es nomenclador oficial ni 
 
 ## 6. Cierre
 
-La verificación local debe incluir `php -l`, la suite `php tests/run.php`, paridad de claves i18n en los tres idiomas y revisión de que no existan importes ni ruta de consumo. La etapa se considera cerrada en prueba cuando el responsable confirme esas comprobaciones en el VPS. Queda fuera de esta autorización la contratación pública (Etapa 10), las pruebas de despliegue (Etapa 11) y el despliegue (Etapa 12).
+La verificación local incluyó `php -l`, la suite `php tests/run.php`, paridad de
+claves i18n en los tres idiomas y revisión de que no existan importes ni ruta de
+`Consumo`. La Etapa 9 **se cerró en prueba**: los informes posteriores registran
+el despliegue y la verificación de `/portal-clientes` sin `5xx`
+(`informe-ejecucion-etapa-12.md:59-64`) y la publicación de los archivos con
+verificadores en `es-AR`, `en` y `pt-BR` (`informe-ejecucion-etapa-13.md:70-77`).
+
+La sección `Consumo` sigue deliberadamente omitida por falta de medición real y
+el enlace de facturación depende de `PORTAL_CUSTOMER_BILLING_URL` en el servidor.
+Quedaron fuera de esta acta la contratación pública (Etapa 10), las pruebas de
+despliegue (Etapa 11) y el despliegue (Etapa 12).

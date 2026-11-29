@@ -155,6 +155,7 @@
 - **Solución propuesta:** Propagar el resultado de `notify()`; persistir `notification_status` (por ejemplo `pending`/`failed`) y reintentar; enviar confirmación al solicitante con la referencia; alinear el texto visible con el estado real sin exponer detalles internos. No limpiar selección ni rotar CSRF hasta conocer el resultado o existir cola de reintentos.
 - **Archivos afectados:** `portal/Services/ServiceRequestService.php`, `portal/Services/SmtpMailer.php`, `portal/Controllers/ServiceRequestController.php`, `portal/Views/service-request.php`, `sql/10_portal_clientes/V10.001__public_service_requests.up.sql`, `portal/translations/messages.{es-AR,en,pt-BR}.yaml`, `tests/run.php`.
 - **Referencias:** SQL AUD-10; sitio público AUD-02 (verificado).
+- **Resolución (2026-11-29):** cerrado por decisión comercial, no por corrección técnica. El responsable aceptó el comportamiento vigente (estado real mostrado y fallo en `error_log`, sin persistencia ni reintento). Ver `docs/portal-clientes/decision-com02-notificaciones-solicitudes.md`.
 
 ### I18-01 — 25 claves inexistentes renderizan el identificador literal en `/docs`
 - **Área:** Internacionalización / documentación pública.

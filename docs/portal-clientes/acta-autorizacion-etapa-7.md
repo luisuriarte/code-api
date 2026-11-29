@@ -1,6 +1,7 @@
 # Acta de autorización — Etapa 7: Servicios y habilitaciones
 
-> **Estado:** AUTORIZADA. **Implementación en curso.** **No desplegada en producción.**
+> **Estado:** AUTORIZADA y **CERRADA EN PRUEBA**. Implementación y flujo
+> verificado en el VPS de prueba; **no desplegada en producción por esta acta**.
 > **Fecha:** 2026-11-24.
 > **Autorizado por:** responsable del proyecto.
 > **Relación:** continuación de las Etapas 5 y 6, cerradas en entorno de prueba.
@@ -54,4 +55,17 @@ La aprobación manual se registra en dos momentos distintos: verificación comer
 
 ## 6. Estado
 
-La Etapa 7 se considerará cerrada solo cuando el responsable ejecute los pasos anteriores en el VPS y reporte los resultados. Hasta entonces, el estado es **implementada localmente, pendiente de verificación en prueba**.
+La Etapa 7 **se cerró en entorno de prueba**. Evidencia documentada:
+
+- `V7.001__services_entitlements` y `V7.002__dentar_oftar_services` con `up`,
+  `down`, `verify` y `verify_rollback` en `sql/10_portal_clientes/`.
+- `portal-clientes/README.md:154-175`: 518 comprobaciones locales sin fallas,
+  `OK: 3647 comprobaciones` en VPS, flujo completo ejecutado en navegador
+  (solicitud → contrato → pago verificado → habilitación → activación →
+  suspensión → revocación) con estado final `1|revoked` y auditoría `service.%`
+  registrada.
+- `acta-autorizacion-etapa-8.md:6` registra la Etapa 7 como cerrada.
+
+Queda fuera de esta acta el despliegue en producción, tratado en la Etapa 13.
+El aprovisionamiento del operador `superadmin` sigue siendo manual; ver
+`sql/10_portal_clientes/README.md:150-157`.

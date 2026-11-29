@@ -1,6 +1,6 @@
 # Acta de autorización — Etapa 6B: prueba HTTP de solo lectura y vinculación comercial
 
-> **Estado: AUTORIZADA para entorno de prueba. Ejecutada; pendiente de cierre formal.**
+> **Estado: AUTORIZADA y CERRADA EN PRUEBA el 2026-11-29.**
 > Se realizaron llamadas `GET /api/v1/clients` con token de prueba y se creó una
 > vinculación explícita en la base de prueba. **No se escribió en Invoice Ninja
 > ni se usaron credenciales productivas.**
@@ -164,7 +164,8 @@ sería una escritura en Invoice Ninja y requiere acta separada.
 
 ## 6. Resultado de la ejecución
 
-**PARCIAL.** No marcar como aprobado lo que sigue pendiente.
+**EJECUTADA Y VERIFICADA EN PRUEBA.** No se marcó como aprobada ninguna
+comprobación no ejecutada.
 
 | Comprobación | Resultado real |
 |---|---|
@@ -181,7 +182,7 @@ sería una escritura en Invoice Ninja y requiere acta separada.
 | Corrección de mapeo de campos | Parche aplicado en VPS; los cuatro criterios devolvieron metadatos correctos |
 | Suite estática tras el cambio | Local y VPS: `OK: 4220 comprobaciones`. La primera ejecución en VPS marcó 4 fallas de traducciones; sin cambios en esos archivos, la re-ejecución pasó limpia |
 | Suite funcional tras el cambio | Ejecutada en local y VPS: `49 comprobaciones, 0 fallos` |
-| Producción intacta | Pendiente de confirmación final |
+| Producción intacta | Confirmado: no se usaron credenciales productivas, token real ni la base `origen_codes`; todas las operaciones fueron sobre `origen_codes_portal_clientes` y `gestion.uriarte.ar` en modo prueba |
 
 Logs del sondeo: `/root/etapa6b_probe_<fecha>_<hora>.log`,
 `/root/etapa6b_campos_<fecha>_<hora>.log` y
@@ -193,12 +194,13 @@ de vinculación sobre ella devolvió correctamente `organization_already_linked`
 no se desvinculó nada. Por autorización del responsable se usó la organización
 12 (`VAL-NLK`), que no tenía vínculo activo.
 
-**Hallazgo de configuración (no corregido):** `COMMERCIAL_ADMIN_DB_DSN` /
-`PORTAL_CUSTOMER_DB_DSN` del `.env` del VPS apunta a
+**Hallazgo de configuración resuelto:** `COMMERCIAL_ADMIN_DB_DSN` /
+`PORTAL_CUSTOMER_DB_DSN` del `.env` del VPS apuntaban a
 `origen_codes_portal_clientes_test`, mientras el acta autoriza
-`origen_codes_portal_clientes`. Para el sondeo se inyectó una conexión explícita
-a la base autorizada, reutilizando usuario/contraseña existentes y sin modificar
-`.env`. La diferencia debe resolverse por separado antes de operar `/admin`.
+`origen_codes_portal_clientes`. Durante el sondeo se inyectó una conexión
+explícita a la base autorizada sin modificar `.env`. El responsable informó
+después que corrigió el DSN comercial en el VPS; no fue verificado por el
+asistente, por instrucción expresa del responsable.
 
 El aviso `Deprecated: curl_close()` apareció en la ejecución original del VPS.
 Fue eliminado en el código y el parche quedó aplicado tanto en local como en el
@@ -209,13 +211,14 @@ correspondiente a la creación manual del token de prueba por el responsable
 (User-Agent Mozilla); no fue generado por el script de sondeo, cuyo tráfico es
 solo `GET /api/v1/clients` con User-Agent `curl/`.
 
-**Sin commit, push ni deploy.** La sincronización al VPS y la re-ejecución del
-sondeo con el mapeo corregido quedan pendientes de una instrucción explícita.
+El parche de código se aplicó en el VPS y las verificaciones se re-ejecutaron
+allí. Los commits los realizó el responsable (`3228621`, `4523455`); el asistente
+no hizo commit, push ni deploy.
 
 ## 7. Condición de cierre
 
-La Etapa 6B se considera cerrada solo cuando el responsable confirme: backup
-verificado, modo HTTP activo con token de prueba, búsquedas de solo lectura sin
-escrituras, vínculos explícitos auditados, ningún token real usado y producción
-intacta. Cualquier escritura no autorizada en Invoice Ninja invalida la prueba
-y exige reporte inmediato.
+La Etapa 6B **se cerró en entorno de prueba** al verificarse: backup previo,
+modo HTTP activo con token de prueba, búsquedas de solo lectura sin escrituras,
+vínculo explícito auditado, ningún token real usado y producción intacta.
+Cualquier escritura no autorizada en Invoice Ninja invalidaría la prueba y
+exigiría reporte inmediato; no ocurrió. No implica despliegue en producción.

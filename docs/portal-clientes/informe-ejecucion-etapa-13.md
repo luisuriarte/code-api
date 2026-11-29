@@ -96,7 +96,11 @@ La Etapa 13 se considera **cerrada en el servidor**: base operativa creada y ver
 Datos de registro que faltan en la transcripción, sin impacto en el cierre técnico:
 
 1. Hash SHA-256 de `origen_codes_portal_clientes_test_20261126_163857.dump`.
-2. Salida del `grep` de DSNs de `.env` en el VPS que confirme `PORTAL_DB_DSN` y `PORTAL_CUSTOMER_CREDENTIAL_DB_DSN` en `origen_codes`.
+2. Salida del `grep` de DSNs de `.env` en el VPS que confirme `PORTAL_DB_DSN` y `PORTAL_CUSTOMER_CREDENTIAL_DB_DSN` en `origen_codes` (credenciales enmascaradas).
+
+La plantilla para completar estos datos, ensayar la restauración en base
+aislada y publicar el runbook de incidentes está en
+`checklist-doc08-cierre-etapa13.md`. El asistente no verificó el VPS.
 
 ## 8. Anexo de consolidación documental (posterior a la ejecución)
 

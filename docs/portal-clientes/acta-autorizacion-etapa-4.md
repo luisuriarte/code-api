@@ -1,6 +1,8 @@
 # Acta de autorización — Etapa 4: Preparación técnica
 
-> **Estado:** ETAPA 4 AUTORIZADA. Ejecución documental en curso. **Producción intacta.**
+> **Estado:** AUTORIZADA y **CERRADA como preparación técnica**; sus resultados
+> quedaron absorbidos por las Etapas 5 a 13. **Producción intacta hasta la Etapa 12;
+> la apertura controlada de producción corresponde a la Etapa 13.**
 > **Fecha:** 2026-11-24.
 > **Autorizado por:** responsable del proyecto.
 > **Relación:** complementa `acta-aprobacion-etapas-1-2.md`.
@@ -37,17 +39,21 @@ No se autoriza:
 
 ## 4. Estado actual de ejecución
 
-| Elemento | Estado |
+| Elemento | Estado final documentado |
 |---|---|
-| Acta de autorización | **Emitida**. |
-| Documentación de alcance | **En preparación**. |
-| Entorno de prueba real | **No creado**; requiere ejecución por el responsable. |
-| Migraciones reales | **No ejecutadas**. |
-| Backup real | **No ejecutado**; solo procedimiento documentado. |
-| Datos ficticios reales cargados | **No cargados**. |
-| Verificaciones en vivo | **Pendientes**; el asistente no tiene SSH. |
-| Etapa 5 | **No autorizada**. |
+| Acta de autorización | **Emitida** (2026-11-24). |
+| Documentación de alcance | **Producida**: `alcance-etapa-4-preparacion-tecnica.md`, `entorno-prueba-configuracion.md`, `plan-migraciones-versionadas.md`, `plan-backup-rollback-etapa4.md`, `datos-ficticios-etapa4.md`, `verificaciones-solo-lectura-etapa4.md`. |
+| Entorno de prueba real | **Creado y utilizado**: `origen_codes_portal_clientes_test` y, desde la Etapa 13, `origen_codes_portal_clientes`; ver `acta-autorizacion-etapa-5.md` e `informe-ejecucion-etapa-13.md`. |
+| Migraciones reales | **Ejecutadas en prueba**: V5.001 a V10.001 según las actas de las Etapas 5, 6, 7, 8, 10 y 13. |
+| Backup real | **Ejecutado y verificado**; hashes registrados en las actas de Etapa 5, Etapa 8, Etapa 12 e `informe-ejecucion-etapa-13.md`. |
+| Datos ficticios reales cargados | **Cargados** en los entornos de prueba; ver `datos-ficticios-etapa4.md` y las suites `tests/functional_postgres.php`. |
+| Verificaciones en vivo | **Ejecutadas por el responsable** en el VPS; el asistente documentó los procedimientos y resultados. |
+| Etapa 5 | **Autorizada y cerrada en prueba**; ver `acta-autorizacion-etapa-5.md`. |
 
 ## 5. Regla de cierre
 
-La Etapa 4 termina cuando el responsable revisa los artefactos, ejecuta —si lo decide— las verificaciones de solo lectura, y emite una nueva autorización para la Etapa 5. Hasta entonces no se crea nada en producción.
+La Etapa 4 terminó cuando el responsable revisó los artefactos, ejecutó las
+verificaciones de solo lectura y emitió la autorización de la Etapa 5. Las
+actividades de preparación no crearon nada en producción: la base
+`origen_codes` se mantuvo intacta hasta la autorización expresa de la Etapa 13.
+Este acta queda como registro histórico; no habilita trabajo adicional.
