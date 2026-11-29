@@ -42,6 +42,11 @@ final class AdminForm
 
     public static function exception(string $redirect, \Throwable $exception, array $values = []): void
     {
+        // Diagnóstico temporal: los mensajes son códigos estables, nunca SQL ni
+        // credenciales. Permite ver desde PHP-FPM qué excepción produjo el
+        // mensaje genérico «El servicio no está disponible».
+        error_log('[admin-form-error] ' . $exception::class . ': ' . $exception->getMessage());
+
         if ($exception instanceof GovernanceException) {
             self::fail($redirect, $exception->errorCode, $values);
 

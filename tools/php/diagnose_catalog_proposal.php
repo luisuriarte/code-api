@@ -7,6 +7,7 @@ require dirname(__DIR__, 2) . '/portal/bootstrap.php';
 use OrigenSalud\Portal\Admin\CatalogGovernanceService;
 use OrigenSalud\Portal\Config;
 use OrigenSalud\Portal\Repositories\AdminDatabase;
+use OrigenSalud\Portal\Repositories\CatalogGovernanceRepository;
 
 /**
  * Diagnóstico de la escritura de propuestas gobernadas con ROLLBACK.
@@ -271,5 +272,110 @@ try {
     if ($admin !== null && $admin->inTransaction()) {
         $admin->rollBack();
         echo "ROLLBACK del servicio ejecutado.\n";
+    }
+}
+
+echo "\n=== Usuarios y actor de las sesiones web (READ ONLY) ===\n";
+try {
+    foreach ($pdo->query('SELECT id, email FROM os_admin.app_user ORDER BY id LIMIT 10')->fetchAll() as $row) {
+        echo 'app_user id=' . $row['id'] . ' email=' . $row['email'] . "\n";
+    }
+
+    foreach ($pdo->query(
+        'SELECT id, action, actor_user_id, actor_email FROM os_admin.audit_log'
+        . ' ORDER BY id DESC LIMIT 5'
+    )->fetchAll() as $row) {
+        echo 'audit id=' . $row['id'] . ' | ' . $row['action']
+            . ' | actor_user_id=' . ($row['actor_user_id'] ?? 'NULL')
+            . ' | actor_email=' . ($row['actor_email'] ?? 'NULL') . "\n";
+    }
+} catch (PDOException $exception) {
+    echo 'FALLÓ: SQLSTATE ' . $exception->getCode() . ' · ' . $exception->getMessage() . "\n";
+}
+
+echo "\n=== Payload completo del formulario de edición con ROLLBACK ===\n";
+$item = CatalogGovernanceRepository::item('dentar-pr', 1) ?? [];
+$versions = CatalogGovernanceRepository::versions(1);
+$releases = CatalogGovernanceRepository::releases('dentar-pr');
+$relations = CatalogGovernanceRepository::relations(1);
+$languages = CatalogGovernanceRepository::languages('dentar-pr');
+$version = $versions[0] ?? [];
+$releaseId = (int) ($version['release_id'] ?? 0);
+
+if ($releaseId === 0) {
+    foreach ($releases as $release) {
+        if ((string) ($release['version_tag'] ?? '') === (string) ($version['version_tag'] ?? '')) {
+            $releaseId = (int) ($release['id'] ?? 0);
+            break;
+        }
+    }
+}
+
+$release = null;
+
+foreach ($releases as $candidate) {
+    if ((int) ($candidate['id'] ?? 0) === $releaseId) {
+        $release = $candidate;
+        break;
+    }
+}
+
+$relation = $relations[0] ?? [];
+$languageRow = $languages[0] ?? [];
+
+$fullInput = [
+    'code' => 'dentar-pr',
+    'operation' => 'update',
+    'item_id' => '1',
+    'permanent_code' => (string) ($item['permanent_code'] ?? ''),
+    'status' => (string) ($item['status'] ?? ''),
+    'clinical_category_code' => 'CLIN-PROC',
+    'release_id' => $releaseId > 0 ? (string) $releaseId : '',
+    'version_tag' => (string) ($version['version_tag'] ?? ''),
+    'valid_from' => substr((string) ($release['valid_from'] ?? ''), 0, 10),
+    'valid_to' => substr((string) ($release['valid_to'] ?? ''), 0, 10),
+    'release_status' => (string) ($release['status'] ?? ''),
+    'preferred_term' => (string) ($version['preferred_term'] ?? ''),
+    'definition' => (string) ($version['definition'] ?? ''),
+    'clinical_criteria' => (string) ($version['clinical_criteria'] ?? ''),
+    'language_code' => (string) ($version['language_code'] ?? 'es-AR'),
+    'source_reference' => 'DIAGNOSTICO ROLLBACK',
+    'relations' => [[
+        'target_item_id' => (string) ($relation['target_item_id'] ?? ''),
+        'relation_type' => (string) ($relation['relation_type'] ?? ''),
+        'source_field' => (string) ($relation['source_field'] ?? ''),
+        'source_value' => (string) ($relation['source_value'] ?? ''),
+        'context_text' => (string) ($relation['context_text'] ?? ''),
+        'provenance' => (string) ($relation['provenance'] ?? ''),
+    ]],
+    'languages' => [[
+        'enabled' => '1',
+        'language_code' => (string) ($languageRow['language_code'] ?? 'es-AR'),
+        'coverage_status' => (string) ($languageRow['coverage_status'] ?? 'partial'),
+    ]],
+];
+
+echo 'release_id=' . $fullInput['release_id']
+    . ' | preferred_term=' . mb_substr($fullInput['preferred_term'], 0, 60)
+    . ' | criteria_len=' . strlen($fullInput['clinical_criteria']) . "\n";
+echo 'relations=' . count($fullInput['relations'])
+    . ' | languages=' . count($fullInput['languages']) . "\n";
+
+$admin = null;
+
+try {
+    $admin = AdminDatabase::connection();
+    $admin->beginTransaction();
+    $proposalId = (new CatalogGovernanceService())->propose($fullInput, $actor);
+    echo "propose(payload completo): OK id={$proposalId}\n";
+} catch (Throwable $exception) {
+    echo "propose(payload completo): FALLÓ\n";
+    echo '  Clase: ' . $exception::class . "\n";
+    echo '  Mensaje: ' . $exception->getMessage() . "\n";
+    echo '  Código: ' . $exception->getCode() . "\n";
+} finally {
+    if ($admin !== null && $admin->inTransaction()) {
+        $admin->rollBack();
+        echo "ROLLBACK del payload completo ejecutado.\n";
     }
 }

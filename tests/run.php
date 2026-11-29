@@ -4732,6 +4732,14 @@ $check(
     'El diagnóstico de propuestas debe reproducir los tres INSERT y terminar siempre con ROLLBACK.'
 );
 $check(
+    str_contains($proposalDiagnostic, '=== Payload completo del formulario de edición con ROLLBACK ===')
+        && str_contains($proposalDiagnostic, "'clinical_category_code' => 'CLIN-PROC'")
+        && str_contains($proposalDiagnostic, "'relations' => [[")
+        && str_contains($proposalDiagnostic, "'languages' => [[")
+        && str_contains($proposalDiagnostic, 'propose(payload completo)'),
+    'El diagnóstico debe repetir propose() con el payload completo del formulario, no solo con una entrada mínima.'
+);
+$check(
     str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'private const MAX_PAGE_SIZE = 100;')
         && str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'SEARCH_DOMAIN_CHUNK')
         && str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'searchByDomainChunks')
