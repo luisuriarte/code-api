@@ -4722,6 +4722,15 @@ $check(
         && !str_contains($catalogRepositorySource, "foreach (\$variants['versions'] as \$version)"),
     'La ficha pública debe leer las versiones por item_id; usar el mapa como array plano descarta clinical_criteria.'
 );
+$proposalDiagnostic = $auditRead('tools/php/diagnose_catalog_proposal.php');
+$check(
+    str_contains($proposalDiagnostic, "'governance_request' =>")
+        && str_contains($proposalDiagnostic, "'audit_app' =>")
+        && str_contains($proposalDiagnostic, "'audit_trigger_target' =>")
+        && str_contains($proposalDiagnostic, '$pdo->exec(\'ROLLBACK\')')
+        && str_contains($proposalDiagnostic, 'SQLSTATE'),
+    'El diagnóstico de propuestas debe reproducir los tres INSERT y terminar siempre con ROLLBACK.'
+);
 $check(
     str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'private const MAX_PAGE_SIZE = 100;')
         && str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'SEARCH_DOMAIN_CHUNK')
