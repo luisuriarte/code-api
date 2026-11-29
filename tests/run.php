@@ -4688,6 +4688,23 @@ $check(
         ) === 1,
     'El detalle de catálogos no debe caer por falta de SELECT en os_catalog_relation; la sección es opcional y el GRANT debe estar documentado.'
 );
+$relationAdminRepoSource = $auditRead('portal/Repositories/RelationAdminRepository.php');
+$relationAdminViewSource = $auditRead('portal/Views/admin/relations/index.php');
+$check(
+    str_contains($relationAdminRepoSource, 'sc.name AS source_catalog_name')
+        && str_contains($relationAdminRepoSource, 'tc.name AS target_catalog_name')
+        && str_contains($relationAdminRepoSource, 'sys.name AS system_name')
+        && str_contains($relationAdminViewSource, 'source_catalog_name\', \'source_code')
+        && str_contains($relationAdminViewSource, 'system_name\', \'system_code'),
+    'El panel de relaciones debe mostrar el nombre de la fuente, no solo el código.'
+);
+$proposalGrantSql = $auditRead('sql/portal/04_permisos_propuesta_catalogo.sql');
+$check(
+    str_contains($proposalGrantSql, 'GRANT USAGE, SELECT ON SEQUENCE public.os_governance_request_id_seq TO origen_admin')
+        && str_contains($proposalGrantSql, 'GRANT SELECT, INSERT ON TABLE os_admin.audit_log TO origen_admin')
+        && str_contains($proposalGrantSql, 'has_sequence_privilege(\'origen_admin\', \'public.os_governance_request_id_seq\', \'USAGE\')'),
+    'La propuesta gobernada necesita USAGE de secuencia e INSERT en auditoría; sin eso el panel responde «servicio no disponible».'
+);
 $check(
     str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'private const MAX_PAGE_SIZE = 100;')
         && str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'SEARCH_DOMAIN_CHUNK')

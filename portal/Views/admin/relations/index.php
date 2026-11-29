@@ -67,6 +67,16 @@ $rowKey = static function (string $targetEntity, array $row): string {
 
     return (string) ($row['id'] ?? '');
 };
+$namedCode = static function (array $row, string $nameKey, string $codeKey): string {
+    $name = trim((string) ($row[$nameKey] ?? ''));
+    $code = trim((string) ($row[$codeKey] ?? ''));
+
+    if ($name === '') {
+        return $code;
+    }
+
+    return $code === '' ? $name : $name . ' (' . $code . ')';
+};
 ?>
 <section class="space-y-6">
     <article class="ui-card ui-card-pad">
@@ -274,18 +284,25 @@ $rowKey = static function (string $targetEntity, array $row): string {
                                                 ? $t('admin.relations.direction_out')
                                                 : $t('admin.relations.direction_in')) ?></td>
                                         <?php endif; ?>
-                                        <td class="font-mono text-xs"><?= e((string) ($record['source_code'] ?? '')) ?></td>
-                                        <td class="font-mono text-xs"><?= e((string) ($record['target_code'] ?? '')) ?></td>
+                                        <td class="text-xs">
+                                            <?= e($namedCode($record, 'source_catalog_name', 'source_code')) ?>
+                                        </td>
+                                        <td class="text-xs">
+                                            <?= e($namedCode($record, 'target_catalog_name', 'target_code')) ?>
+                                        </td>
                                         <td><?= e((string) ($record['relation_type'] ?? '')) ?></td>
                                     <?php elseif ($entityCode === 'concept_mapping'): ?>
                                         <td class="font-mono text-xs"><?= e((string) ($record['item_code'] ?? '')) ?></td>
-                                        <td><?= e((string) ($record['system_code'] ?? '')) ?></td>
+                                        <td class="text-xs">
+                                            <?= e($namedCode($record, 'system_name', 'system_code')) ?>
+                                        </td>
                                         <td class="font-mono text-xs"><?= e((string) ($record['external_code'] ?? '')) ?></td>
                                     <?php else: ?>
-                                        <td class="font-mono text-xs">
-                                            <?= e((string) ($record['source_catalog_code'] ?? '')) ?>:
+                                        <td class="text-xs">
+                                            <?= e($namedCode($record, 'source_catalog_name', 'source_catalog_code')) ?>:
                                             <?= e((string) ($record['source_code'] ?? '')) ?>
-                                            → <?= e((string) ($record['target_code'] ?? '')) ?>
+                                            → <?= e($namedCode($record, 'target_catalog_name', 'target_catalog_code')) ?>:
+                                            <?= e((string) ($record['target_code'] ?? '')) ?>
                                         </td>
                                         <td>
                                             <?php if (($record['target_permanent_code'] ?? null) !== null): ?>

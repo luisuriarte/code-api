@@ -85,8 +85,9 @@ final class RelationAdminRepository
     {
         return self::readRows(
             'SELECT r.id, r.source_item_id, src.permanent_code AS source_code,
-                    sc.code AS source_catalog, r.target_item_id,
-                    tgt.permanent_code AS target_code, tc.code AS target_catalog,
+                    sc.code AS source_catalog, sc.name AS source_catalog_name,
+                    r.target_item_id, tgt.permanent_code AS target_code,
+                    tc.code AS target_catalog, tc.name AS target_catalog_name,
                     r.relation_type, r.source_system_code, r.source_field,
                     r.source_value, r.context_text, r.review_status, r.provenance
                FROM public.os_catalog_relation r
@@ -110,7 +111,8 @@ final class RelationAdminRepository
     {
         return self::readRows(
             'SELECT m.id, i.permanent_code AS item_code, c.code AS catalog_code,
-                    sys.id AS system_id, sys.code AS system_code, m.external_code,
+                    sys.id AS system_id, sys.code AS system_code,
+                    sys.name AS system_name, m.external_code,
                     m.external_display, m.mapping_type, m.relationship_role,
                     m.clinical_rationale, m.review_status
                FROM public.os_concept_mapping m
@@ -164,13 +166,17 @@ final class RelationAdminRepository
     private static function matchRows(string $where, array $params): array
     {
         return self::readRows(
-            'SELECT m.source_catalog_code, m.source_code, m.target_catalog_code,
-                    m.target_code, m.match_basis, m.review_status,
+            'SELECT m.source_catalog_code, src.name AS source_catalog_name,
+                    m.source_code, m.target_catalog_code,
+                    tgt.name AS target_catalog_name, m.target_code,
+                    m.match_basis, m.review_status,
                     m.source_term, m.target_term, m.provenance, m.notes,
                     m.reviewed_at, m.reviewed_by,
                     resolved.permanent_code AS target_permanent_code,
                     resolved.display AS target_display
                FROM public.os_oftar_nomenclador_match m
+               LEFT JOIN public.os_catalog src ON src.code = m.source_catalog_code
+               LEFT JOIN public.os_catalog tgt ON tgt.code = m.target_catalog_code
                LEFT JOIN LATERAL (
                    SELECT item.permanent_code,
                           COALESCE(latest.preferred_term, item.permanent_code) AS display
@@ -341,7 +347,8 @@ final class RelationAdminRepository
             'SELECT r.id,'
             . " CASE WHEN r.source_item_id = :id THEN 'out' ELSE 'in' END AS direction,"
             . ' src.permanent_code AS source_code, sc.code AS source_catalog,'
-            . ' tgt.permanent_code AS target_code, tc.code AS target_catalog,'
+            . ' sc.name AS source_catalog_name, tgt.permanent_code AS target_code,'
+            . ' tc.code AS target_catalog, tc.name AS target_catalog_name,'
             . ' r.relation_type, r.source_system_code, r.source_field, r.source_value,'
             . ' r.context_text, r.review_status, r.provenance'
             . ' FROM public.os_catalog_relation r'
@@ -361,7 +368,8 @@ final class RelationAdminRepository
     {
         return self::readRows(
             'SELECT m.id, i.permanent_code AS item_code, c.code AS catalog_code,'
-            . ' sys.id AS system_id, sys.code AS system_code, m.external_code,'
+            . ' sys.id AS system_id, sys.code AS system_code, sys.name AS system_name,'
+            . ' m.external_code,'
             . ' m.external_display, m.mapping_type, m.relationship_role,'
             . ' m.clinical_rationale, m.review_status'
             . ' FROM public.os_concept_mapping m'

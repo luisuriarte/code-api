@@ -198,12 +198,13 @@ SELECT m.source_catalog_code, m.source_code, m.target_code, m.review_status
 
 ```text
 da51c63185cb51431857bbcc632b52151e48c56854e54329623d826c41198f8e  portal/Repositories/CatalogGovernanceRepository.php
-13403db0da9820315ec608aea0d5524085ad0eef8fc355b923eee97bf4fa8085  portal/Repositories/RelationAdminRepository.php
+74e1c228d49a5e96e41515d55a77e3b22dbaa7d7095ac36b74f5e11033141e4d  portal/Repositories/RelationAdminRepository.php
 0ec3084272700187feebeefda7867a2375989388138645b81feb344f4e8bcc90  portal/Controllers/AdminRelationController.php
-c920c1853854c7b6df6cf136deb98a71974ccf7bd0fe0193a2b594ffd1053d0d  portal/Views/admin/relations/index.php
-483717976e76c0d8630580ac416fc9ffbd0eb4f07bb0fab837bef363da45660d  tests/run.php
+a7d170105bcb2623e4ac14dfb7b3e9a28c8a6c7a751b04dca430b55bce8255ed  portal/Views/admin/relations/index.php
+8b5e71343f9a6e241464e4a8ddb99aa5b2e1460907157d20f76aba45401351d7  tests/run.php
 4f5cd43710069c4f468240b5a86ca66ba8f4b7230fa28aca66e75112ed78561b  tools/php/diagnose_catalog_search.php
 daa2971cf023d4573fb4effb14935622d9f46acae378b7aa4cfc3c7126c5baa8  sql/portal/03_origen_med_permisos_restricted_selects.sql
+fa8676d2063b669ce6841acaaa2cd1832011d8f2c345efc30dfaca3878deecf3  sql/portal/04_permisos_propuesta_catalogo.sql
 ```
 
 `[P]` El responsable indicó que **no se generen más parches**: la entrega al VPS es por archivos completos. `patches/admin_search_foco_relaciones.patch` queda en desuso; los hashes vigentes son los de arriba. El commit local `afb5c6d` del responsable agrupó una parte intermedia; el acta se actualiza aparte. El agente no hizo commit, push ni deploy.
@@ -228,7 +229,13 @@ Imprime el DSN sin contraseña, usuario, timeout, los permisos SELECT de las tab
 
 `[P]` Corrección: `relations()` ahora captura `RepositoryException` y devuelve `[]`, igual que `languages()`, para que una sección opcional no invalide toda la ficha. Además se agregó `'os_catalog_relation'` a la lista y a la verificación de `sql/portal/03_origen_med_permisos_restricted_selects.sql`: es un SELECT de solo lectura, sin escritura ni permisos de administración. El diagnóstico ahora imprime los permisos de las tablas del detalle, el conteo de relaciones y cada sección por separado.
 
-`[P]` `php -l` limpio en los archivos PHP; `php tests/run.php` → **`OK: 4152 comprobaciones`**. No se escribió en la base, no se concedió ningún permiso desde el agente y no hubo commit, push ni deploy.
+`[H]` El responsable confirmó que la ficha abre y las relaciones se ven. Observó dos detalles nuevos: en el panel de relaciones solo aparecía el código, sin el nombre de la fuente (por ejemplo «Nomenclador Odontológico»), y al proponer el cambio de categoría del concepto a «Procedimientos» apareció «El servicio no está disponible. Intente más tarde.»
+
+`[P]` Para la fuente, `RelationAdminRepository` ahora selecciona `sc.name AS source_catalog_name`, `tc.name AS target_catalog_name` y `sys.name AS system_name`, y la vista los muestra con el código entre paréntesis. No se inventan nombres: se usan los de `os_catalog` y `os_terminology_system`.
+
+`[P]` Para la propuesta, `sql/08_arquitectura/uvr_gobernanza_datos.sql` ya documenta este síntoma: sin `USAGE` sobre `public.os_governance_request_id_seq`, el primer INSERT de `propose()` falla; si falta `INSERT` en `os_admin.audit_log`, la auditoría fail-closed produce el mismo mensaje. Se agregó `sql/portal/04_permisos_propuesta_catalogo.sql`, aditivo e idempotente, que concede solo esos permisos y los verifica. El agente no lo ejecutó en producción.
+
+`[P]` `php -l` limpio en los archivos PHP; `php tests/run.php` → **`OK: 4154 comprobaciones`**. No se escribió en la base, no se concedió ningún permiso desde el agente y no hubo commit, push ni deploy.
 
 ### 5.2 Referencia de aplicación (para el expediente)
 
