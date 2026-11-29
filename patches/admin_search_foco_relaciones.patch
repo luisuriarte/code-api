@@ -1,0 +1,563 @@
+diff --git a/portal/Controllers/AdminRelationController.php b/portal/Controllers/AdminRelationController.php
+index 3243c45..7967bce 100644
+--- a/portal/Controllers/AdminRelationController.php
++++ b/portal/Controllers/AdminRelationController.php
+@@ -40,6 +40,7 @@ final class AdminRelationController
+ 
+         $focus = null;
+         $candidates = null;
++        $codeHints = [];
+ 
+         if ($itemId > 0) {
+             try {
+@@ -55,6 +56,16 @@ final class AdminRelationController
+             }
+         }
+ 
++        if ($focus === null && $candidates === null) {
++            try {
++                $codeHints = $repo->items($catalog, '');
++            } catch (RepositoryException) {
++                $codeHints = [];
++            }
++        } else {
++            $codeHints = $candidates ?? [];
++        }
++
+         try {
+             $options = $repo->options();
+             $all = $focus !== null
+@@ -109,6 +120,7 @@ final class AdminRelationController
+             'itemId' => $itemId,
+             'focus' => $focus,
+             'candidates' => $candidates,
++            'codeHints' => $codeHints,
+             'focusError' => $itemId > 0 && $focus === null,
+             'rows' => $entity === '' ? $all : [$entity => $all[$entity] ?? []],
+             'editing' => $editing,
+diff --git a/portal/Repositories/CatalogGovernanceRepository.php b/portal/Repositories/CatalogGovernanceRepository.php
+index 3235653..bb2cac2 100644
+--- a/portal/Repositories/CatalogGovernanceRepository.php
++++ b/portal/Repositories/CatalogGovernanceRepository.php
+@@ -51,8 +51,8 @@ final class CatalogGovernanceRepository
+         $identifierColumns = $identifier
+             ? " (SELECT string_agg(COALESCE(si.system_name, '') || ':' || si.value, ', '"
+               . ' ORDER BY si.is_primary DESC, si.id)'
+-              . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers,'
+-            : ' NULL::text AS identifiers,';
++              . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers'
++            : ' NULL::text AS identifiers';
+         $identifierWhere = $identifier
+             ? ' OR EXISTS (SELECT 1 FROM public.os_catalog_identifier si'
+               . ' WHERE si.item_id = i.id AND si.value ILIKE :query)'
+@@ -61,6 +61,8 @@ final class CatalogGovernanceRepository
+             ? ' (EXISTS (SELECT 1 FROM public.os_catalog_identifier ei'
+               . ' WHERE ei.item_id = i.id AND ei.value = :needle)) DESC,'
+             : '';
++        $preferredWhere = ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version pv'
++            . ' WHERE pv.item_id = i.id AND pv.preferred_term ILIKE :query)';
+         $termWhere = $term
+             ? ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version sv'
+               . ' JOIN public.os_catalog_term st ON st.item_version_id = sv.id'
+@@ -83,7 +85,7 @@ final class CatalogGovernanceRepository
+             . ' WHERE c.code = :code'
+             . '   AND (i.permanent_code ILIKE :query'
+             . '        OR COALESCE(v.preferred_term, \'\') ILIKE :query'
+-            . $identifierWhere . $termWhere . ')'
++            . $preferredWhere . $identifierWhere . $termWhere . ')'
+             . ' ORDER BY (lower(i.permanent_code) = lower(:needle)) DESC,'
+             . $exactIdentifier . chr(10)
+             . '          i.permanent_code'
+@@ -120,8 +122,8 @@ final class CatalogGovernanceRepository
+         $identifierColumns = $identifier
+             ? " (SELECT string_agg(COALESCE(si.system_name, '') || ':' || si.value, ', '"
+               . ' ORDER BY si.is_primary DESC, si.id)'
+-              . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers,'
+-            : ' NULL::text AS identifiers,';
++              . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers'
++            : ' NULL::text AS identifiers';
+         $clinicalJoins = $clinical
+             ? ' LEFT JOIN public.os_catalog_item_clinical_category icc ON icc.item_id = i.id'
+             . ' LEFT JOIN LATERAL ('
+@@ -442,7 +444,7 @@ final class CatalogGovernanceRepository
+         }
+ 
+         try {
+-            $available = self::tableExists(PortalDatabase::connection(), 'os_catalog_identifier');
++            $available = self::tableReadable(PortalDatabase::connection(), 'os_catalog_identifier');
+         } catch (\Throwable) {
+             $available = false;
+         }
+@@ -459,7 +461,7 @@ final class CatalogGovernanceRepository
+         }
+ 
+         try {
+-            $available = self::tableExists(PortalDatabase::connection(), 'os_catalog_term');
++            $available = self::tableReadable(PortalDatabase::connection(), 'os_catalog_term');
+         } catch (\Throwable) {
+             $available = false;
+         }
+@@ -477,10 +479,10 @@ final class CatalogGovernanceRepository
+ 
+         try {
+             $pdo = PortalDatabase::connection();
+-            $available = self::tableExists($pdo, 'os_clinical_category')
+-                && self::tableExists($pdo, 'os_catalog_item_clinical_category')
+-                && self::tableExists($pdo, 'os_catalog_category_clinical_map')
+-                && self::tableExists($pdo, 'os_catalog_clinical_default');
++            $available = self::tableReadable($pdo, 'os_clinical_category')
++                && self::tableReadable($pdo, 'os_catalog_item_clinical_category')
++                && self::tableReadable($pdo, 'os_catalog_category_clinical_map')
++                && self::tableReadable($pdo, 'os_catalog_clinical_default');
+         } catch (\Throwable) {
+             $available = false;
+         }
+@@ -488,14 +490,23 @@ final class CatalogGovernanceRepository
+         return $available;
+     }
+ 
+-    private static function tableExists(PDO $pdo, string $table): bool
++    /**
++     * Una tabla existe, pero eso no significa que el rol de solo lectura del
++     * portal pueda consultarla. Las capas clínicas no están en el GRANT de
++     * `origen_med`: si se unen de todos modos, PostgreSQL devuelve 42501 y
++     * `publicRows()` convierte el error en una lista vacía sin mensaje.
++     */
++    private static function tableReadable(PDO $pdo, string $table): bool
+     {
+         if (preg_match('/^[a-z0-9_]+$/i', $table) !== 1) {
+             return false;
+         }
+ 
+         try {
+-            $statement = $pdo->prepare('SELECT to_regclass(:name) IS NOT NULL');
++            $statement = $pdo->prepare(
++                'SELECT CASE WHEN to_regclass(:name) IS NULL THEN FALSE'
++                . " ELSE has_table_privilege(:name, 'SELECT') END"
++            );
+             $statement->execute([':name' => 'public.' . $table]);
+ 
+             return (bool) $statement->fetchColumn();
+diff --git a/portal/Repositories/RelationAdminRepository.php b/portal/Repositories/RelationAdminRepository.php
+index 2b8971a..8a0c1a8 100644
+--- a/portal/Repositories/RelationAdminRepository.php
++++ b/portal/Repositories/RelationAdminRepository.php
+@@ -296,6 +296,8 @@ final class RelationAdminRepository
+             . " OR COALESCE(latest.preferred_term, '') ILIKE :q"
+             . ' OR EXISTS (SELECT 1 FROM public.os_catalog_identifier si'
+             . ' WHERE si.item_id = i.id AND si.value ILIKE :q)'
++            . ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version pv'
++            . ' WHERE pv.item_id = i.id AND pv.preferred_term ILIKE :q)'
+             . ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version sv'
+             . ' JOIN public.os_catalog_term st ON st.item_version_id = sv.id'
+             . ' WHERE sv.item_id = i.id AND st.term ILIKE :q))'
+diff --git a/portal/Views/admin/relations/index.php b/portal/Views/admin/relations/index.php
+index d4eb9c4..9b04ea8 100644
+--- a/portal/Views/admin/relations/index.php
++++ b/portal/Views/admin/relations/index.php
+@@ -19,6 +19,7 @@ use OrigenSalud\Portal\Services\Csrf;
+ /** @var int $itemId */
+ /** @var array<string, mixed>|null $focus */
+ /** @var list<array<string, mixed>>|null $candidates */
++/** @var list<array<string, mixed>> $codeHints */
+ /** @var bool $focusError */
+ 
+ require __DIR__ . '/../_flash.php';
+@@ -38,6 +39,7 @@ $catalog = is_string($catalog ?? null) ? $catalog : '';
+ $itemId = is_int($itemId ?? null) ? $itemId : 0;
+ $focus = is_array($focus ?? null) ? $focus : null;
+ $candidates = is_array($candidates ?? null) ? $candidates : null;
++$codeHints = is_array($codeHints ?? null) ? $codeHints : [];
+ $focusError = (bool) ($focusError ?? false);
+ 
+ $value = static function (string $key, string $default = '') use ($flashValues, $editing): string {
+@@ -89,6 +91,7 @@ $rowKey = static function (string $targetEntity, array $row): string {
+             <div>
+                 <h2 class="text-lg font-semibold text-ink"><?= e($t('admin.relations.lookup_title')) ?></h2>
+                 <p class="ui-subtitle"><?= e($t('admin.relations.lookup_hint')) ?></p>
++                <p class="ui-subtitle mt-1"><?= e($t('admin.relations.lookup_list_hint')) ?></p>
+             </div>
+             <?php if ($focus !== null): ?>
+                 <a href="/admin/relations" class="text-sm font-medium text-teal-dark hover:underline">
+@@ -101,7 +104,7 @@ $rowKey = static function (string $targetEntity, array $row): string {
+             <input type="hidden" name="lookup" value="1">
+             <div>
+                 <label for="relation-catalog" class="ui-label"><?= e($t('admin.uvr.col_catalog')) ?></label>
+-                <select id="relation-catalog" name="catalog" class="ui-input">
++                <select id="relation-catalog" name="catalog" class="ui-input" onchange="this.form.submit()">
+                     <option value=""><?= e($t('admin.select')) ?></option>
+                     <?php foreach ($catalogs as $catalogRow): ?>
+                         <?php $catalogCode = (string) ($catalogRow['code'] ?? ''); ?>
+@@ -115,6 +118,7 @@ $rowKey = static function (string $targetEntity, array $row): string {
+             <div>
+                 <label for="relation-code" class="ui-label"><?= e($t('admin.relations.search')) ?></label>
+                 <input id="relation-code" name="q" value="<?= e($query) ?>" class="ui-input" maxlength="80"
++                       list="relation-code-hints"
+                        placeholder="<?= e($t('admin.relations.lookup_placeholder')) ?>">
+             </div>
+             <div>
+@@ -122,6 +126,14 @@ $rowKey = static function (string $targetEntity, array $row): string {
+             </div>
+         </form>
+ 
++        <datalist id="relation-code-hints">
++            <?php foreach ($codeHints as $hint): ?>
++                <?php $hintCode = (string) ($hint['permanent_code'] ?? ''); ?>
++                <?php if ($hintCode === '') { continue; } ?>
++                <option value="<?= e($hintCode) ?>"><?= e((string) ($hint['display'] ?? '')) ?></option>
++            <?php endforeach; ?>
++        </datalist>
++
+         <?php if ($focusError): ?>
+             <p class="ui-alert mt-4" role="alert"><?= e($t('admin.relations.focus_not_found')) ?></p>
+         <?php endif; ?>
+@@ -143,7 +155,10 @@ $rowKey = static function (string $targetEntity, array $row): string {
+             <?php if ($candidates === []): ?>
+                 <p class="ui-empty mt-5"><?= e($t('admin.relations.lookup_empty')) ?></p>
+             <?php else: ?>
+-                <div class="ui-table-wrap mt-5">
++                <?php if ($query === ''): ?>
++                    <h3 class="mt-5 text-sm font-semibold text-ink"><?= e($t('admin.relations.lookup_codes_title')) ?></h3>
++                <?php endif; ?>
++                <div class="ui-table-wrap mt-3">
+                     <table class="ui-table">
+                         <thead>
+                         <tr>
+diff --git a/portal/translations/messages.en.yaml b/portal/translations/messages.en.yaml
+index 76a16e6..dbceead 100644
+--- a/portal/translations/messages.en.yaml
++++ b/portal/translations/messages.en.yaml
+@@ -1838,6 +1838,8 @@ admin:
+         search_submit: 'Filter'
+         lookup_title: 'View and edit relations for a code'
+         lookup_hint: 'Choose a catalog and search by permanent code, identifier (e.g. 460105) or term; then open “View relations”.'
++        lookup_list_hint: 'Choosing a catalog opens the code list; you can also leave the search box empty and press “Search code”.'
++        lookup_codes_title: 'Catalog codes'
+         lookup_placeholder: 'e.g. OFT-PR-000025, 460105, glaucoma'
+         lookup_submit: 'Find code'
+         lookup_empty: 'No codes match the search.'
+diff --git a/portal/translations/messages.es-AR.yaml b/portal/translations/messages.es-AR.yaml
+index dd5b525..40f3b25 100644
+--- a/portal/translations/messages.es-AR.yaml
++++ b/portal/translations/messages.es-AR.yaml
+@@ -1838,6 +1838,8 @@ admin:
+         search_submit: 'Filtrar'
+         lookup_title: 'Ver y editar relaciones de un código'
+         lookup_hint: 'Elija un catálogo y busque por código permanente, identificador (por ejemplo 460105) o término; luego abra «Ver relaciones».'
++        lookup_list_hint: 'Al elegir un catálogo se abre el listado de códigos; también puede dejar el buscador vacío y presionar «Buscar código».'
++        lookup_codes_title: 'Códigos del catálogo'
+         lookup_placeholder: 'Ej.: OFT-PR-000025, 460105, glaucoma'
+         lookup_submit: 'Buscar código'
+         lookup_empty: 'No hay códigos que coincidan con la búsqueda.'
+diff --git a/portal/translations/messages.es.yaml b/portal/translations/messages.es.yaml
+index 781cbb5..06e8ebb 100644
+--- a/portal/translations/messages.es.yaml
++++ b/portal/translations/messages.es.yaml
+@@ -1093,6 +1093,8 @@ admin:
+         search_submit: 'Filtrar'
+         lookup_title: 'Ver y editar relaciones de un código'
+         lookup_hint: 'Elija un catálogo y busque por código permanente, identificador (por ejemplo 460105) o término; luego abra «Ver relaciones».'
++        lookup_list_hint: 'Al elegir un catálogo se abre el listado de códigos; también puede dejar el buscador vacío y presionar «Buscar código».'
++        lookup_codes_title: 'Códigos del catálogo'
+         lookup_placeholder: 'Ej.: OFT-PR-000025, 460105, glaucoma'
+         lookup_submit: 'Buscar código'
+         lookup_empty: 'No hay códigos que coincidan con la búsqueda.'
+diff --git a/portal/translations/messages.pt-BR.yaml b/portal/translations/messages.pt-BR.yaml
+index f25b905..493c4ca 100644
+--- a/portal/translations/messages.pt-BR.yaml
++++ b/portal/translations/messages.pt-BR.yaml
+@@ -1838,6 +1838,8 @@ admin:
+         search_submit: 'Filtrar'
+         lookup_title: 'Ver e editar relações de um código'
+         lookup_hint: 'Escolha um catálogo e busque por código permanente, identificador (por exemplo 460105) ou termo; depois abra “Ver relações”.'
++        lookup_list_hint: 'Ao escolher um catálogo, a lista de códigos é aberta; você também pode deixar a busca vazia e pressionar “Buscar código”.'
++        lookup_codes_title: 'Códigos do catálogo'
+         lookup_placeholder: 'Ex.: OFT-PR-000025, 460105, glaucoma'
+         lookup_submit: 'Buscar código'
+         lookup_empty: 'Não há códigos que correspondam à busca.'
+diff --git a/tests/run.php b/tests/run.php
+index e804b2f..f4805a2 100644
+--- a/tests/run.php
++++ b/tests/run.php
+@@ -4889,6 +4889,9 @@ $check(
+     str_contains($relationViewSource, "t('admin.relations.draft_notice')")
+         && str_contains($relationViewSource, 'Csrf::FIELD')
+         && str_contains($relationViewSource, 'id="match-targets"')
++        && str_contains($relationViewSource, 'id="relation-code-hints"')
++        && str_contains($relationViewSource, 'list="relation-code-hints"')
++        && str_contains($relationViewSource, 'onchange="this.form.submit()"')
+         && str_contains($relationViewSource, "t('admin.relations.resolved_as')"),
+     'La vista debe advertir el estado borrador, usar CSRF y mostrar resolución por identificador.'
+ );
+@@ -4912,6 +4915,8 @@ foreach (['es-AR', 'es', 'en', 'pt-BR'] as $locale) {
+             && isset($messages['admin']['catalogs']['relations_manage'])
+             && isset($messages['admin']['relations']['lookup_title'])
+             && isset($messages['admin']['relations']['candidate_view'])
++            && isset($messages['admin']['relations']['lookup_list_hint'])
++            && isset($messages['admin']['relations']['lookup_codes_title'])
+             && isset($messages['admin']['relations']['col_direction']),
+         'Las traducciones de ' . $locale . ' deben incluir la búsqueda por identificador y el foco por código.'
+     );
+@@ -4926,12 +4931,27 @@ $check(
+ $catalogGovernanceRepoSource = $auditRead('portal/Repositories/CatalogGovernanceRepository.php');
+ $check(
+     str_contains($catalogGovernanceRepoSource, 'si.value ILIKE :query')
++        && str_contains($catalogGovernanceRepoSource, 'pv.preferred_term ILIKE :query')
+         && str_contains($catalogGovernanceRepoSource, 'st.term ILIKE :query')
+-        && str_contains($catalogGovernanceRepoSource, 'AS identifiers'),
++        && str_contains($catalogGovernanceRepoSource, 'AS identifiers')
++        && str_contains($catalogGovernanceRepoSource, "has_table_privilege(:name, 'SELECT')"),
+     'La búsqueda del panel de catálogos debe cubrir identificadores y términos, no solo permanent_code.'
+ );
++$check(
++    str_contains($catalogGovernanceRepoSource, "WHERE si.item_id = i.id) AS identifiers'")
++        && !str_contains($catalogGovernanceRepoSource, "AS identifiers,'")
++        && str_contains($catalogGovernanceRepoSource, ": ' NULL::text AS identifiers'"),
++    'La lista SELECT del repositorio no debe terminar en coma antes de FROM (SQLSTATE 42601).'
++);
++$check(
++    str_contains($catalogGovernanceRepoSource, 'private static function tableReadable(PDO $pdo, string $table): bool')
++        && str_contains($catalogGovernanceRepoSource, 'to_regclass(:name) IS NULL THEN FALSE')
++        && str_contains($catalogGovernanceRepoSource, "tableReadable(\$pdo, 'os_clinical_category')"),
++    'Las capas clínicas solo se deben unir si origen_med tiene SELECT; si no, la búsqueda queda vacía sin mensaje.'
++);
+ $check(
+     str_contains($relationRepoSource, 'public function items(string $catalog, string $query): array')
++        && str_contains($relationRepoSource, 'pv.preferred_term ILIKE :q')
+         && str_contains($relationRepoSource, 'public function itemRelations(int $itemId): array')
+         && str_contains($relationRepoSource, 'public function itemMappings(int $itemId): array')
+         && str_contains($relationRepoSource, 'public function itemMatches(int $itemId): array'),
+@@ -4940,6 +4960,7 @@ $check(
+ $check(
+     str_contains($relationControllerSource, "'itemId' => \$itemId")
+         && str_contains($relationControllerSource, "'candidates' => \$candidates")
++        && str_contains($relationControllerSource, "'codeHints' => \$codeHints")
+         && str_contains($relationControllerSource, 'return_catalog')
+         && str_contains($relationControllerSource, 'return_item'),
+     'El controlador debe preservar el catálogo y el ítem al filtrar, editar y volver de una escritura.'
+diff --git a/tools/php/diagnose_catalog_search.php b/tools/php/diagnose_catalog_search.php
+new file mode 100644
+index 0000000..51ee625
+--- /dev/null
++++ b/tools/php/diagnose_catalog_search.php
+@@ -0,0 +1,220 @@
++<?php
++
++declare(strict_types=1);
++
++require dirname(__DIR__, 2) . '/portal/bootstrap.php';
++
++use OrigenSalud\Portal\Config;
++use OrigenSalud\Portal\Repositories\CatalogGovernanceRepository;
++use OrigenSalud\Portal\Repositories\RelationAdminRepository;
++
++/**
++ * Diagnóstico READ ONLY del buscador administrativo de catálogos.
++ *
++ * Uso:
++ *   php tools/php/diagnose_catalog_search.php dentar-pr DNT-PR-000001
++ *   php tools/php/diagnose_catalog_search.php dentar-dx Caries
++ *
++ * No escribe en la base.
++ */
++
++$catalog = $argv[1] ?? 'dentar-pr';
++$query = $argv[2] ?? 'DNT-PR-000001';
++$config = Config::database();
++
++echo "DSN: " . preg_replace('/;password=[^;]*/i', ';password=***', $config['dsn']) . "\n";
++echo "USUARIO: {$config['user']}\n";
++echo "TIMEOUT: {$config['timeout']}s\n";
++echo "CATALOGO: {$catalog}\n";
++echo "BUSQUEDA: {$query}\n\n";
++
++$dsn = $config['dsn'];
++$user = $config['user'];
++$pass = $config['pass'];
++$timeout = max(1, $config['timeout']);
++
++if ($dsn === '' || $user === '') {
++    fwrite(STDERR, "PORTAL_DB_DSN o PORTAL_DB_USER vacíos.\n");
++    exit(1);
++}
++
++try {
++    $pdo = new PDO($dsn, $user, $pass, [
++        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
++        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
++        PDO::ATTR_EMULATE_PREPARES => false,
++        PDO::ATTR_PERSISTENT => false,
++    ]);
++    $statement = $pdo->prepare("SELECT set_config('statement_timeout', :timeout, false)");
++    $statement->execute([':timeout' => ($timeout * 1000) . 'ms']);
++    echo "Conexión PDO: OK\n";
++} catch (PDOException $exception) {
++    fwrite(STDERR, "Conexión PDO: FALLÓ\n");
++    fwrite(STDERR, 'SQLSTATE: ' . $exception->getCode() . "\n");
++    fwrite(STDERR, 'Mensaje: ' . $exception->getMessage() . "\n");
++    exit(1);
++}
++
++$simple = 'SELECT count(*) AS total'
++    . ' FROM public.os_catalog_item i'
++    . ' JOIN public.os_catalog c ON c.id = i.catalog_id'
++    . ' WHERE c.code = :code AND i.permanent_code ILIKE :q';
++
++try {
++    $statement = $pdo->prepare($simple);
++    $statement->execute([':code' => $catalog, ':q' => '%' . $query . '%']);
++    echo "Consulta simple (permanent_code): " . $statement->fetchColumn() . " fila(s)\n";
++} catch (PDOException $exception) {
++    echo "Consulta simple: FALLÓ\n";
++    echo 'SQLSTATE: ' . $exception->getCode() . "\n";
++    echo 'Mensaje: ' . $exception->getMessage() . "\n";
++}
++
++$clinicalTables = [
++    'os_catalog_identifier',
++    'os_catalog_term',
++    'os_clinical_category',
++    'os_catalog_item_clinical_category',
++    'os_catalog_category_clinical_map',
++    'os_catalog_clinical_default',
++];
++
++foreach ($clinicalTables as $table) {
++    try {
++        $statement = $pdo->prepare(
++            'SELECT CASE WHEN to_regclass(:name) IS NULL THEN FALSE'
++            . " ELSE has_table_privilege(:name, 'SELECT') END"
++        );
++        $statement->execute([':name' => 'public.' . $table]);
++        echo 'Permiso SELECT en public.' . $table . ': '
++            . ($statement->fetchColumn() ? 't' : 'f') . "\n";
++    } catch (PDOException $exception) {
++        echo 'Permiso SELECT en public.' . $table . ': ERROR ' . $exception->getMessage() . "\n";
++    }
++}
++
++echo "\n";
++
++$full = 'SELECT i.id, i.permanent_code'
++    . ' FROM public.os_catalog_item i'
++    . ' JOIN public.os_catalog c ON c.id = i.catalog_id'
++    . ' WHERE c.code = :code'
++    . '   AND (i.permanent_code ILIKE :q'
++    . "        OR EXISTS (SELECT 1 FROM public.os_catalog_item_version pv"
++    . '                    WHERE pv.item_id = i.id AND pv.preferred_term ILIKE :q)'
++    . '        OR EXISTS (SELECT 1 FROM public.os_catalog_identifier si'
++    . '                    WHERE si.item_id = i.id AND si.value ILIKE :q)'
++    . '        OR EXISTS (SELECT 1 FROM public.os_catalog_item_version sv'
++    . '                    JOIN public.os_catalog_term st ON st.item_version_id = sv.id'
++    . '                    WHERE sv.item_id = i.id AND st.term ILIKE :q))'
++    . ' ORDER BY i.permanent_code'
++    . ' LIMIT 200';
++
++try {
++    $statement = $pdo->prepare($full);
++    $statement->execute([':code' => $catalog, ':q' => '%' . $query . '%']);
++    $rows = $statement->fetchAll();
++    echo "Consulta ampliada (repositorio): " . count($rows) . " fila(s)\n";
++    foreach (array_slice($rows, 0, 10) as $row) {
++        echo '  - ' . $row['id'] . ' | ' . $row['permanent_code'] . "\n";
++    }
++} catch (PDOException $exception) {
++    echo "Consulta ampliada: FALLÓ\n";
++    echo 'SQLSTATE: ' . $exception->getCode() . "\n";
++    echo 'Mensaje: ' . $exception->getMessage() . "\n";
++}
++
++$exact = 'SELECT i.id, i.permanent_code, i.status, v.preferred_term,'
++    . ' COALESCE(icc.clinical_category_code, map.clinical_category_code, def.clinical_category_code) AS clinical_category_code,'
++    . ' catclin.name AS clinical_category_name,'
++    . " (SELECT string_agg(COALESCE(si.system_name, '') || ':' || si.value, ', '"
++    . ' ORDER BY si.is_primary DESC, si.id)'
++    . ' FROM public.os_catalog_identifier si WHERE si.item_id = i.id) AS identifiers' . "\n"
++    . '  FROM public.os_catalog_item i'
++    . '  JOIN public.os_catalog c ON c.id = i.catalog_id'
++    . ' LEFT JOIN public.os_catalog_item_clinical_category icc ON icc.item_id = i.id'
++    . ' LEFT JOIN LATERAL ('
++    . '     SELECT ccm.clinical_category_code'
++    . '       FROM public.os_catalog_item_version cv'
++    . '       JOIN public.os_catalog_category_clinical_map ccm ON ccm.category_id = cv.category_id'
++    . '      WHERE cv.item_id = i.id'
++    . '      ORDER BY cv.id DESC LIMIT 1'
++    . ' ) map ON TRUE'
++    . ' LEFT JOIN public.os_catalog_clinical_default def ON def.catalog_code = c.code'
++    . ' LEFT JOIN public.os_clinical_category catclin'
++    . '   ON catclin.code = COALESCE(icc.clinical_category_code, map.clinical_category_code, def.clinical_category_code)' . "\n"
++    . '  LEFT JOIN LATERAL ('
++    . '       SELECT v2.preferred_term'
++    . '         FROM public.os_catalog_item_version v2'
++    . '        WHERE v2.item_id = i.id'
++    . "        ORDER BY (v2.language_code = 'es-AR') DESC, v2.id DESC"
++    . '        LIMIT 1'
++    . '  ) v ON TRUE'
++    . ' WHERE c.code = :code'
++    . '   AND (i.permanent_code ILIKE :query'
++    . "        OR COALESCE(v.preferred_term, '') ILIKE :query"
++    . ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version pv'
++    . ' WHERE pv.item_id = i.id AND pv.preferred_term ILIKE :query)'
++    . ' OR EXISTS (SELECT 1 FROM public.os_catalog_identifier si'
++    . ' WHERE si.item_id = i.id AND si.value ILIKE :query)'
++    . ' OR EXISTS (SELECT 1 FROM public.os_catalog_item_version sv'
++    . ' JOIN public.os_catalog_term st ON st.item_version_id = sv.id'
++    . ' WHERE sv.item_id = i.id AND st.term ILIKE :query))'
++    . ' ORDER BY (lower(i.permanent_code) = lower(:needle)) DESC,'
++    . ' (EXISTS (SELECT 1 FROM public.os_catalog_identifier ei'
++    . ' WHERE ei.item_id = i.id AND ei.value = :needle)) DESC,' . "\n"
++    . '          i.permanent_code'
++    . ' LIMIT 200';
++
++try {
++    $statement = $pdo->prepare($exact);
++    $statement->execute([
++        ':code' => $catalog,
++        ':query' => '%' . $query . '%',
++        ':needle' => $query,
++    ]);
++    $rows = $statement->fetchAll();
++    echo "Consulta exacta del repositorio: " . count($rows) . " fila(s)\n";
++} catch (PDOException $exception) {
++    echo "Consulta exacta del repositorio: FALLÓ\n";
++    echo 'SQLSTATE: ' . $exception->getCode() . "\n";
++    echo 'Mensaje: ' . $exception->getMessage() . "\n";
++}
++
++$rows = [];
++
++try {
++    $rows = CatalogGovernanceRepository::items($catalog, $query);
++    echo "CatalogGovernanceRepository::items(): " . count($rows) . " fila(s)\n";
++    foreach (array_slice($rows, 0, 10) as $row) {
++        echo '  - ' . $row['id'] . ' | ' . $row['permanent_code']
++            . ' | ' . (string) ($row['preferred_term'] ?? '') . "\n";
++    }
++} catch (Throwable $exception) {
++    echo "CatalogGovernanceRepository::items(): FALLÓ\n";
++    echo 'Clase: ' . $exception::class . "\n";
++    echo 'Mensaje: ' . $exception->getMessage() . "\n";
++}
++
++$firstId = isset($rows[0]['id']) ? (int) $rows[0]['id'] : 1;
++echo "\nITEM_ID usado para las pruebas de detalle/foco: {$firstId}\n";
++
++try {
++    $detail = CatalogGovernanceRepository::item($catalog, $firstId);
++    echo 'CatalogGovernanceRepository::item(): '
++        . ($detail === null ? 'NULL' : 'OK ' . (string) ($detail['item']['permanent_code'] ?? '')) . "\n";
++} catch (Throwable $exception) {
++    echo "CatalogGovernanceRepository::item(): FALLÓ\n";
++    echo 'Clase: ' . $exception::class . "\n";
++    echo 'Mensaje: ' . $exception->getMessage() . "\n";
++}
++
++try {
++    $focus = (new RelationAdminRepository())->item($firstId);
++    echo 'RelationAdminRepository::item(): '
++        . ($focus === null ? 'NULL' : 'OK ' . (string) ($focus['permanent_code'] ?? '')) . "\n";
++} catch (Throwable $exception) {
++    echo "RelationAdminRepository::item(): FALLÓ\n";
++    echo 'Clase: ' . $exception::class . "\n";
++    echo 'Mensaje: ' . $exception->getMessage() . "\n";
++}

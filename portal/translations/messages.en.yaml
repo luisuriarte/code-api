@@ -604,7 +604,7 @@ browse:
     invalid_domain: "The selected source is not valid."
     invalid_catalog: "The selected dentistry or ophthalmology catalog is not valid."
     invalid_combination: "Terminology sources and DENTAR/OFTAR catalogs cannot be combined. Select a single family."
-    catalog: "DENTAR catalog"
+    catalog: "Catalog"
     catalog_all: "No product filter"
     dentar_badge: "DENTAR"
     dentar_intro: "Browsing %catalog% with Origen Salud's shared explorer."
@@ -629,6 +629,8 @@ browse:
     relation_role: "Role"
     relation_review: "Review"
     relation_provenance: "Provenance"
+    relation_class_clinical: "Clinical"
+    relation_class_terminological: "Terminological"
     relation_equivalent: "Equivalent per source"
     relation_narrower: "Narrower per source"
     relation_broader: "Broader per source"
@@ -768,7 +770,7 @@ browse:
     catalogs: "Published catalogs"
     family: "Family"
     family_dentar: "DENTAR (dentistry)"
-    family_oftar: "OFTAR (ophthalmology)"
+    family_oftar: "Ophthalmology"
     type: "Type"
     category: "Category"
     status: "Status"
@@ -1595,9 +1597,18 @@ admin:
         membership_updated: 'Collaborator status updated.'
         grant_updated: 'Catalog permission updated.'
         context_switched: 'Active context updated.'
+        relation_created: 'Record created in a non-publishable state.'
+        relation_updated: 'Record updated in a non-publishable state.'
+        relation_deleted: 'Record logically retired.'
     errors:
         catalog_permission_denied: 'You do not have permission for this catalog operation.'
         catalog_grant_denied: 'Your catalog scope does not allow this operation.'
+        relation_entity_invalid: 'The record type is not valid.'
+        relation_reason_required: 'A reason for the change is required.'
+        relation_item_not_found: 'The specified catalog code does not exist.'
+        relation_read_unavailable: 'The records could not be read.'
+        relation_write_failed: 'The change could not be saved; the operation was rolled back.'
+        relation_invalid: 'The record data is not valid.'
         catalog_item_not_found: 'The requested code does not exist in the catalog.'
         catalog_proposal_not_found: 'The catalog request does not exist.'
         catalog_unavailable: 'The selected catalog is not available.'
@@ -1763,10 +1774,12 @@ admin:
         select_title: 'Choose catalog'
         select_submit: 'Open'
         search_title: 'Search codes'
-        search_label: 'Code or name'
-        search_placeholder: 'e.g. 11524-6'
+        search_label: 'Code, identifier or term'
+        search_placeholder: 'e.g. 11524-6, OFT-PR-000025, glaucoma'
         search_submit: 'Search'
         col_code: 'Code'
+        col_identifiers: 'Identifiers'
+        relations_manage: 'Manage relations'
         col_term: 'Preferred term'
         edit_title: 'Edit code'
         uvr_button: 'View UVR'
@@ -1810,6 +1823,78 @@ admin:
         role_technical: 'Technical review'
         publish_title: 'Publish approved change'
         publish_note: 'Publication applies the change in the database through a secure function and records the audit trail.'
+
+    relations:
+        nav: 'Relations'
+        title: 'Relations and mappings'
+        lead: 'Direct create, edit and retire actions for relations, mappings and CAO/Regional ↔ OFT-PR pairs.'
+        draft_notice: 'Changes remain draft or proposed and are not published to the API or browser until formal review. Retirement is logical.'
+        entity:
+            catalog_relation: 'Catalog relations'
+            concept_mapping: 'Terminology mappings'
+            nomenclador_match: 'Nomenclature ↔ OFT-PR pairs'
+        col_entity: 'Record type'
+        search: 'Search'
+        search_submit: 'Filter'
+        lookup_title: 'View and edit relations for a code'
+        lookup_hint: 'Choose a catalog and search by permanent code, identifier (e.g. 460105) or term; then open “View relations”.'
+        lookup_list_hint: 'Choosing a catalog opens the code list; you can also leave the search box empty and press “Search code”.'
+        lookup_codes_title: 'Catalog codes'
+        lookup_placeholder: 'e.g. OFT-PR-000025, 460105, glaucoma'
+        lookup_submit: 'Find code'
+        lookup_empty: 'No codes match the search.'
+        focus_code: 'Code'
+        focus_back: 'Back to list'
+        focus_not_found: 'The requested code does not exist.'
+        candidate_identifiers: 'Identifiers'
+        candidate_view: 'View relations'
+        col_direction: 'Direction'
+        direction_out: 'Outgoing'
+        direction_in: 'Incoming'
+        code_hint: 'Permanent code or any item identifier is accepted; the change stays in draft.'
+        empty: 'No records match this filter.'
+        col_source: 'Source code'
+        col_target: 'Target code'
+        col_type: 'Relation type'
+        col_status: 'Status'
+        col_item: 'Item code'
+        col_system: 'Terminology system'
+        col_external: 'External code'
+        col_pair: 'Source pair'
+        col_resolved: 'Resolved target'
+        col_basis: 'Pair basis'
+        col_actions: 'Actions'
+        unresolved: 'Not resolved by identifier'
+        edit: 'Edit'
+        delete: 'Retire'
+        confirm_delete: 'Retire this record? The row is kept in a non-publishable state.'
+        delete_reason: 'Logical retirement from the admin panel'
+        read_only: 'Read only'
+        edit_title: 'Edit record'
+        new_title: 'New record'
+        form_note: 'An auditable reason is required. No action approves or publishes the record.'
+        cancel: 'Cancel'
+        col_source_field: 'Source field'
+        col_system_code: 'Source system'
+        col_source_value: 'Source value'
+        col_context: 'Context'
+        col_provenance: 'Provenance'
+        col_external_display: 'External display'
+        col_mapping_type: 'Mapping type'
+        col_role: 'Relationship role'
+        col_rationale: 'Clinical rationale'
+        col_source_catalog: 'Source catalog'
+        col_source_code: 'Source code'
+        col_target_catalog: 'Target catalog'
+        col_target_code: 'Target code (NOMENCLADOR-AR identifier)'
+        resolved_as: 'Resolves by identifier to'
+        col_source_term: 'Source term'
+        col_target_term: 'Target term'
+        col_notes: 'Notes'
+        col_reason: 'Reason for change'
+        reason_hint: 'Stored in the audit trail with the previous and new state.'
+        save: 'Save changes'
+        create: 'Create as draft'
 
 service_request:
     eyebrow: "Tailored solutions"

@@ -210,8 +210,8 @@ $sqlFiles = array_values(array_filter(
         && !str_contains(basename($f), 'correccion_')
 ));
 $check(
-    count($sqlFiles) === 14,
-    'Deben existir catorce artefactos SQL propuestos (Fases 3, 8, 10, 11, gestión UVR, gestión de catálogos, categorías clínicas, U7-B y publicación legacy).'
+    count($sqlFiles) === 17,
+    'Deben existir diecisiete artefactos SQL propuestos (Fases 3, 5, 8, 10, 11, gestión UVR, gestión de catálogos, categorías clínicas, U7-B, publicación legacy y CRUD auditable de relaciones).'
 );
 foreach ($sqlFiles as $file) {
     $sql = (string) file_get_contents($file);
@@ -1507,9 +1507,25 @@ $check(
 $check(!str_contains($homeControllerSource, "'approval_state' => 'approved'"), 'API-12: el ejemplo no debe inventar aprobación editorial.');
 
 $check(is_file($root . '/web/sitemap.php'), 'Debe existir web/sitemap.php para ^sitemap\\.xml$.');
+// El sitemap depende de PORTAL_SERVICE_REQUEST_LINK_ENABLED. Se fija a false
+// para que la prueba sea idéntica en local y en producción, donde .env lo
+// habilita legítimamente y añade /solicitud a las rutas localizadas.
+$sitemapLinkEnvPrevious = [
+    'ENV' => $_ENV['PORTAL_SERVICE_REQUEST_LINK_ENABLED'] ?? null,
+    'SERVER' => $_SERVER['PORTAL_SERVICE_REQUEST_LINK_ENABLED'] ?? null,
+];
+$_ENV['PORTAL_SERVICE_REQUEST_LINK_ENABLED'] = 'false';
+$_SERVER['PORTAL_SERVICE_REQUEST_LINK_ENABLED'] = 'false';
 ob_start();
 require $root . '/web/sitemap.php';
 $sitemapXml = (string) ob_get_clean();
+foreach ($sitemapLinkEnvPrevious as $bag => $previousValue) {
+    if ($previousValue === null) {
+        unset(${'_' . $bag}['PORTAL_SERVICE_REQUEST_LINK_ENABLED']);
+    } else {
+        ${'_' . $bag}['PORTAL_SERVICE_REQUEST_LINK_ENABLED'] = $previousValue;
+    }
+}
 $sitemapDoc = new DOMDocument();
 $check($sitemapDoc->loadXML($sitemapXml), 'El sitemap generado debe ser XML válido.');
 $check(
@@ -2786,7 +2802,7 @@ $check(
 
 // OFTAR: identidad externa, importación CIE-10 de diagnósticos y verificación.
 $oftarIdentityPath = $root . '/sql/03_oftar/oftar_external_identity.sql';
-$oftarImportPath = $root . '/tools/sources/oftar/importar_cie10_dx.sql';
+$oftarImportPath = $root . '/tools/sources/oftalmologico/oftar/importar_cie10_dx.sql';
 $oftarCie10VerifyPath = $root . '/sql/03_oftar/verificacion_oftar_cie10.sql';
 $check(
     is_file($oftarIdentityPath) && is_file($oftarImportPath) && is_file($oftarCie10VerifyPath),
@@ -3421,7 +3437,7 @@ $check(
         && !preg_match('/^\s*ALTER\s+DEFAULT\s+PRIVILEGES/mi', $renameCode),
     'El renombrado debe ser acotado a 6 dígitos, auditable y no tocar identificadores externos.'
 );
-$dxImportSql = (string) file_get_contents($root . '/tools/sources/oftar/importar_cie10_dx.sql');
+$dxImportSql = (string) file_get_contents($root . '/tools/sources/oftalmologico/oftar/importar_cie10_dx.sql');
 $dxVerifySql = (string) file_get_contents($root . '/sql/03_oftar/verificacion_oftar_cie10.sql');
 $check(
     str_contains($dxImportSql, "'OFT-DX-' || lpad(")
@@ -4661,6 +4677,68 @@ $check(
         && str_contains($auditRead('sql/portal/03_origen_med_permisos_restricted_selects.sql'), 'has_table_privilege'),
     'El rol de solo lectura debe tener SELECT sobre loinc_localized_text para que «Todos» no falle.'
 );
+$relationGrantSql = $auditRead('sql/portal/03_origen_med_permisos_restricted_selects.sql');
+$relationDetailRepo = $auditRead('portal/Repositories/CatalogGovernanceRepository.php');
+$check(
+    str_contains($relationGrantSql, "'os_catalog_relation'")
+        && str_contains($relationDetailRepo, 'Relaciones internas del detalle')
+        && preg_match(
+            '/public static function relations\(int \$itemId\): array\s*\{.*?catch \(RepositoryException\) \{\s*return \[\];\s*\}/s',
+            $relationDetailRepo
+        ) === 1,
+    'El detalle de catálogos no debe caer por falta de SELECT en os_catalog_relation; la sección es opcional y el GRANT debe estar documentado.'
+);
+$relationAdminRepoSource = $auditRead('portal/Repositories/RelationAdminRepository.php');
+$relationAdminViewSource = $auditRead('portal/Views/admin/relations/index.php');
+$check(
+    str_contains($relationAdminRepoSource, 'sc.name AS source_catalog_name')
+        && str_contains($relationAdminRepoSource, 'tc.name AS target_catalog_name')
+        && str_contains($relationAdminRepoSource, 'sys.name AS system_name')
+        && str_contains($relationAdminViewSource, 'source_catalog_name\', \'source_code')
+        && str_contains($relationAdminViewSource, 'system_name\', \'system_code'),
+    'El panel de relaciones debe mostrar el nombre de la fuente, no solo el código.'
+);
+$proposalGrantSql = $auditRead('sql/portal/04_permisos_propuesta_catalogo.sql');
+$check(
+    str_contains($proposalGrantSql, 'GRANT USAGE, SELECT ON SEQUENCE public.os_governance_request_id_seq TO origen_admin')
+        && str_contains($proposalGrantSql, 'GRANT SELECT, INSERT ON TABLE os_admin.audit_log TO origen_admin')
+        && str_contains($proposalGrantSql, 'GRANT SELECT, INSERT ON TABLE public.os_audit_log TO origen_admin')
+        && str_contains($proposalGrantSql, 'GRANT USAGE, SELECT ON SEQUENCE public.os_audit_log_id_seq TO origen_admin')
+        && str_contains($proposalGrantSql, 'has_sequence_privilege(\'origen_admin\', \'public.os_audit_log_id_seq\', \'USAGE\')'),
+    'La propuesta gobernada necesita USAGE de secuencias e INSERT en ambas auditorías; sin eso el panel responde «servicio no disponible».'
+);
+$diagnosticSource = $auditRead('tools/php/diagnose_catalog_search.php');
+$check(
+    str_contains($diagnosticSource, 'criteria_len')
+        && str_contains($diagnosticSource, 'CatalogRepository::detailSections')
+        && str_contains($diagnosticSource, "'clinical_criteria', 'definition', 'clinical_scope', 'short_definition', 'lay_terms'"),
+    'El diagnóstico READ ONLY debe comparar el clinical_criteria guardado con lo que muestra Code Browser.'
+);
+$catalogRepositorySource = $auditRead('portal/Repositories/CatalogRepository.php');
+$check(
+    str_contains($catalogRepositorySource, '$variant = $variants[$itemId] ?? [\'versions\' => [], \'terms\' => []];')
+        && str_contains($catalogRepositorySource, "foreach (\$variant['versions'] as \$version)")
+        && str_contains($catalogRepositorySource, "foreach (\$variant['terms'] as \$term)")
+        && !str_contains($catalogRepositorySource, "foreach (\$variants['versions'] as \$version)"),
+    'La ficha pública debe leer las versiones por item_id; usar el mapa como array plano descarta clinical_criteria.'
+);
+$proposalDiagnostic = $auditRead('tools/php/diagnose_catalog_proposal.php');
+$check(
+    str_contains($proposalDiagnostic, "'governance_request' =>")
+        && str_contains($proposalDiagnostic, "'audit_app' =>")
+        && str_contains($proposalDiagnostic, "'audit_trigger_target' =>")
+        && str_contains($proposalDiagnostic, '$pdo->exec(\'ROLLBACK\')')
+        && str_contains($proposalDiagnostic, 'SQLSTATE'),
+    'El diagnóstico de propuestas debe reproducir los tres INSERT y terminar siempre con ROLLBACK.'
+);
+$check(
+    str_contains($proposalDiagnostic, '=== Payload completo del formulario de edición con ROLLBACK ===')
+        && str_contains($proposalDiagnostic, "'clinical_category_code' => 'CLIN-PROC'")
+        && str_contains($proposalDiagnostic, "'relations' => [[")
+        && str_contains($proposalDiagnostic, "'languages' => [[")
+        && str_contains($proposalDiagnostic, 'propose(payload completo)'),
+    'El diagnóstico debe repetir propose() con el payload completo del formulario, no solo con una entrada mínima.'
+);
 $check(
     str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'private const MAX_PAGE_SIZE = 100;')
         && str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'SEARCH_DOMAIN_CHUNK')
@@ -4700,6 +4778,274 @@ foreach (['es-AR', 'es', 'en', 'pt-BR'] as $clinicalLocale) {
         $clinicalLocale . ': deben existir las etiquetas de las doce categorías y del browser/admin.'
     );
 }
+
+// Modelo transversal de relaciones: contrato aditivo y ficha reutilizable.
+$engineSourceRelations = $auditRead('api/services/CatalogEngineService.php');
+$check(
+    str_contains($engineSourceRelations, "'relations' => \$this->relationsForItem(")
+        && str_contains($engineSourceRelations, 'private function relationsForItem(')
+        && str_contains($engineSourceRelations, "'clinical' => [], 'terminological' => []")
+        && str_contains($engineSourceRelations, "'related_codes' => \$related['codes']")
+        && str_contains($engineSourceRelations, "'uvr' => \$related['uvr']"),
+    'La API debe añadir data.relations{clinical,terminological} sin alterar mappings, related_codes ni uvr.'
+);
+$check(
+    str_contains($engineSourceRelations, "r.review_status = 'approved'")
+        && str_contains($engineSourceRelations, "m.review_status = 'approved'")
+        && !str_contains($auditRead('api/index.php'), "'/v1/relations'")
+        && !str_contains($auditRead('api/index.php'), "'/v1/dentar/relations'")
+        && !str_contains($auditRead('api/index.php'), "'/v1/oftar/relations'"),
+    'Las relaciones públicas deben ser solo aprobadas y no crear endpoints por familia.'
+);
+$repositorySourceRelations = $auditRead('portal/Repositories/CatalogRepository.php');
+$check(
+    str_contains($repositorySourceRelations, "'relations_by_class' =>")
+        && str_contains($repositorySourceRelations, 'public static function itemRelationsByClass(')
+        && str_contains($repositorySourceRelations, '$classes[\'clinical\'] = self::dedupeRelations($classes[\'clinical\'])')
+        && str_contains($repositorySourceRelations, '$classes[\'terminological\'] = self::dedupeRelations($classes[\'terminological\'])'),
+    'El repositorio debe conservar la lista plana y añadir relaciones separadas y deduplicadas por clase.'
+);
+$check(
+    str_contains($auditRead('portal/Views/partials/browse/detail/relations.php'), "sections['relations_by_class']")
+        && str_contains($auditRead('portal/Views/partials/browse/detail/relations.php'), 'data-relation-class')
+        && str_contains($auditRead('portal/Views/partials/browse/detail.php'), "require __DIR__ . '/detail/' . \$tabKey . '.php'"),
+    'La ficha reutilizable debe mostrar clases distintas sin crear una vista por familia.'
+);
+$flatRelationsBlock = substr(
+    $repositorySourceRelations,
+    strpos($repositorySourceRelations, 'public static function itemRelations('),
+    strpos($repositorySourceRelations, 'public static function itemRelationsByClass(')
+        - strpos($repositorySourceRelations, 'public static function itemRelations(')
+);
+$check(
+    str_contains($flatRelationsBlock, "m.review_status = 'approved'")
+        && str_contains($flatRelationsBlock, "r.review_status = 'approved'"),
+    'La lista plana itemRelations() no debe publicar mapeos ni relaciones pendientes o rechazadas.'
+);
+$check(
+    str_contains($auditRead('portal/Views/partials/browse/detail/relations.php'), '!$hasClassifiedProjection')
+        && str_contains($auditRead('portal/Views/partials/browse/context.php'), '$hasClassifiedProjection'),
+    'La proyección vacía no debe resucitar relaciones por la ruta de compatibilidad.'
+);
+foreach (['es-AR', 'es', 'en', 'pt-BR'] as $relationLocale) {
+    $relationMessages = Yaml::parseFile($root . '/portal/translations/messages.' . $relationLocale . '.yaml');
+    $check(
+        isset($relationMessages['browse']['relation_class_clinical'])
+            && isset($relationMessages['browse']['relation_class_terminological'])
+            && trim((string) $relationMessages['browse']['relation_class_clinical']) !== ''
+            && trim((string) $relationMessages['browse']['relation_class_terminological']) !== '',
+        $relationLocale . ': deben existir las etiquetas de clase clínica y terminológica.'
+    );
+    $check(
+        isset($relationMessages['browse']['catalog'])
+            && !str_contains(mb_strtolower((string) $relationMessages['browse']['catalog']), 'dentar'),
+        $relationLocale . ': la etiqueta «browse.catalog» no debe estar ligada a DENTAR.'
+    );
+}
+$fase5Sql = $auditRead('sql/08_arquitectura/fase5_relaciones_transversales.sql');
+$check(
+    str_contains($fase5Sql, 'relation_type_code VARCHAR(60)')
+        && str_contains($fase5Sql, 'fk_ocr_relation_type_code')
+        && !str_contains($fase5Sql, 'DELETE FROM')
+        && !str_contains($fase5Sql, 'DROP TABLE')
+        && !str_contains($fase5Sql, 'TRUNCATE '),
+    'El DDL aditivo debe crear relation_type_code con FK y no contener sentencias destructivas.'
+);
+$fase5SeedSql = $auditRead('sql/08_arquitectura/fase5_semillas_tipos_relacion.sql');
+$check(
+    substr_count($fase5SeedSql, "'clinical', 'OFTAR-v1.0'") === 31
+        && str_contains($fase5SeedSql, "'REL-DX-NARROW'")
+        && str_contains($fase5SeedSql, "'REL-DX-BROAD'")
+        && !str_contains($fase5SeedSql, 'DELETE FROM')
+        && !str_contains($fase5SeedSql, 'DROP TABLE')
+        && !str_contains($fase5SeedSql, 'TRUNCATE '),
+    'Las semillas del diccionario deben contener 31 tipos, una inversa y ninguna sentencia destructiva.'
+);
+
+// CRUD auditable de relaciones: defendido por función SEGURITY DEFINER y RBAC.
+$relationSql = $auditRead('sql/08_arquitectura/relaciones_crud_auditable.sql');
+$check(
+    str_contains($relationSql, 'CREATE OR REPLACE FUNCTION public.os_relation_admin_write(')
+        && str_contains($relationSql, 'SECURITY DEFINER')
+        && str_contains($relationSql, 'SET search_path = public, pg_temp'),
+    'El CRUD de relaciones debe usar una función SECURITY DEFINER con search_path acotado.'
+);
+$check(
+    str_contains($relationSql, "'catalog_relation', 'concept_mapping', 'nomenclador_match'")
+        && substr_count($relationSql, "review_status      = 'draft'") >= 1
+        && str_contains($relationSql, "review_status       = 'proposed'")
+        && str_contains($relationSql, "SET review_status = 'deprecated'")
+        && str_contains($relationSql, "review_status = 'rejected'"),
+    'El CRUD debe forzar estados no publicables en alta/edición y baja lógica.'
+);
+$check(
+    !str_contains($relationSql, "review_status = 'approved'")
+        && !str_contains($relationSql, "review_status      = 'approved'")
+        && !preg_match('/\bDELETE\s+FROM\b/i', $relationSql)
+        && !preg_match('/\bTRUNCATE\b/i', $relationSql)
+        && !preg_match('/\bDROP\s+TABLE\b/i', $relationSql),
+    'El CRUD no debe aprobar, borrar físicamente ni usar sentencias destructivas.'
+);
+$check(
+    !str_contains($relationSql, 'relation_type_code')
+        && !str_contains($relationSql, 'ADD COLUMN')
+        && str_contains($relationSql, "to_regclass('public.os_mapping_metadata')"),
+    'El CRUD no debe depender de columnas de fases no aplicadas y debe proteger los metadatos opcionales.'
+);
+$check(
+    str_contains($relationSql, 'REVOKE ALL PRIVILEGES ON FUNCTION public.os_relation_admin_write(')
+        && str_contains($relationSql, 'GRANT EXECUTE ON FUNCTION public.os_relation_admin_write(')
+        && str_contains($relationSql, 'to_regrole(\'origen_admin\')'),
+    'El CRUD debe revocar la función a PUBLIC y conceder EXECUTE solo a origen_admin.'
+);
+
+$relationRepoSource = $auditRead('portal/Repositories/RelationAdminRepository.php');
+$check(
+    str_contains($relationRepoSource, 'public.os_relation_admin_write(')
+        && str_contains($relationRepoSource, 'beginTransaction()')
+        && str_contains($relationRepoSource, 'AuditLogger::record(')
+        && str_contains($relationRepoSource, '$pdo->commit()')
+        && str_contains($relationRepoSource, '$pdo->rollBack()'),
+    'El repositorio debe escribir y auditar en la misma transacción (fail closed).'
+);
+$check(
+    str_contains($relationRepoSource, "system_name = \\'NOMENCLADOR-AR\\'")
+        && str_contains($relationRepoSource, "cat.code = \\'oftar-pr\\'")
+        && str_contains($relationRepoSource, 'target_permanent_code'),
+    'La resolución de destinos CAO debe usar identificadores NOMENCLADOR-AR, nunca permanent_code.'
+);
+$check(
+    !str_contains($relationRepoSource, "review_status = 'approved'")
+        && str_contains($relationRepoSource, 'PortalDatabase::connection()')
+        && str_contains($relationRepoSource, 'AdminDatabase::connection()'),
+    'El repositorio no debe fijar aprobaciones y debe separar lectura pública de escritura administrativa.'
+);
+
+$relationControllerSource = $auditRead('portal/Controllers/AdminRelationController.php');
+$check(
+    str_contains($relationControllerSource, "'permission' => 'catalog.view'")
+        && str_contains($relationControllerSource, "'permission' => 'catalog.edit_draft'")
+        && str_contains($relationControllerSource, 'AdminForm::validCsrf()')
+        && str_contains($relationControllerSource, "array_key_exists(\$entity, RelationAdminRepository::ENTITIES)"),
+    'El controlador debe exigir catalog.view, catalog.edit_draft, CSRF y entidades permitidas.'
+);
+$check(
+    str_contains($relationControllerSource, "mb_strlen(\$reason) < 4")
+        && str_contains($relationControllerSource, "AdminForm::fail(\$back, 'relation_reason_required'")
+        && str_contains($relationControllerSource, "'delete' => 'relation_deleted'"),
+    'El controlador debe exigir razón auditorable y mensajes de estado estables.'
+);
+
+$routerSource = $auditRead('portal/Router.php');
+$check(
+    str_contains($routerSource, "AdminRelationController::index()")
+        && str_contains($routerSource, "AdminRelationController::create()")
+        && str_contains($routerSource, "AdminRelationController::update()")
+        && str_contains($routerSource, "AdminRelationController::delete()")
+        && str_contains($routerSource, "if (\$section === 'relations')"),
+    'El enrutador debe exponer /admin/relations para consulta, alta, edición y baja.'
+);
+
+$relationViewSource = $auditRead('portal/Views/admin/relations/index.php');
+$check(
+    str_contains($relationViewSource, "t('admin.relations.draft_notice')")
+        && str_contains($relationViewSource, 'Csrf::FIELD')
+        && str_contains($relationViewSource, 'id="match-targets"')
+        && str_contains($relationViewSource, 'id="relation-code-hints"')
+        && str_contains($relationViewSource, 'list="relation-code-hints"')
+        && str_contains($relationViewSource, 'onchange="this.form.submit()"')
+        && str_contains($relationViewSource, "t('admin.relations.resolved_as')"),
+    'La vista debe advertir el estado borrador, usar CSRF y mostrar resolución por identificador.'
+);
+$check(
+    str_contains($relationViewSource, 'name="op" value="delete"')
+        && str_contains($relationViewSource, 'name="op" value="<?= $isEdit ? \'update\' : \'create\' ?>"'),
+    'La vista debe publicar operaciones de alta, edición y baja lógica.'
+);
+
+foreach (['es-AR', 'es', 'en', 'pt-BR'] as $locale) {
+    $messages = Yaml::parseFile($root . '/portal/translations/messages.' . $locale . '.yaml');
+    $check(
+        isset($messages['admin']['relations']['draft_notice'])
+            && isset($messages['admin']['relations']['entity']['nomenclador_match'])
+            && isset($messages['admin']['messages']['relation_created'])
+            && isset($messages['admin']['errors']['relation_write_failed']),
+        'Las traducciones de ' . $locale . ' deben incluir el CRUD auditable de relaciones.'
+    );
+    $check(
+        isset($messages['admin']['catalogs']['col_identifiers'])
+            && isset($messages['admin']['catalogs']['relations_manage'])
+            && isset($messages['admin']['relations']['lookup_title'])
+            && isset($messages['admin']['relations']['candidate_view'])
+            && isset($messages['admin']['relations']['lookup_list_hint'])
+            && isset($messages['admin']['relations']['lookup_codes_title'])
+            && isset($messages['admin']['relations']['col_direction']),
+        'Las traducciones de ' . $locale . ' deben incluir la búsqueda por identificador y el foco por código.'
+    );
+}
+
+$adminLayoutSource = $auditRead('portal/Views/layouts/admin.php');
+$check(
+    str_contains($adminLayoutSource, "['/admin/relations', 'admin.relations.nav', 'git-fork', 'catalog.view']"),
+    'El menú administrativo debe incluir Relaciones con permiso catalog.view.'
+);
+
+$catalogGovernanceRepoSource = $auditRead('portal/Repositories/CatalogGovernanceRepository.php');
+$check(
+    str_contains($catalogGovernanceRepoSource, 'si.value ILIKE :query')
+        && str_contains($catalogGovernanceRepoSource, 'pv.preferred_term ILIKE :query')
+        && str_contains($catalogGovernanceRepoSource, 'st.term ILIKE :query')
+        && str_contains($catalogGovernanceRepoSource, 'AS identifiers')
+        && str_contains($catalogGovernanceRepoSource, "has_table_privilege(:name, 'SELECT')"),
+    'La búsqueda del panel de catálogos debe cubrir identificadores y términos, no solo permanent_code.'
+);
+$check(
+    str_contains($catalogGovernanceRepoSource, "WHERE si.item_id = i.id) AS identifiers'")
+        && !str_contains($catalogGovernanceRepoSource, "AS identifiers,'")
+        && str_contains($catalogGovernanceRepoSource, ": ' NULL::text AS identifiers'"),
+    'La lista SELECT del repositorio no debe terminar en coma antes de FROM (SQLSTATE 42601).'
+);
+$check(
+    str_contains($catalogServiceSource, "return (int) (\$actor['user']['id'] ?? 0);")
+        && str_contains($catalogServiceSource, "return (string) (\$actor['user']['email'] ?? '');")
+        && str_contains($auditRead('portal/Repositories/RelationAdminRepository.php'), "\$actorId = (int) (\$actor['user']['id'] ?? 0);")
+        && str_contains($auditRead('portal/Repositories/RelationAdminRepository.php'), "\$actorEmail = (string) (\$actor['user']['email'] ?? '');"),
+    'Las escrituras gobernadas deben leer el actor anidado de AdminGuard; leer $actor[id] daba 0 y rompía el FK.'
+);
+$check(
+    str_contains($catalogGovernanceRepoSource, 'private static function tableReadable(PDO $pdo, string $table): bool')
+        && str_contains($catalogGovernanceRepoSource, 'to_regclass(:name) IS NULL THEN FALSE')
+        && str_contains($catalogGovernanceRepoSource, "tableReadable(\$pdo, 'os_clinical_category')"),
+    'Las capas clínicas solo se deben unir si origen_med tiene SELECT; si no, la búsqueda queda vacía sin mensaje.'
+);
+$check(
+    str_contains($relationRepoSource, 'public function items(string $catalog, string $query): array')
+        && str_contains($relationRepoSource, 'pv.preferred_term ILIKE :q')
+        && str_contains($relationRepoSource, 'public function itemRelations(int $itemId): array')
+        && str_contains($relationRepoSource, 'public function itemMappings(int $itemId): array')
+        && str_contains($relationRepoSource, 'public function itemMatches(int $itemId): array'),
+    'El repositorio de relaciones debe permitir localizar un ítem y ver todas sus relaciones en ambos sentidos.'
+);
+$check(
+    str_contains($relationControllerSource, "'itemId' => \$itemId")
+        && str_contains($relationControllerSource, "'candidates' => \$candidates")
+        && str_contains($relationControllerSource, "'codeHints' => \$codeHints")
+        && str_contains($relationControllerSource, 'return_catalog')
+        && str_contains($relationControllerSource, 'return_item'),
+    'El controlador debe preservar el catálogo y el ítem al filtrar, editar y volver de una escritura.'
+);
+$check(
+    str_contains($relationViewSource, 'name="lookup" value="1"')
+        && str_contains($relationViewSource, 'name="return_item"')
+        && str_contains($relationViewSource, "t('admin.relations.candidate_view')")
+        && str_contains($relationViewSource, "t('admin.relations.col_direction')"),
+    'La vista de relaciones debe ofrecer búsqueda por código, foco del ítem y dirección de la relación.'
+);
+$check(
+    str_contains($auditRead('portal/Views/admin/catalogs/item.php'), 'admin.catalogs.relations_manage')
+        && str_contains($auditRead('portal/Views/admin/catalogs/index.php'), 'admin.catalogs.col_identifiers'),
+    'La ficha y el listado de catálogos deben mostrar identificadores y enlazar con la gestión de relaciones.'
+);
 
 // Resultado.
 if ($failures !== []) {

@@ -62,6 +62,7 @@ $adminNav = [
     ['/admin', 'admin.home.title', 'layout-dashboard', null],
     ['/admin/uvr', 'admin.uvr.title', 'scale', 'catalog.view'],
     ['/admin/catalogs', 'admin.catalogs.title', 'library', 'catalog.view'],
+    ['/admin/relations', 'admin.relations.nav', 'git-fork', 'catalog.view'],
     ['/admin/organizations', 'admin.orgs.title', 'building-2', 'admin.orgs.manage'],
     ['/admin/invitations', 'admin.invites.title', 'mail', 'admin.invites.manage'],
     ['/admin/audit', 'admin.audit.title', 'scroll-text', 'audit.view'],
@@ -73,6 +74,9 @@ $adminNav = [
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/favicon.png">
     <title><?= e($pageTitle) ?></title>
     <meta name="description" content="<?= e($pageDescription) ?>">
     <link rel="stylesheet" href="<?= e($adminAsset('/assets/css/admin.css')) ?>">

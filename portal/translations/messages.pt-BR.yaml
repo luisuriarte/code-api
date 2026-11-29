@@ -604,7 +604,7 @@ browse:
     invalid_domain: "A fonte selecionada não é válida."
     invalid_catalog: "O catálogo odontológico ou oftalmológico selecionado não é válido."
     invalid_combination: "Fontes terminológicas e catálogos DENTAR/OFTAR não podem ser combinados. Escolha uma única família."
-    catalog: "Catálogo DENTAR"
+    catalog: "Catálogo"
     catalog_all: "Sem filtro de produto"
     dentar_badge: "DENTAR"
     dentar_intro: "Explorando %catalog% com o explorador compartilhado da Origen Salud."
@@ -629,6 +629,8 @@ browse:
     relation_role: "Papel"
     relation_review: "Revisão"
     relation_provenance: "Procedência"
+    relation_class_clinical: "Clínica"
+    relation_class_terminological: "Terminológica"
     relation_equivalent: "Equivalente segundo a fonte"
     relation_narrower: "Mais específico segundo a fonte"
     relation_broader: "Mais amplo segundo a fonte"
@@ -768,7 +770,7 @@ browse:
     catalogs: "Catálogos publicados"
     family: "Família"
     family_dentar: "DENTAR (odontologia)"
-    family_oftar: "OFTAR (oftalmologia)"
+    family_oftar: "Oftalmologia"
     type: "Tipo"
     category: "Categoria"
     status: "Situação"
@@ -1595,9 +1597,18 @@ admin:
         membership_updated: 'Situação do colaborador atualizada.'
         grant_updated: 'Permissão por catálogo atualizada.'
         context_switched: 'Contexto ativo atualizado.'
+        relation_created: 'Registro criado em estado não publicável.'
+        relation_updated: 'Registro atualizado em estado não publicável.'
+        relation_deleted: 'Registro baixado logicamente.'
     errors:
         catalog_permission_denied: 'Você não tem permissão para esta operação de catálogo.'
         catalog_grant_denied: 'Seu escopo por catálogo não permite esta operação.'
+        relation_entity_invalid: 'O tipo de registro não é válido.'
+        relation_reason_required: 'O motivo da alteração é obrigatório.'
+        relation_item_not_found: 'O código de catálogo informado não existe.'
+        relation_read_unavailable: 'Não foi possível ler os registros.'
+        relation_write_failed: 'Não foi possível salvar a alteração; a operação foi revertida.'
+        relation_invalid: 'Os dados do registro não são válidos.'
         catalog_item_not_found: 'O código solicitado não existe no catálogo.'
         catalog_proposal_not_found: 'A solicitação de catálogo não existe.'
         catalog_unavailable: 'O catálogo selecionado não está disponível.'
@@ -1763,10 +1774,12 @@ admin:
         select_title: 'Escolher catálogo'
         select_submit: 'Abrir'
         search_title: 'Buscar códigos'
-        search_label: 'Código ou nome'
-        search_placeholder: 'Ex.: 11524-6'
+        search_label: 'Código, identificador ou termo'
+        search_placeholder: 'Ex.: 11524-6, OFT-PR-000025, glaucoma'
         search_submit: 'Buscar'
         col_code: 'Código'
+        col_identifiers: 'Identificadores'
+        relations_manage: 'Gerenciar relações'
         col_term: 'Termo preferido'
         edit_title: 'Editar código'
         uvr_button: 'Ver UVR'
@@ -1810,6 +1823,78 @@ admin:
         role_technical: 'Revisão técnica'
         publish_title: 'Publicar alteração aprovada'
         publish_note: 'A publicação aplica a alteração no banco por meio de uma função segura e registra a auditoria.'
+
+    relations:
+        nav: 'Relações'
+        title: 'Relações e mapeamentos'
+        lead: 'Altas, edições e baixas diretas de relações, mapeamentos e pares CAO/Regional ↔ OFT-PR.'
+        draft_notice: 'As alterações ficam em rascunho ou propostas e não são publicadas na API nem no navegador até revisão formal. A baixa é lógica.'
+        entity:
+            catalog_relation: 'Relações de catálogo'
+            concept_mapping: 'Mapeamentos terminológicos'
+            nomenclador_match: 'Pares nomenclador ↔ OFT-PR'
+        col_entity: 'Tipo de registro'
+        search: 'Buscar'
+        search_submit: 'Filtrar'
+        lookup_title: 'Ver e editar relações de um código'
+        lookup_hint: 'Escolha um catálogo e busque por código permanente, identificador (por exemplo 460105) ou termo; depois abra “Ver relações”.'
+        lookup_list_hint: 'Ao escolher um catálogo, a lista de códigos é aberta; você também pode deixar a busca vazia e pressionar “Buscar código”.'
+        lookup_codes_title: 'Códigos do catálogo'
+        lookup_placeholder: 'Ex.: OFT-PR-000025, 460105, glaucoma'
+        lookup_submit: 'Buscar código'
+        lookup_empty: 'Não há códigos que correspondam à busca.'
+        focus_code: 'Código'
+        focus_back: 'Voltar à listagem'
+        focus_not_found: 'O código solicitado não existe.'
+        candidate_identifiers: 'Identificadores'
+        candidate_view: 'Ver relações'
+        col_direction: 'Direção'
+        direction_out: 'Saída'
+        direction_in: 'Entrada'
+        code_hint: 'Aceita o código permanente ou qualquer identificador do item; a alteração fica em rascunho.'
+        empty: 'Não há registros para este filtro.'
+        col_source: 'Código de origem'
+        col_target: 'Código de destino'
+        col_type: 'Tipo de relação'
+        col_status: 'Estado'
+        col_item: 'Código do item'
+        col_system: 'Sistema terminológico'
+        col_external: 'Código externo'
+        col_pair: 'Par de origem'
+        col_resolved: 'Destino resolvido'
+        col_basis: 'Base do par'
+        col_actions: 'Ações'
+        unresolved: 'Sem resolução por identificador'
+        edit: 'Editar'
+        delete: 'Dar baixa'
+        confirm_delete: 'Dar baixa neste registro? A linha é mantida em estado não publicável.'
+        delete_reason: 'Baixa lógica pelo painel administrativo'
+        read_only: 'Somente leitura'
+        edit_title: 'Editar registro'
+        new_title: 'Novo registro'
+        form_note: 'É necessário um motivo auditável. Nenhuma ação aprova ou publica o registro.'
+        cancel: 'Cancelar'
+        col_source_field: 'Campo de origem'
+        col_system_code: 'Sistema de origem'
+        col_source_value: 'Valor de origem'
+        col_context: 'Contexto'
+        col_provenance: 'Proveniência'
+        col_external_display: 'Texto externo'
+        col_mapping_type: 'Tipo de mapeamento'
+        col_role: 'Papel da relação'
+        col_rationale: 'Justificativa clínica'
+        col_source_catalog: 'Catálogo de origem'
+        col_source_code: 'Código de origem'
+        col_target_catalog: 'Catálogo de destino'
+        col_target_code: 'Código de destino (identificador NOMENCLADOR-AR)'
+        resolved_as: 'Resolve por identificador para'
+        col_source_term: 'Termo de origem'
+        col_target_term: 'Termo de destino'
+        col_notes: 'Notas'
+        col_reason: 'Motivo da alteração'
+        reason_hint: 'Registrado na auditoria junto com o estado anterior e o novo.'
+        save: 'Salvar alterações'
+        create: 'Criar como rascunho'
 
 service_request:
     eyebrow: "Soluções sob medida"
