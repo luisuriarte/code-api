@@ -29,6 +29,21 @@ WHERE table_schema = 'os_customer'
       'resolution_note','admin_actor_user_id'
   );
 
+-- La definición V7 debe estar restaurada exactamente (debe devolver 1).
+SELECT count(*) AS definicion_v7_restaurada
+FROM pg_constraint
+WHERE conrelid = 'os_customer.service_request'::regclass
+  AND conname = 'service_request_status_check'
+  AND pg_get_constraintdef(oid) LIKE '%received%'
+  AND pg_get_constraintdef(oid) LIKE '%under_review%'
+  AND pg_get_constraintdef(oid) LIKE '%needs_info%'
+  AND pg_get_constraintdef(oid) LIKE '%approved%'
+  AND pg_get_constraintdef(oid) LIKE '%rejected%'
+  AND pg_get_constraintdef(oid) LIKE '%converted%'
+  AND pg_get_constraintdef(oid) NOT LIKE '%submitted%'
+  AND pg_get_constraintdef(oid) NOT LIKE '%additional_information_required%'
+  AND pg_get_constraintdef(oid) NOT LIKE '%cancelled%';
+
 -- Solicitudes conservadas y con estado histórico (información).
 SELECT status, count(*) AS total
 FROM os_customer.service_request

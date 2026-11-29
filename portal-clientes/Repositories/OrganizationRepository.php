@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OrigenSalud\CustomerPortal\Repositories;
 
+use OrigenSalud\Commercial\Cuit;
 use OrigenSalud\CustomerPortal\Services\CustomerDatabase;
 
 final class OrganizationRepository
@@ -61,6 +62,9 @@ final class OrganizationRepository
                 SET legal_name = :legal_name,
                     display_name = :display_name,
                     tax_id_normalized = :tax_id,
+                    tax_id_cuit = CASE WHEN tax_id_normalized IS DISTINCT FROM :tax_id THEN NULL ELSE tax_id_cuit END,
+                    tax_id_kind = CASE WHEN tax_id_normalized IS DISTINCT FROM :tax_id THEN \'unverified\' ELSE tax_id_kind END,
+                    tax_id_cuit_verified_at = CASE WHEN tax_id_normalized IS DISTINCT FROM :tax_id THEN NULL ELSE tax_id_cuit_verified_at END,
                     updated_at = now()
               WHERE id = :id'
         );
@@ -68,7 +72,7 @@ final class OrganizationRepository
             ':id' => $id,
             ':legal_name' => $legalName,
             ':display_name' => $displayName,
-            ':tax_id' => $taxId,
+            ':tax_id' => $taxId === null ? null : Cuit::normalize($taxId),
         ]);
     }
 }

@@ -13,6 +13,28 @@ BEGIN
 END
 $guard$;
 
+-- Restauración simétrica del baseline de V6.001 sobre tablas preexistentes.
+-- Se ejecuta antes de eliminar columnas para que la lista de columnas siga
+-- existiendo. Los GRANT de las tablas nuevas desaparecen con DROP TABLE;
+-- los permisos RBAC de /admin viven en os_admin y no se eliminan aquí.
+DO $priv$
+BEGIN
+    EXECUTE 'REVOKE UPDATE ON TABLE os_customer.invoice_ninja_client_link FROM origen_customer';
+    EXECUTE 'REVOKE UPDATE (invoice_ninja_client_id, status, matched_by, match_confidence, '
+         || 'admin_actor_user_id, reviewed_by, reviewed_at, review_id, notes, '
+         || 'unlinked_at, unlinked_by, unlink_reason) '
+         || 'ON TABLE os_customer.invoice_ninja_client_link FROM origen_customer';
+    EXECUTE 'GRANT UPDATE ON TABLE os_customer.invoice_ninja_client_link TO origen_customer';
+    EXECUTE 'GRANT DELETE ON TABLE os_customer.invoice_ninja_client_link TO origen_customer';
+
+    EXECUTE 'REVOKE UPDATE ON TABLE os_customer.invoice_ninja_duplicate_review FROM origen_customer';
+    EXECUTE 'REVOKE UPDATE (status, reviewed_by, reviewed_at, admin_actor_user_id, resolution_note) '
+         || 'ON TABLE os_customer.invoice_ninja_duplicate_review FROM origen_customer';
+    EXECUTE 'GRANT UPDATE ON TABLE os_customer.invoice_ninja_duplicate_review TO origen_customer';
+    EXECUTE 'GRANT DELETE ON TABLE os_customer.invoice_ninja_duplicate_review TO origen_customer';
+END
+$priv$;
+
 DROP TABLE IF EXISTS os_customer.invoice_ninja_review_candidate;
 DROP TABLE IF EXISTS os_customer.invoice_ninja_link_event;
 
@@ -34,14 +56,14 @@ ALTER TABLE os_customer.invoice_ninja_client_link
     DROP COLUMN IF EXISTS admin_actor_user_id;
 
 ALTER TABLE os_customer.organization
+    DROP CONSTRAINT IF EXISTS organization_tax_id_kind_check,
     DROP CONSTRAINT IF EXISTS organization_tax_id_cuit_valid,
     DROP CONSTRAINT IF EXISTS organization_tax_id_cuit_format,
+    DROP COLUMN IF EXISTS tax_id_kind,
     DROP COLUMN IF EXISTS tax_id_cuit_verified_at,
     DROP COLUMN IF EXISTS tax_id_cuit;
 
--- Los permisos comerciales viven en os_admin y no se eliminan desde este
--- artefacto. Véase sql/09_admin/fase3_comercial_permisos.sql.
-
+DROP FUNCTION IF EXISTS os_customer.tax_id_kind_for(TEXT);
 DROP FUNCTION IF EXISTS os_customer.cuit_is_valid(TEXT);
 
 COMMIT;

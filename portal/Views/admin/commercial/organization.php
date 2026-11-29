@@ -18,7 +18,7 @@ $result = is_array($flash['values']['result'] ?? null) ? $flash['values']['resul
         <p class="ui-subtitle"><?= e($t('admin.commercial.organizations')) ?></p>
         <h1 class="ui-title"><?= e((string) ($organization['display_name'] ?? '')) ?></h1>
         <dl class="ui-grid mt-5">
-            <div><dt class="ui-label"><?= e($t('admin.commercial.col_tax_id')) ?></dt><dd class="ui-code"><?= e((string) ($organization['tax_id_cuit'] ?? $organization['tax_id_normalized'] ?? $t('admin.commercial.not_available'))) ?></dd></div>
+            <div><dt class="ui-label"><?= e($t('admin.commercial.col_tax_id')) ?></dt><dd class="ui-code"><?= e((string) ($organization['tax_id_cuit'] ?? $organization['tax_id_normalized'] ?? $t('admin.commercial.not_available'))) ?> <?= e('(' . (string) ($organization['tax_id_kind'] ?? 'unverified') . ')') ?></dd></div>
             <div><dt class="ui-label"><?= e($t('admin.commercial.col_status')) ?></dt><dd><?= e((string) ($organization['status'] ?? '')) ?></dd></div>
             <div><dt class="ui-label"><?= e($t('admin.commercial.linked_client')) ?></dt><dd class="ui-code"><?= e(is_array($link) && ($link['status'] ?? '') === 'active' ? (string) $link['invoice_ninja_client_id'] : $t('admin.commercial.no_link')) ?></dd></div>
         </dl>
@@ -32,6 +32,15 @@ $result = is_array($flash['values']['result'] ?? null) ? $flash['values']['resul
             <div>
                 <label class="ui-label" for="tax-id"><?= e($t('admin.commercial.tax_id')) ?></label>
                 <input class="ui-input" id="tax-id" name="tax_id" value="<?= e((string) ($organization['tax_id_cuit'] ?? $organization['tax_id_normalized'] ?? '')) ?>" maxlength="32">
+            </div>
+            <div>
+                <label class="ui-label" for="tax-kind"><?= e($t('admin.commercial.tax_id_kind')) ?></label>
+                <?php $currentKind = (string) ($organization['tax_id_kind'] ?? 'unverified'); ?>
+                <select class="ui-input" id="tax-kind" name="tax_id_kind">
+                    <?php foreach (['cuit','cuil','foreign','unverified'] as $kindOption): ?>
+                        <option value="<?= e($kindOption) ?>"<?= $currentKind === $kindOption ? ' selected' : '' ?>><?= e($t('admin.commercial.tax_id_kind_' . $kindOption)) ?></option>
+                    <?php endforeach; ?>
+                </select>
             </div>
             <div>
                 <label class="ui-label" for="tax-reason"><?= e($t('admin.commercial.reason')) ?></label>

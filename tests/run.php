@@ -5072,6 +5072,11 @@ $check(
     Cuit::matchingKey('20-26756539-3') === Cuit::matchingKey('20267565393'),
     'Fase 1: la clave de correspondencia debe ser igual con o sin formato.'
 );
+$check(Cuit::kind('20-26756539-3') === 'cuil', 'Fase 1: el prefijo 20 debe clasificarse como CUIL, no como CUIT.');
+$check(Cuit::kind('30-12345678-1') === 'cuit', 'Fase 1: el prefijo 30 debe clasificarse como CUIT.');
+$check(Cuit::kind('GB123456789') === null && Cuit::canonical('GB123456789') === null, 'Fase 1: un identificador extranjero nunca es CUIT.');
+$check(Cuit::matchingKey('IVA-123') === 'IVA123', 'Fase 1: un identificador no verificado se normaliza como clave alternativa.');
+$check(Cuit::isValidKind('foreign') && Cuit::isValidKind('unverified') && !Cuit::isValidKind('cuit_validado'), 'Fase 1: solo se admiten los cuatro tipos explícitos.');
 
 $check(
     ServiceRequestLifecycle::STATUSES === [
@@ -5116,6 +5121,7 @@ $check(
 $commercialLinkServiceSource = $auditRead('src/Commercial/CommercialLinkService.php');
 $commercialLinkRepositorySource = $auditRead('src/Commercial/CommercialLinkRepository.php');
 $commercialAdminControllerSource = $auditRead('portal/Controllers/AdminCommercialController.php');
+$commercialAdminControllerNormalized = str_replace("\r\n", "\n", $commercialAdminControllerSource);
 $check(
     str_contains($commercialLinkServiceSource, 'organization_already_linked')
         && str_contains($commercialLinkServiceSource, 'client_already_linked')
@@ -5126,7 +5132,7 @@ $check(
 $check(
     str_contains($commercialLinkServiceSource, "function unlink(int \$linkId, int \$organizationId")
         && str_contains($commercialLinkServiceSource, "(int) (\$link['organization_id'] ?? 0) !== \$organizationId")
-        && str_contains($commercialAdminControllerSource, "            \$organizationId,\n            (int) (\$current['user']['id'] ?? 0),"),
+        && str_contains($commercialAdminControllerNormalized, "            \$organizationId,\n            (int) (\$current['user']['id'] ?? 0),"),
     'Fase 1: la desvinculación debe validar la organización del vínculo y usar el actor de /admin.'
 );
 $check(
@@ -5220,6 +5226,56 @@ $check(
         && str_contains($commercialIdentityMigration, 'WHEN duplicate_object THEN NULL'),
     'Las constraints nuevas de las migraciones V12 deben ser idempotentes.'
 );
+$check(
+    str_contains($commercialIdentityMigration, 'tax_id_kind')
+        && str_contains($commercialIdentityMigration, 'tax_id_kind_for')
+        && !str_contains($commercialIdentityMigration, 'GRANT UPDATE ON TABLE os_customer.invoice_ninja_client_link')
+        && !str_contains($commercialIdentityMigration, 'GRANT UPDATE ON TABLE os_customer.invoice_ninja_duplicate_review'),
+    'Fase 1: el tipo fiscal debe ser explícito y no deben concederse UPDATE de tabla completa sobre vínculos.'
+);
+$check(
+    str_contains($auditRead('sql/10_portal_clientes/V12.001__commercial_identity.down.sql'), 'DROP COLUMN IF EXISTS tax_id_kind')
+        && str_contains($auditRead('sql/10_portal_clientes/V12.001__commercial_identity.down.sql'), 'DROP FUNCTION IF EXISTS os_customer.tax_id_kind_for')
+        && str_contains($auditRead('sql/10_portal_clientes/V12.001__commercial_identity.down.sql'), 'GRANT DELETE ON TABLE os_customer.invoice_ninja_client_link'),
+    'Fase 1: el down debe eliminar el tipo fiscal y restaurar el baseline de GRANT de V6.001.'
+);
+$commercialLifecycleUp = $auditRead('sql/10_portal_clientes/V12.002__service_request_lifecycle.up.sql');
+$commercialLifecycleDown = $auditRead('sql/10_portal_clientes/V12.002__service_request_lifecycle.down.sql');
+$check(
+    str_contains($commercialLifecycleUp, 'context               JSONB NOT NULL DEFAULT')
+        && str_contains($commercialRequestRepositorySource, 'CAST(:context AS jsonb)'),
+    'Fase 2: el historial debe tener la columna context que inserta el repositorio.'
+);
+$check(
+    str_contains($commercialLifecycleUp, 'pg_get_constraintdef')
+        && str_contains($commercialLifecycleDown, 'pg_get_constraintdef')
+        && str_contains($commercialLifecycleDown, "CHECK (status IN ('received','under_review','needs_info','approved','rejected','converted'))"),
+    'Fase 2: el CHECK de V7 solo debe reemplazarse tras validar su definición y restaurarse en el down.'
+);
+$check(
+    str_contains($commercialLifecycleDown, 'CHECK ya restaurado a la definición V7')
+        && str_contains($auditRead('sql/10_portal_clientes/V12.002__service_request_lifecycle.verify_rollback.sql'), 'definicion_v7_restaurada'),
+    'Fase 2: el down debe ser re-ejecutable y su verificación debe confirmar la definición V7.'
+);
+$check(
+    str_contains($commercialLifecycleUp, 'GRANT UPDATE (status, reviewed_by, reviewed_at, admin_actor_user_id, ')
+        && !str_contains($commercialLifecycleUp, "EXECUTE 'GRANT UPDATE ON TABLE os_customer.service_request TO origen_customer'")
+        && str_contains($commercialLifecycleDown, 'REVOKE UPDATE (status, reviewed_by, reviewed_at, admin_actor_user_id, '),
+    'Fase 2: el UPDATE debe ser por columnas y revocarse de forma simétrica en el down.'
+);
+$check(
+    str_contains($auditRead('sql/10_portal_clientes/V12.001__commercial_identity.verify.sql'), "privilege_type IN ('UPDATE','DELETE')")
+        && str_contains($auditRead('sql/10_portal_clientes/V12.002__service_request_lifecycle.verify.sql'), "has_table_privilege('origen_customer'"),
+    'Las verificaciones V12 deben comprobar también los privilegios efectivos.'
+);
+foreach (['es-AR', 'en', 'pt-BR', 'es'] as $localeMessages) {
+    $messagesSource = $auditRead('portal/translations/messages.' . $localeMessages . '.yaml');
+    $check(
+        str_contains($messagesSource, 'tax_id_kind_cuil:')
+            && str_contains($messagesSource, 'commercial_invalid_tax_id_kind:'),
+    'Fase 1: ' . $localeMessages . ' debe incluir los textos de tipo de identificador.'
+    );
+}
 $check(
     str_contains($auditRead('docs/audit/auditoria-integracion-invoice-ninja.md'), 'No implementada'),
     'La auditoría previa debe conservarse como punto de partida histórico.'

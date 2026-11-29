@@ -16,8 +16,10 @@ END
 $guard$;
 
 -- ---------------------------------------------------------------------------
--- Validación canónica de CUIT/CUIL en base. IMMUTABLE: misma entrada, misma
--- salida. No se usa para inventaridentidad comercial, solo para validar.
+-- Validación canónica de identificadores argentinos de 11 dígitos en base.
+-- IMMUTABLE: misma entrada, misma salida. No inventa identidad comercial;
+-- solo valida el dígito verificador. El tipo (`cuit`, `cuil`, `foreign`,
+-- `unverified`) se registra explícitamente en organization.tax_id_kind.
 -- ---------------------------------------------------------------------------
 
 CREATE OR REPLACE FUNCTION os_customer.cuit_is_valid(p_value TEXT)
@@ -51,6 +53,24 @@ BEGIN
 END
 $fn$;
 
+-- El mismo valor de 11 dígitos puede ser CUIT o CUIL: se distingue por prefijo.
+-- Los identificadores extranjeros y los no verificados no se inventan: nunca
+-- se escriben en tax_id_cuit y se registran con su tipo explícito.
+CREATE OR REPLACE FUNCTION os_customer.tax_id_kind_for(p_value TEXT)
+RETURNS TEXT
+LANGUAGE sql
+IMMUTABLE
+STRICT
+AS $fn$
+    SELECT CASE
+        WHEN os_customer.cuit_is_valid(p_value)
+             AND left(regexp_replace(p_value, '\D', '', 'g'), 2) IN ('30','33','34') THEN 'cuit'
+        WHEN os_customer.cuit_is_valid(p_value)
+             AND left(regexp_replace(p_value, '\D', '', 'g'), 2) IN ('20','23','24','27') THEN 'cuil'
+        ELSE NULL
+    END
+$fn$;
+
 -- ---------------------------------------------------------------------------
 -- Organización: clave CUIT canónica opcional. Las organizaciones extranjeras
 -- o profesionales pueden no tener CUIT; por eso la columna es nullable.
@@ -58,7 +78,8 @@ $fn$;
 
 ALTER TABLE os_customer.organization
     ADD COLUMN IF NOT EXISTS tax_id_cuit VARCHAR(11),
-    ADD COLUMN IF NOT EXISTS tax_id_cuit_verified_at TIMESTAMPTZ;
+    ADD COLUMN IF NOT EXISTS tax_id_cuit_verified_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS tax_id_kind VARCHAR(16);
 
 DO $check$
 BEGIN
@@ -75,6 +96,31 @@ BEGIN
     ALTER TABLE os_customer.organization
         ADD CONSTRAINT organization_tax_id_cuit_valid
         CHECK (tax_id_cuit IS NULL OR os_customer.cuit_is_valid(tax_id_cuit));
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END
+$check$;
+
+-- Tipo explícito: cuit/cuil exigen verificador y dígito verificador coherente;
+-- foreign/unverified nunca pueden portar un CUIT canónico. NULL significa
+-- "no informado", no "CUIT válido".
+DO $check$
+BEGIN
+    ALTER TABLE os_customer.organization
+        ADD CONSTRAINT organization_tax_id_kind_check
+        CHECK (
+            tax_id_kind IS NULL
+            OR (
+                tax_id_kind IN ('cuit','cuil')
+                AND tax_id_cuit IS NOT NULL
+                AND tax_id_cuit_verified_at IS NOT NULL
+                AND tax_id_kind = os_customer.tax_id_kind_for(tax_id_cuit)
+            )
+            OR (
+                tax_id_kind IN ('foreign','unverified')
+                AND tax_id_cuit IS NULL
+            )
+        );
 EXCEPTION
     WHEN duplicate_object THEN NULL;
 END
@@ -190,10 +236,14 @@ CREATE TABLE IF NOT EXISTS os_customer.invoice_ninja_review_candidate (
 
 -- ---------------------------------------------------------------------------
 -- Privilegios explícitos: sin ALTER DEFAULT PRIVILEGES.
--- Los permisos de la sección comercial pertenecen a os_admin (panel de
--- colaboradores) y se preparan en sql/09_admin/fase3_comercial_permisos.sql.
--- Este artefacto no escribe permisos en os_customer: los roles del portal de
--- clientes nunca gestionan vínculos ni solicitudes.
+-- Los permisos funcionales de la sección comercial pertenecen a os_admin
+-- (panel de colaboradores) y se preparan en sql/09_admin/fase3_comercial_permisos.sql.
+-- V6.001 concedió UPDATE y DELETE de tabla completa sobre vínculos y revisiones.
+-- V12.001 reduce ese baseline: sin DELETE (no existe borrado físico en el flujo)
+-- y UPDATE solo sobre las columnas que el ciclo administrativo escribe.
+-- organization mantiene el GRANT de V5.001: el mismo rol SQL atiende ambos
+-- portales, por lo que la separación admin/cliente la aplica RBAC en PHP.
+-- No se crean roles ni ALTER DEFAULT PRIVILEGES.
 -- ---------------------------------------------------------------------------
 
 DO $priv$
@@ -206,14 +256,31 @@ BEGIN
     EXECUTE 'GRANT SELECT, INSERT ON TABLE os_customer.invoice_ninja_review_candidate TO origen_customer';
     EXECUTE 'GRANT USAGE ON SEQUENCE os_customer.invoice_ninja_review_candidate_id_seq TO origen_customer';
 
-    EXECUTE 'GRANT UPDATE ON TABLE os_customer.invoice_ninja_client_link TO origen_customer';
-    EXECUTE 'GRANT UPDATE ON TABLE os_customer.invoice_ninja_duplicate_review TO origen_customer';
+    EXECUTE 'REVOKE UPDATE ON TABLE os_customer.invoice_ninja_client_link FROM origen_customer';
+    EXECUTE 'REVOKE UPDATE (invoice_ninja_client_id, status, matched_by, match_confidence, '
+         || 'admin_actor_user_id, reviewed_by, reviewed_at, review_id, notes, '
+         || 'unlinked_at, unlinked_by, unlink_reason) '
+         || 'ON TABLE os_customer.invoice_ninja_client_link FROM origen_customer';
+    EXECUTE 'GRANT UPDATE (invoice_ninja_client_id, status, matched_by, match_confidence, '
+         || 'admin_actor_user_id, reviewed_by, reviewed_at, review_id, notes, '
+         || 'unlinked_at, unlinked_by, unlink_reason) '
+         || 'ON TABLE os_customer.invoice_ninja_client_link TO origen_customer';
+    EXECUTE 'REVOKE DELETE ON TABLE os_customer.invoice_ninja_client_link FROM origen_customer';
+
+    EXECUTE 'REVOKE UPDATE ON TABLE os_customer.invoice_ninja_duplicate_review FROM origen_customer';
+    EXECUTE 'REVOKE UPDATE (status, reviewed_by, reviewed_at, admin_actor_user_id, resolution_note) '
+         || 'ON TABLE os_customer.invoice_ninja_duplicate_review FROM origen_customer';
+    EXECUTE 'GRANT UPDATE (status, reviewed_by, reviewed_at, admin_actor_user_id, resolution_note) '
+         || 'ON TABLE os_customer.invoice_ninja_duplicate_review TO origen_customer';
+    EXECUTE 'REVOKE DELETE ON TABLE os_customer.invoice_ninja_duplicate_review FROM origen_customer';
 END
 $priv$;
 
 COMMENT ON TABLE os_customer.invoice_ninja_link_event IS
     'Historial append-only de altas, bajas y conflictos de vinculación comercial.';
 COMMENT ON COLUMN os_customer.organization.tax_id_cuit IS
-    'CUIT/CUIL canónico de 11 dígitos. Clave de correspondencia, no dato comercial de verdad.';
+    'CUIT o CUIL argentino canónico de 11 dígitos; solo cuando tax_id_kind es cuit o cuil. No es dato comercial de verdad.';
+COMMENT ON COLUMN os_customer.organization.tax_id_kind IS
+    'Tipo explícito: cuit, cuil, foreign o unverified. Nunca se infiere del correo ni se usa para vinculación automática.';
 
 COMMIT;

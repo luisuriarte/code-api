@@ -29,6 +29,14 @@ WHERE table_schema = 'os_customer'
   )
 ORDER BY column_name;
 
+-- 2b. El historial debe aceptar el contexto técnico escrito por el repositorio
+-- (debe devolver 1).
+SELECT count(*) AS contexto_presente
+FROM information_schema.columns
+WHERE table_schema = 'os_customer'
+  AND table_name = 'service_request_event'
+  AND column_name = 'context';
+
 -- 3. Estados permitidos (seis canónicos más tres históricos de solo lectura).
 SELECT pg_get_constraintdef(oid) AS definicion_estados
 FROM pg_constraint
@@ -44,5 +52,25 @@ WHERE reference IS NOT NULL AND reference !~ '^SR-[A-Z0-9]{8}$';
 SELECT count(*) AS notas_internas_visibles
 FROM os_customer.service_request_event
 WHERE visibility = 'client_visible' AND note ILIKE '%interna%';
+
+-- 6. No debe existir UPDATE de tabla completa sobre service_request (debe ser false).
+SELECT has_table_privilege('origen_customer', 'os_customer.service_request', 'UPDATE')
+       AS update_tabla_completa;
+
+-- 7. UPDATE por columna: solo las diez columnas del ciclo (debe devolver 10).
+SELECT count(*) AS columnas_actualizables
+FROM information_schema.column_privileges
+WHERE grantee = 'origen_customer'
+  AND table_schema = 'os_customer'
+  AND table_name = 'service_request'
+  AND privilege_type = 'UPDATE';
+
+-- 8. Historial append-only: sin UPDATE ni DELETE (debe devolver 0).
+SELECT count(*) AS privilegios_historial
+FROM information_schema.role_table_grants
+WHERE grantee = 'origen_customer'
+  AND table_schema = 'os_customer'
+  AND table_name = 'service_request_event'
+  AND privilege_type IN ('UPDATE','DELETE');
 
 COMMIT;

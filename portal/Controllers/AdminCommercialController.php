@@ -97,6 +97,7 @@ final class AdminCommercialController
         $result = $service->updateTaxId(
             $organizationId,
             (string) ($post['tax_id'] ?? ''),
+            (string) ($post['tax_id_kind'] ?? ''),
             (int) ($current['user']['id'] ?? 0),
             (string) ($post['reason'] ?? '')
         );
@@ -411,6 +412,7 @@ final class AdminCommercialController
         $known = [
             'invalid_cuit' => 'commercial_invalid_cuit',
             'invalid_tax_id' => 'commercial_invalid_tax_id',
+            'invalid_tax_id_kind' => 'commercial_invalid_tax_id_kind',
             'duplicate_tax_id' => 'commercial_duplicate_tax_id',
             'reason_required' => 'commercial_reason_required',
             'organization_not_found' => 'commercial_not_found',

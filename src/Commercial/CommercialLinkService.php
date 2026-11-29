@@ -40,10 +40,16 @@ final class CommercialLinkService
         return $this->repository->findOrganization($organizationId);
     }
 
-    /** @return array{ok: bool, error: ?string, canonical: ?string} */
+    /**
+     * Actualiza la clave fiscal con tipo explícito: cuit, cuil, foreign o
+     * unverified. Nunca deduce un CUIT del correo ni vincula automáticamente.
+     *
+     * @return array{ok: bool, error: ?string, canonical: ?string}
+     */
     public function updateTaxId(
         int $organizationId,
         string $rawTaxId,
+        string $kind,
         int $adminUserId,
         string $reason
     ): array {
@@ -54,19 +60,41 @@ final class CommercialLinkService
             return $this->error('reason_required');
         }
 
+        $kind = strtolower(trim($kind));
+        if ($kind !== '' && !Cuit::isValidKind($kind)) {
+            return $this->error('invalid_tax_id_kind');
+        }
+
         $rawTaxId = trim($rawTaxId);
         if ($rawTaxId === '') {
             $normalized = '';
             $canonical = null;
             $verified = false;
+            $kind = 'unverified';
         } elseif (Cuit::isCuitLike($rawTaxId)) {
             $canonical = Cuit::canonical($rawTaxId);
             if ($canonical === null) {
                 return $this->error('invalid_cuit');
             }
+            $detected = Cuit::kind($rawTaxId);
+            if ($detected === null) {
+                return $this->error('invalid_tax_id_kind');
+            }
+            if ($kind === '') {
+                $kind = $detected;
+            }
+            if ($kind !== $detected) {
+                return $this->error('invalid_tax_id_kind');
+            }
             $normalized = $canonical;
             $verified = true;
         } else {
+            if ($kind === '') {
+                $kind = 'unverified';
+            }
+            if (in_array($kind, ['cuit', 'cuil'], true)) {
+                return $this->error('invalid_tax_id_kind');
+            }
             $canonical = null;
             $normalized = Cuit::normalize($rawTaxId);
             if ($normalized === '') {
@@ -76,7 +104,7 @@ final class CommercialLinkService
         }
 
         $taxKey = $canonical ?? $normalized;
-        if ($taxKey !== '' && $this->repository->findOrganizationByTaxKey($taxKey, $organizationId) !== null) {
+        if ($taxKey !== '' && $this->repository->findOrganizationByTaxKey($taxKey, $organizationId, $kind) !== null) {
             return $this->error('duplicate_tax_id');
         }
 
@@ -85,11 +113,18 @@ final class CommercialLinkService
                 $organizationId,
                 $normalized,
                 $canonical,
+                $kind,
                 $verified,
                 $adminUserId,
                 $reason
             ): array {
-                $this->repository->updateOrganizationTaxId($organizationId, $normalized, $canonical, $verified);
+                $this->repository->updateOrganizationTaxId(
+                    $organizationId,
+                    $normalized,
+                    $canonical,
+                    $kind,
+                    $verified
+                );
                 $this->repository->recordEvent(
                     $organizationId,
                     null,
@@ -99,7 +134,7 @@ final class CommercialLinkService
                     'admin',
                     $adminUserId,
                     'success',
-                    ['reason' => mb_substr($reason, 0, 300), 'verified' => $verified]
+                    ['reason' => mb_substr($reason, 0, 300), 'verified' => $verified, 'kind' => $kind]
                 );
                 $this->audit->record(
                     $adminUserId,
@@ -108,7 +143,7 @@ final class CommercialLinkService
                     'organization',
                     (string) $organizationId,
                     'success',
-                    ['reason' => mb_substr($reason, 0, 300), 'canonical' => $canonical]
+                    ['reason' => mb_substr($reason, 0, 300), 'canonical' => $canonical, 'kind' => $kind]
                 );
 
                 return ['ok' => true, 'error' => null, 'canonical' => $canonical];

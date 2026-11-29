@@ -16,15 +16,55 @@ END
 $guard$;
 
 -- ---------------------------------------------------------------------------
--- Estados del ciclo. Se conservan los valores históricos para no reescribir
--- registros; el flujo PHP solo permite transiciones explícitas.
+-- Estados del ciclo. La definición original de V7.001 es:
+--   CHECK (status IN ('received','under_review','needs_info','approved',
+--                     'rejected','converted'))
+-- Se reemplaza solo si la restricción existente contiene exclusivamente los
+-- seis valores históricos (o los nueve ya instalados por V12.002). Cualquier
+-- definición desconocida aborta la migración: nunca se descarta un CHECK
+-- ajeno con DROP CONSTRAINT IF EXISTS indiscriminado.
 -- ---------------------------------------------------------------------------
 
-ALTER TABLE os_customer.service_request
-    DROP CONSTRAINT IF EXISTS service_request_status_check;
-
 DO $check$
+DECLARE
+    v_definicion TEXT;
+    v_valor TEXT;
+    v_conocidos TEXT[] := ARRAY[
+        'received','under_review','needs_info','approved','rejected','converted',
+        'submitted','additional_information_required','cancelled'
+    ];
 BEGIN
+    SELECT pg_get_constraintdef(oid) INTO v_definicion
+      FROM pg_constraint
+     WHERE conrelid = 'os_customer.service_request'::regclass
+       AND conname = 'service_request_status_check';
+
+    IF v_definicion IS NULL THEN
+        RAISE EXCEPTION 'V12.002: no existe service_request_status_check; no se crea una restricción sobre una definición desconocida.'
+            USING ERRCODE = '42704';
+    END IF;
+
+    FOR v_valor IN
+        SELECT (regexp_matches(v_definicion, '''([a-z_]+)''', 'g'))[1]
+    LOOP
+        IF NOT (v_valor = ANY (v_conocidos)) THEN
+            RAISE EXCEPTION 'V12.002: definición desconocida de service_request_status_check (%), no se reemplaza.', v_valor
+                USING ERRCODE = '42809';
+        END IF;
+    END LOOP;
+
+    FOREACH v_valor IN ARRAY ARRAY[
+        'received','under_review','needs_info','approved','rejected','converted'
+    ] LOOP
+        IF v_definicion NOT LIKE '%''' || v_valor || '''%' THEN
+            RAISE EXCEPTION 'V12.002: falta el estado histórico % en service_request_status_check.', v_valor
+                USING ERRCODE = '42809';
+        END IF;
+    END LOOP;
+
+    ALTER TABLE os_customer.service_request
+        DROP CONSTRAINT service_request_status_check;
+
     ALTER TABLE os_customer.service_request
         ADD CONSTRAINT service_request_status_check
         CHECK (status IN (
@@ -32,8 +72,6 @@ BEGIN
             'additional_information_required','needs_info','approved',
             'rejected','cancelled','converted'
         ));
-EXCEPTION
-    WHEN duplicate_object THEN NULL;
 END
 $check$;
 
@@ -83,6 +121,7 @@ CREATE TABLE IF NOT EXISTS os_customer.service_request_event (
         CHECK (visibility IN ('internal','client_visible')),
     reason                VARCHAR(64),
     note                  TEXT,
+    context               JSONB NOT NULL DEFAULT '{}'::jsonb,
     actor_user_id         BIGINT,
     actor_admin_user_id   BIGINT,
     occurred_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -104,8 +143,12 @@ CREATE INDEX IF NOT EXISTS service_request_event_request_idx
     ON os_customer.service_request_event (request_id, occurred_at DESC);
 
 -- ---------------------------------------------------------------------------
--- Privilegios mínimos: el rol operativo ya tiene SELECT/INSERT. Ahora necesita
--- UPDATE acotado para el ciclo y lectura del historial. Sin DDL cluster-wide.
+-- Privilegios mínimos: V7.001 dio SELECT/INSERT sobre service_request. V12.002
+-- sustituye cualquier UPDATE de tabla completa heredado de una ejecución previa
+-- por un UPDATE por columna con las diez columnas que el ciclo realmente
+-- escribe. organization_id, requested_by, note y created_at quedan fuera.
+-- El historial es append-only a nivel de privilegios: SELECT e INSERT, sin
+-- UPDATE ni DELETE. Sin DDL cluster-wide y sin roles nuevos.
 -- ---------------------------------------------------------------------------
 
 DO $priv$
@@ -113,7 +156,12 @@ BEGIN
     EXECUTE 'REVOKE ALL ON TABLE os_customer.service_request_event FROM PUBLIC';
     EXECUTE 'GRANT SELECT, INSERT ON TABLE os_customer.service_request_event TO origen_customer';
     EXECUTE 'GRANT USAGE ON SEQUENCE os_customer.service_request_event_id_seq TO origen_customer';
-    EXECUTE 'GRANT UPDATE ON TABLE os_customer.service_request TO origen_customer';
+
+    EXECUTE 'REVOKE UPDATE ON TABLE os_customer.service_request FROM origen_customer';
+    EXECUTE 'GRANT UPDATE (status, reviewed_by, reviewed_at, admin_actor_user_id, '
+         || 'resolution_note, information_request, information_answer, '
+         || 'information_requested_at, information_answered_at, updated_at) '
+         || 'ON TABLE os_customer.service_request TO origen_customer';
 END
 $priv$;
 
@@ -123,5 +171,7 @@ COMMENT ON COLUMN os_customer.service_request.reference IS
     'Identificador legible entregado al cliente; no representa factura ni pago.';
 COMMENT ON COLUMN os_customer.service_request.information_request IS
     'Solicitud de información visible para el cliente. No es una nota interna.';
+COMMENT ON COLUMN os_customer.service_request_event.context IS
+    'Metadatos técnicos sin secretos ni datos personales; no es una nota visible.';
 
 COMMIT;

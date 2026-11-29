@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace OrigenSalud\Commercial;
 
 /**
- * Normalización y validación canónica de CUIT/CUIL argentino.
+ * Normalización y validación de identificadores fiscales.
  *
- * No guarda datos comerciales: solo transforma identificadores fiscales
- * recibidos desde formularios o devueltos por el adaptador de Invoice Ninja.
- * Un valor sin formato de CUIT se normaliza, pero nunca se presenta como CUIT
- * válido; las organizaciones extranjeras o profesionales pueden no tenerlo.
+ * CUIT y CUIL comparten el dígito verificador pero se distinguen por prefijo.
+ * Los identificadores extranjeros y los no verificados se normalizan como clave
+ * alternativa, nunca como CUIT/CUIL. No guarda datos comerciales ni habilita
+ * vinculación automática: el correo no interviene en ninguna comparación.
  */
 final class Cuit
 {
     private const WEIGHTS = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+    private const CUIT_PREFIXES = ['30', '33', '34'];
+    private const CUIL_PREFIXES = ['20', '23', '24', '27'];
+    public const KINDS = ['cuit', 'cuil', 'foreign', 'unverified'];
 
     /** Normaliza para comparación: mayúsculas y caracteres alfanuméricos. */
     public static function normalize(string $value): string
@@ -53,15 +56,39 @@ final class Cuit
         return $expected <= 9 && $expected === (int) $digits[10];
     }
 
-    /** Devuelve el CUIT canónico (11 dígitos) o null si no es válido. */
+    /** Devuelve el CUIT/CUIL canónico (11 dígitos) o null si no es válido. */
     public static function canonical(string $value): ?string
     {
         return self::isValid($value) ? self::digits($value) : null;
     }
 
+    /** Clasifica un identificador argentino válido como cuit o cuil. */
+    public static function kind(string $value): ?string
+    {
+        if (!self::isValid($value)) {
+            return null;
+        }
+
+        $prefix = substr(self::digits($value), 0, 2);
+        if (in_array($prefix, self::CUIT_PREFIXES, true)) {
+            return 'cuit';
+        }
+        if (in_array($prefix, self::CUIL_PREFIXES, true)) {
+            return 'cuil';
+        }
+
+        return null;
+    }
+
+    /** Tipos admitidos para organization.tax_id_kind. */
+    public static function isValidKind(string $value): bool
+    {
+        return in_array($value, self::KINDS, true);
+    }
+
     /**
-     * Clave de correspondencia: CUIT canónico si es válido; en otro caso,
-     * identificador fiscal normalizado sin formato CUIT. El correo nunca
+     * Clave de correspondencia: CUIT/CUIL canónico si es válido; en otro caso,
+     * identificador fiscal normalizado sin formato argentino. El correo nunca
      * interviene en esta clave.
      */
     public static function matchingKey(string $value): string

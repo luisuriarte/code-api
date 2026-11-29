@@ -26,7 +26,7 @@ final class CommercialLinkRepository
     {
         $statement = $this->connection->prepare(
             'SELECT id, legal_name, display_name, tax_id_normalized, tax_id_cuit,
-                    tax_id_cuit_verified_at, status
+                    tax_id_kind, tax_id_cuit_verified_at, status
                FROM os_customer.organization
               WHERE id = :id'
         );
@@ -41,7 +41,8 @@ final class CommercialLinkRepository
     {
         $like = '%' . $query . '%';
         $statement = $this->connection->prepare(
-            'SELECT id, legal_name, display_name, tax_id_normalized, tax_id_cuit, status
+            'SELECT id, legal_name, display_name, tax_id_normalized, tax_id_cuit,
+                    tax_id_kind, status
                FROM os_customer.organization
               WHERE display_name ILIKE :q
                  OR legal_name ILIKE :q
@@ -59,17 +60,35 @@ final class CommercialLinkRepository
         return is_array($rows) ? $rows : [];
     }
 
-    /** @return array<string, mixed>|null */
-    public function findOrganizationByTaxKey(string $key, ?int $excludeOrganizationId = null): ?array
+    /**
+     * Busca duplicados dentro del mismo tipo: un identificador extranjero de 11
+     * dígitos no colisiona con un CUIT/CUIL argentino.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findOrganizationByTaxKey(
+        string $key,
+        ?int $excludeOrganizationId = null,
+        ?string $kind = null
+    ): ?array
     {
         if ($key === '') {
             return null;
         }
 
+        if ($kind !== null && in_array($kind, ['cuit', 'cuil'], true)) {
+            $condition = 'tax_id_cuit = :key AND (tax_id_kind = :kind OR tax_id_kind IS NULL)';
+        } else {
+            $condition = 'tax_id_normalized = :key AND tax_id_cuit IS NULL '
+                . "AND COALESCE(tax_id_kind, 'unverified') IN ('foreign','unverified')";
+        }
         $sql = 'SELECT id, display_name, legal_name
                   FROM os_customer.organization
-                 WHERE (tax_id_cuit = :key OR tax_id_normalized = :key)';
+                 WHERE ' . $condition;
         $parameters = [':key' => $key];
+        if ($kind !== null && in_array($kind, ['cuit', 'cuil'], true)) {
+            $parameters[':kind'] = $kind;
+        }
         if ($excludeOrganizationId !== null) {
             $sql .= ' AND id <> :exclude';
             $parameters[':exclude'] = $excludeOrganizationId;
@@ -87,12 +106,14 @@ final class CommercialLinkRepository
         int $organizationId,
         string $taxIdNormalized,
         ?string $cuit,
+        string $kind,
         bool $verified
     ): bool {
         $statement = $this->connection->prepare(
             'UPDATE os_customer.organization
                 SET tax_id_normalized = :normalized,
                     tax_id_cuit = :cuit,
+                    tax_id_kind = :kind,
                     tax_id_cuit_verified_at = CASE WHEN :verified THEN now() ELSE NULL END,
                     updated_at = now()
               WHERE id = :id'
@@ -101,6 +122,7 @@ final class CommercialLinkRepository
             ':id' => $organizationId,
             ':normalized' => $taxIdNormalized,
             ':cuit' => $cuit,
+            ':kind' => $kind,
             ':verified' => $verified ? 'true' : 'false',
         ]);
 
