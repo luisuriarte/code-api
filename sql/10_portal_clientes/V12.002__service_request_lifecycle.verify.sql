@@ -37,6 +37,14 @@ WHERE table_schema = 'os_customer'
   AND table_name = 'service_request_event'
   AND column_name = 'context';
 
+-- 2c. El estado canónico más largo tiene 30 caracteres: la columna debe ser 32
+-- (debe devolver 32).
+SELECT character_maximum_length AS status_length
+FROM information_schema.columns
+WHERE table_schema = 'os_customer'
+  AND table_name = 'service_request'
+  AND column_name = 'status';
+
 -- 3. Estados permitidos (seis canónicos más tres históricos de solo lectura).
 SELECT pg_get_constraintdef(oid) AS definicion_estados
 FROM pg_constraint

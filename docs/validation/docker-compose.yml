@@ -1,0 +1,32 @@
+# Entorno aislado SOLO para validación. No usar con datos operativos.
+# PostgreSQL 16.4 para reproducir el ciclo V12.001/V12.002.
+#
+#   docker compose -f docs/validation/docker-compose.yml up -d
+#   docker compose -f docs/validation/docker-compose.yml exec -T db \
+#     psql -U postgres -d origen_codes_portal_clientes_test -v ON_ERROR_STOP=1 \
+#     -f /workspace/sql/10_portal_clientes/V12.001__commercial_identity.up.sql
+#
+# El volumen es efímero: al eliminar el contenedor se descarta la base.
+
+services:
+  db:
+    image: postgres:16.4
+    container_name: origen-codes-validation-pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: validation-only
+      POSTGRES_DB: origen_codes_portal_clientes_test
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - validation_pgdata:/var/lib/postgresql/data
+      - ../..:/workspace:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d origen_codes_portal_clientes_test"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+volumes:
+  validation_pgdata:

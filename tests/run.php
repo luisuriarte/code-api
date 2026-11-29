@@ -5247,6 +5247,17 @@ $check(
     'Fase 2: el historial debe tener la columna context que inserta el repositorio.'
 );
 $check(
+    str_contains($commercialLifecycleUp, 'ALTER COLUMN status TYPE VARCHAR(32)')
+        && str_contains($commercialLifecycleUp, 'from_status           VARCHAR(32)')
+        && str_contains($commercialLifecycleDown, 'ALTER COLUMN status TYPE VARCHAR(24)'),
+    'Fase 2: status y from_status/to_status deben admitir additional_information_required (30 caracteres).'
+);
+$check(
+    str_contains($commercialRequestRepositorySource, 'THEN CAST(:actor AS bigint)')
+        && !str_contains($commercialRequestRepositorySource, 'THEN :actor ELSE NULL END'),
+    'Fase 2: los parámetros :actor usados en CASE deben llevar CAST a bigint con prepared statements reales.'
+);
+$check(
     str_contains($commercialLifecycleUp, 'pg_get_constraintdef')
         && str_contains($commercialLifecycleDown, 'pg_get_constraintdef')
         && str_contains($commercialLifecycleDown, "CHECK (status IN ('received','under_review','needs_info','approved','rejected','converted'))"),

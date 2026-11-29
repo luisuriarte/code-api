@@ -29,6 +29,13 @@ WHERE table_schema = 'os_customer'
       'resolution_note','admin_actor_user_id'
   );
 
+-- La anchura de V7.001 debe estar restaurada (debe devolver 24).
+SELECT character_maximum_length AS status_length
+FROM information_schema.columns
+WHERE table_schema = 'os_customer'
+  AND table_name = 'service_request'
+  AND column_name = 'status';
+
 -- La definición V7 debe estar restaurada exactamente (debe devolver 1).
 SELECT count(*) AS definicion_v7_restaurada
 FROM pg_constraint

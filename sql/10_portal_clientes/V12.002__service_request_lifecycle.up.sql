@@ -15,6 +15,12 @@ BEGIN
 END
 $guard$;
 
+-- V7.001 definía status VARCHAR(24), pero el estado canónico
+-- 'additional_information_required' tiene 30 caracteres. Se amplía antes de
+-- instalar el CHECK y de escribir cualquier solicitud con el nuevo ciclo.
+ALTER TABLE os_customer.service_request
+    ALTER COLUMN status TYPE VARCHAR(32);
+
 -- ---------------------------------------------------------------------------
 -- Estados del ciclo. La definición original de V7.001 es:
 --   CHECK (status IN ('received','under_review','needs_info','approved',
@@ -115,8 +121,8 @@ CREATE TABLE IF NOT EXISTS os_customer.service_request_event (
     operation             VARCHAR(32) NOT NULL
         CHECK (operation IN ('created','status_changed','information_requested',
                              'information_answered','note_added')),
-    from_status           VARCHAR(24),
-    to_status             VARCHAR(24),
+    from_status           VARCHAR(32),
+    to_status             VARCHAR(32),
     visibility            VARCHAR(16) NOT NULL DEFAULT 'internal'
         CHECK (visibility IN ('internal','client_visible')),
     reason                VARCHAR(64),

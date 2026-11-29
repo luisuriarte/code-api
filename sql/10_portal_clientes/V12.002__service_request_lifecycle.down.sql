@@ -69,6 +69,10 @@ BEGIN
 END
 $check$;
 
+-- Una vez reescritos los estados nuevos, se restaura la anchura de V7.001.
+ALTER TABLE os_customer.service_request
+    ALTER COLUMN status TYPE VARCHAR(24);
+
 -- Revocación simétrica de los privilegios introducidos por V12.002. V7.001 no
 -- concedía UPDATE sobre service_request; el historial desaparece con su tabla.
 DO $priv$

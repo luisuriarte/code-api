@@ -235,9 +235,9 @@ final class ServiceRequestRepository
         $statement = $this->connection->prepare(
             'UPDATE os_customer.service_request
                 SET status = :status,
-                    reviewed_by = CASE WHEN :kind = \'customer\' THEN :actor ELSE NULL END,
+                    reviewed_by = CASE WHEN :kind = \'customer\' THEN CAST(:actor AS bigint) ELSE NULL END,
                     reviewed_at = now(),
-                    admin_actor_user_id = CASE WHEN :kind = \'admin\' THEN :actor ELSE NULL END,
+                    admin_actor_user_id = CASE WHEN :kind = \'admin\' THEN CAST(:actor AS bigint) ELSE NULL END,
                     resolution_note = COALESCE(:resolution, resolution_note),
                     updated_at = now()
               WHERE id = :id'
