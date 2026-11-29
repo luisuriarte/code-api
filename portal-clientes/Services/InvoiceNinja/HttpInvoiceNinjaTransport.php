@@ -105,7 +105,6 @@ final class HttpInvoiceNinjaTransport implements InvoiceNinjaTransport
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $contentType = (string) curl_getinfo($handle, CURLINFO_CONTENT_TYPE);
         $error = curl_error($handle);
-        curl_close($handle);
 
         if (!is_string($body)) {
             return [

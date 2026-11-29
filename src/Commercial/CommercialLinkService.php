@@ -170,7 +170,20 @@ final class CommercialLinkService
             return $this->error('invalid_cuit');
         }
 
-        $result = $this->gateway->search($criteria);
+        $searchCriteria = [
+            'tax_id' => $taxId,
+            'legal_name' => trim((string) ($criteria['legal_name'] ?? '')),
+            'email' => $criteria['email'] ?? [],
+        ];
+        $number = trim((string) ($criteria['number'] ?? ''));
+        if ($number !== '') {
+            if (mb_strlen($number) > 64) {
+                return $this->error('invalid_number');
+            }
+            $searchCriteria['number'] = $number;
+        }
+
+        $result = $this->gateway->search($searchCriteria);
         $result['review_id'] = null;
 
         try {

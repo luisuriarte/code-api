@@ -5166,6 +5166,21 @@ $check(
     'Fase 1: la única puerta a Invoice Ninja debe ser de lectura.'
 );
 $check(
+    str_contains($commercialGatewaySource, "'id_number'")
+        && str_contains($commercialGatewaySource, "'vat_number'")
+        && str_contains($commercialGatewaySource, "'param' => 'name'")
+        && str_contains($commercialGatewaySource, "'param' => 'number'")
+        && str_contains($commercialGatewaySource, "row['number']")
+        && !str_contains($commercialGatewaySource, 'tax_id_normalized'),
+    'Etapa 6B: el gateway usa los campos reales de Invoice Ninja y no campos inexistentes.'
+);
+$transportSource = $auditRead('portal-clientes/Services/InvoiceNinja/HttpInvoiceNinjaTransport.php');
+$check(
+    !str_contains($transportSource, 'curl_close(')
+        && str_contains($transportSource, 'CURLOPT_CUSTOMREQUEST'),
+    'Etapa 6B: el transporte HTTP evita el aviso de curl_close y sigue forzando GET.'
+);
+$check(
     str_contains($legacyNinjaServiceSource, "'review_id' => null")
         && str_contains($legacyNinjaServiceSource, "'link_id' => null")
         && !str_contains($legacyNinjaServiceSource, 'createReview('),

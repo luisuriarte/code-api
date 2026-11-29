@@ -47,25 +47,48 @@ final class InvoiceNinjaGateway
     }
 
     /**
-     * @param array{tax_id?: string, legal_name?: string, email?: list<string>} $criteria
+     * @param array{tax_id?: string, legal_name?: string, number?: string, email?: list<string>} $criteria
      * @return array{status: string, reason: string, candidates: list<array<string, mixed>>}
      */
     public function search(array $criteria): array
     {
+        /** @var list<array{param: string, value: string, criterion: string, matched_by: string}> $queries */
         $queries = [];
+
         $taxId = trim((string) ($criteria['tax_id'] ?? ''));
         if ($taxId !== '') {
-            $canonical = Cuit::canonical($taxId);
-            if ($canonical !== null) {
-                $queries['tax_id'] = $canonical;
-            } elseif (!Cuit::isCuitLike($taxId)) {
-                $queries['tax_id'] = Cuit::normalize($taxId);
+            foreach ($this->taxQueryValues($taxId) as $value) {
+                // El identificador externo puede estar en id_number o en
+                // vat_number. La instalación validada usa vat_number para el CUIT.
+                foreach (['id_number', 'vat_number'] as $param) {
+                    $queries[] = [
+                        'param' => $param,
+                        'value' => $value,
+                        'criterion' => 'tax_id',
+                        'matched_by' => 'tax_id',
+                    ];
+                }
             }
         }
 
         $legalName = trim((string) ($criteria['legal_name'] ?? ''));
         if ($legalName !== '' && mb_strlen($legalName) <= 120) {
-            $queries['legal_name'] = $legalName;
+            $queries[] = [
+                'param' => 'name',
+                'value' => $legalName,
+                'criterion' => 'legal_name',
+                'matched_by' => 'legal_name',
+            ];
+        }
+
+        $number = trim((string) ($criteria['number'] ?? ''));
+        if ($number !== '' && mb_strlen($number) <= 64) {
+            $queries[] = [
+                'param' => 'number',
+                'value' => $number,
+                'criterion' => 'number',
+                'matched_by' => 'number',
+            ];
         }
 
         $emails = [];
@@ -78,8 +101,8 @@ final class InvoiceNinjaGateway
 
         $candidates = [];
         $criteriaUsed = [];
-        foreach ($queries as $key => $value) {
-            $response = $this->transport->get('/clients', [$key => $value]);
+        foreach ($queries as $query) {
+            $response = $this->transport->get('/clients', [$query['param'] => $query['value']]);
             if (!$response['ok']) {
                 return [
                     'status' => 'error',
@@ -87,8 +110,8 @@ final class InvoiceNinjaGateway
                     'candidates' => [],
                 ];
             }
-            $criteriaUsed[] = $key === 'tax_id' ? 'tax_id' : 'legal_name';
-            $this->collect($response['data'] ?? [], $candidates, $key);
+            $criteriaUsed[] = $query['criterion'];
+            $this->collect($response['data'] ?? [], $candidates, $query['matched_by']);
         }
 
         foreach ($emails as $email) {
@@ -105,6 +128,39 @@ final class InvoiceNinjaGateway
         }
 
         return self::classify($candidates, array_values(array_unique($criteriaUsed)));
+    }
+
+    /**
+     * Formatos con los que un tenant puede guardar el identificador fiscal.
+     *
+     * @return list<string>
+     */
+    private function taxQueryValues(string $taxId): array
+    {
+        $values = [];
+        $add = static function (string $value) use (&$values): void {
+            if ($value !== '' && !in_array($value, $values, true)) {
+                $values[] = $value;
+            }
+        };
+
+        $add($taxId);
+        $canonical = Cuit::canonical($taxId);
+        if ($canonical !== null) {
+            $add($canonical);
+            $add(
+                substr($canonical, 0, 2) . '-'
+                . substr($canonical, 2, 8) . '-'
+                . substr($canonical, 10)
+            );
+
+            return $values;
+        }
+        if (!Cuit::isCuitLike($taxId)) {
+            $add(Cuit::normalize($taxId));
+        }
+
+        return $values;
     }
 
     /**
@@ -149,10 +205,19 @@ final class InvoiceNinjaGateway
                 continue;
             }
             if (!isset($candidates[$clientId])) {
+                $taxValue = trim((string) ($row['vat_number'] ?? ''));
+                if ($taxValue === '') {
+                    $taxValue = (string) ($row['id_number'] ?? '');
+                }
                 $candidates[$clientId] = [
                     'client_id' => $clientId,
-                    'tax_id_candidate' => Cuit::matchingKey((string) ($row['tax_id_normalized'] ?? '')),
-                    'legal_name_candidate' => mb_substr((string) ($row['legal_name'] ?? ''), 0, 120),
+                    'tax_id_candidate' => Cuit::matchingKey($taxValue),
+                    'legal_name_candidate' => mb_substr(
+                        trim((string) ($row['name'] ?? $row['display_name'] ?? '')),
+                        0,
+                        120
+                    ),
+                    'number_candidate' => mb_substr(trim((string) ($row['number'] ?? '')), 0, 64),
                     'matched_by' => $matchedBy,
                 ];
             }

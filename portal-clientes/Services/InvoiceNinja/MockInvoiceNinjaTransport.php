@@ -25,26 +25,57 @@ final class MockInvoiceNinjaTransport implements InvoiceNinjaTransport
             return ['ok' => false, 'status' => 404, 'data' => null, 'error' => 'mock_unsupported_path'];
         }
 
-        $taxId = isset($query['tax_id']) ? (string) $query['tax_id'] : '';
-        $name = isset($query['legal_name']) ? (string) $query['legal_name'] : '';
-        $email = isset($query['email']) ? (string) $query['email'] : '';
+        $taxIds = [];
+        foreach (['id_number', 'vat_number', 'tax_id'] as $key) {
+            $value = trim((string) ($query[$key] ?? ''));
+            if ($value !== '') {
+                $taxIds[] = $value;
+            }
+        }
+        $name = trim((string) ($query['name'] ?? $query['legal_name'] ?? ''));
+        $number = trim((string) ($query['number'] ?? ''));
+        $email = strtolower(trim((string) ($query['email'] ?? '')));
 
         $matches = [];
         foreach ($this->clients as $client) {
-            $clientTax = (string) ($client['tax_id_normalized'] ?? '');
-            $clientName = (string) ($client['legal_name'] ?? '');
-            $clientEmail = (string) ($client['contact_email'] ?? '');
+            $clientTaxes = [];
+            foreach (['id_number', 'vat_number', 'tax_id_normalized'] as $key) {
+                $value = trim((string) ($client[$key] ?? ''));
+                if ($value !== '') {
+                    $clientTaxes[] = $value;
+                }
+            }
+            $clientName = trim((string) ($client['name'] ?? $client['legal_name'] ?? ''));
+            $clientNumber = trim((string) ($client['number'] ?? ''));
+            $clientEmails = [strtolower(trim((string) ($client['contact_email'] ?? '')))];
+            foreach (is_array($client['contacts'] ?? null) ? $client['contacts'] : [] as $contact) {
+                if (is_array($contact)) {
+                    $clientEmails[] = strtolower(trim((string) ($contact['email'] ?? '')));
+                }
+            }
 
-            $byTax = $taxId !== '' && $clientTax === $taxId;
+            $byTax = false;
+            foreach ($taxIds as $taxId) {
+                if (in_array($taxId, $clientTaxes, true)) {
+                    $byTax = true;
+                    break;
+                }
+            }
             $byName = $name !== '' && $clientName === $name;
-            $byEmail = $email !== '' && $clientEmail === $email;
+            $byNumber = $number !== '' && $clientNumber === $number;
+            $byEmail = $email !== '' && in_array($email, $clientEmails, true);
 
-            if ($byTax || $byName || $byEmail) {
+            if ($byTax || $byName || $byNumber || $byEmail) {
                 $matches[] = [
                     'id' => (string) ($client['id'] ?? ''),
-                    'tax_id_normalized' => $clientTax,
-                    'legal_name' => $clientName,
-                    'matched_by' => $byTax ? 'tax_id' : ($byName ? 'legal_name' : 'contact'),
+                    'id_number' => (string) ($client['id_number'] ?? ''),
+                    'vat_number' => (string) ($client['vat_number'] ?? $client['tax_id_normalized'] ?? ''),
+                    'name' => $clientName,
+                    'number' => $clientNumber,
+                    'contact_email' => $clientEmails[0] ?? '',
+                    'matched_by' => $byTax
+                        ? 'tax_id'
+                        : ($byName ? 'legal_name' : ($byNumber ? 'number' : 'contact')),
                 ];
             }
         }

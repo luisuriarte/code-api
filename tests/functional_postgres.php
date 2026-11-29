@@ -146,8 +146,10 @@ $linkService = new CommercialLinkService(
     new InvoiceNinjaGateway(new MockInvoiceNinjaTransport([
         [
             'id' => 'CLI-AUTO-' . $suffix,
-            'tax_id_normalized' => 'IVA' . $suffix,
-            'legal_name' => 'Org No Link Validation ' . $suffix,
+            'id_number' => 'IDNUM-' . $suffix,
+            'vat_number' => 'IVA' . $suffix,
+            'name' => 'Org No Link Validation ' . $suffix,
+            'number' => 'CLI-NUM-' . $suffix,
             'contact_email' => 'contacto@example.invalid',
         ],
     ])),
@@ -291,6 +293,34 @@ $hasLink = (int) $admin->query(
 $report(
     ($result['status'] ?? '') === 'exact' && ($result['link_id'] ?? null) === null && $hasLink === 0,
     'Una coincidencia exacta en la búsqueda nunca genera auto-link.'
+);
+$candidate = $result['candidates'][0] ?? [];
+$report(
+    ($candidate['client_id'] ?? '') === 'CLI-AUTO-' . $suffix
+        && ($candidate['tax_id_candidate'] ?? '') === 'IVA' . $suffix
+        && ($candidate['legal_name_candidate'] ?? '') === 'Org No Link Validation ' . $suffix
+        && ($candidate['number_candidate'] ?? '') === 'CLI-NUM-' . $suffix,
+    'El gateway lee id, vat_number/id_number, name y number de la respuesta real de Invoice Ninja.'
+);
+
+$result = $linkService->searchClients(
+    $orgNoLink,
+    ['number' => 'CLI-NUM-' . $suffix],
+    $adminUserId
+);
+$report(
+    ($result['status'] ?? '') === 'exact' && ($result['reason'] ?? '') === 'exact_match',
+    'El número interno de cliente es un criterio explícito de búsqueda.'
+);
+
+$result = $linkService->searchClients(
+    $orgNoLink,
+    ['tax_id' => 'IDNUM-' . $suffix],
+    $adminUserId
+);
+$report(
+    ($result['status'] ?? '') === 'exact' && ($result['reason'] ?? '') === 'exact_match',
+    'El identificador fiscal puede consultarse en id_number además de vat_number.'
 );
 
 $result = $linkService->searchClients(
