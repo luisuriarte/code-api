@@ -4705,6 +4705,21 @@ $check(
         && str_contains($proposalGrantSql, 'has_sequence_privilege(\'origen_admin\', \'public.os_governance_request_id_seq\', \'USAGE\')'),
     'La propuesta gobernada necesita USAGE de secuencia e INSERT en auditoría; sin eso el panel responde «servicio no disponible».'
 );
+$diagnosticSource = $auditRead('tools/php/diagnose_catalog_search.php');
+$check(
+    str_contains($diagnosticSource, 'criteria_len')
+        && str_contains($diagnosticSource, 'CatalogRepository::detailSections')
+        && str_contains($diagnosticSource, "'clinical_criteria', 'definition', 'clinical_scope', 'short_definition', 'lay_terms'"),
+    'El diagnóstico READ ONLY debe comparar el clinical_criteria guardado con lo que muestra Code Browser.'
+);
+$catalogRepositorySource = $auditRead('portal/Repositories/CatalogRepository.php');
+$check(
+    str_contains($catalogRepositorySource, '$variant = $variants[$itemId] ?? [\'versions\' => [], \'terms\' => []];')
+        && str_contains($catalogRepositorySource, "foreach (\$variant['versions'] as \$version)")
+        && str_contains($catalogRepositorySource, "foreach (\$variant['terms'] as \$term)")
+        && !str_contains($catalogRepositorySource, "foreach (\$variants['versions'] as \$version)"),
+    'La ficha pública debe leer las versiones por item_id; usar el mapa como array plano descarta clinical_criteria.'
+);
 $check(
     str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'private const MAX_PAGE_SIZE = 100;')
         && str_contains($auditRead('portal/Repositories/CatalogRepository.php'), 'SEARCH_DOMAIN_CHUNK')

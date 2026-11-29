@@ -2483,6 +2483,10 @@ final class CatalogRepository
         $variants = self::loadOsCatalogVariants($pdo, $fakeRows);
         $reviews = self::loadReviews($pdo, $fakeRows, $variants);
         $chain = self::languageChain($pdo, $requestedLanguage, $contentLanguage);
+        // loadOsCatalogVariants() devuelve un mapa por item_id; usarlo como
+        // array plano descartaba todas las versiones y terms y producía
+        // warnings en la ficha pública.
+        $variant = $variants[$itemId] ?? ['versions' => [], 'terms' => []];
 
         $fieldCandidates = [];
         $clinicalFields = [
@@ -2493,7 +2497,7 @@ final class CatalogRepository
             'clinical_scope',
         ];
 
-        foreach ($variants['versions'] as $version) {
+        foreach ($variant['versions'] as $version) {
             foreach ($clinicalFields as $field) {
                 $value = $version[$field] ?? null;
                 if (!is_string($value) || $value === '') {
@@ -2516,7 +2520,7 @@ final class CatalogRepository
         }
 
         $termCandidates = [];
-        foreach ($variants['terms'] as $term) {
+        foreach ($variant['terms'] as $term) {
             $value = (string) ($term['term'] ?? '');
             if ($value === '') {
                 continue;

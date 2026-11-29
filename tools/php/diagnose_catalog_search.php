@@ -6,6 +6,7 @@ require dirname(__DIR__, 2) . '/portal/bootstrap.php';
 
 use OrigenSalud\Portal\Config;
 use OrigenSalud\Portal\Repositories\CatalogGovernanceRepository;
+use OrigenSalud\Portal\Repositories\CatalogRepository;
 use OrigenSalud\Portal\Repositories\RelationAdminRepository;
 
 /**
@@ -251,4 +252,60 @@ foreach ($detailSections as $section => $read) {
         echo 'Clase: ' . $exception::class . "\n";
         echo 'Mensaje: ' . $exception->getMessage() . "\n";
     }
+}
+
+echo "\n=== Criterios clínicos: dato guardado vs. lo que lee Code Browser (READ ONLY) ===\n";
+
+try {
+    $statement = $pdo->prepare(
+        'SELECT v.id, v.release_id, v.language_code, v.review_status,'
+        . " length(COALESCE(v.clinical_criteria, '')) AS criteria_len,"
+        . " left(COALESCE(v.clinical_criteria, ''), 160) AS criteria_start"
+        . ' FROM public.os_catalog_item_version v'
+        . ' WHERE v.item_id = :id'
+        . ' ORDER BY v.id DESC'
+    );
+    $statement->execute([':id' => $firstId]);
+    $versions = $statement->fetchAll();
+
+    if ($versions === []) {
+        echo "Versiones del índice {$firstId}: 0 fila(s)\n";
+    }
+
+    foreach ($versions as $version) {
+        echo 'Versión ' . $version['id']
+            . ' | release ' . $version['release_id']
+            . ' | idioma ' . $version['language_code']
+            . ' | estado ' . $version['review_status']
+            . ' | criteria_len ' . $version['criteria_len'] . "\n";
+        if ((int) $version['criteria_len'] > 0) {
+            echo '  inicio: ' . $version['criteria_start'] . "\n";
+        }
+    }
+} catch (PDOException $exception) {
+    echo "Versiones del índice {$firstId}: FALLÓ\n";
+    echo 'SQLSTATE: ' . $exception->getCode() . "\n";
+    echo 'Mensaje: ' . $exception->getMessage() . "\n";
+}
+
+try {
+    $domain = in_array($catalog, CatalogRepository::OFTAR_CATALOGS, true)
+        ? 'oftar'
+        : 'odontologia';
+    $resultKey = $domain . ':os_catalog:' . $catalog . ':' . $firstId;
+    $sections = CatalogRepository::detailSections($resultKey, 'es-AR', $catalog);
+    $clinical = is_array($sections['clinical'] ?? null) ? $sections['clinical'] : [];
+
+    echo "CatalogRepository::detailSections({$resultKey}):\n";
+    foreach (['clinical_criteria', 'definition', 'clinical_scope', 'short_definition', 'lay_terms'] as $field) {
+        $entry = is_array($clinical[$field] ?? null) ? $clinical[$field] : null;
+        $value = (string) ($entry['value'] ?? '');
+        echo '  ' . $field . ': '
+            . ($value === '' ? 'AUSENTE' : 'len ' . strlen($value) . ' | ' . mb_substr($value, 0, 160))
+            . ' | estado ' . (string) ($entry['review_status'] ?? '-') . "\n";
+    }
+} catch (Throwable $exception) {
+    echo "CatalogRepository::detailSections(): FALLÓ\n";
+    echo 'Clase: ' . $exception::class . "\n";
+    echo 'Mensaje: ' . $exception->getMessage() . "\n";
 }
