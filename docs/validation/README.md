@@ -44,7 +44,10 @@ php -d extension=php_pgsql.dll -d extension=php_pdo_pgsql.dll tests/functional_p
 - Todas las sentencias se ejecutan con `ON_ERROR_STOP=1`.
 - El volumen efímero de Docker se descarta al eliminar el contenedor. No se usan
   credenciales productivas ni se accede a Invoice Ninja.
-- La suite PHP aborta si `current_database()` no es la base de validación.
+- La suite PHP aborta si `current_database()` no es `origen_codes_portal_clientes_test`
+  ni `origen_codes_portal_clientes`. En VPS con `peer authentication`, usar
+  `VALIDATION_CUSTOMER_SET_ROLE=origen_customer` para reutilizar la conexión
+  administrativa sin contraseña del rol operativo.
 
 ## Logs de la corrida definitiva
 

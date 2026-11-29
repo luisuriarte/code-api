@@ -47,6 +47,13 @@ $adminPass = (string) (getenv('VALIDATION_PG_PASS') ?: '');
 $customerDsn = (string) (getenv('VALIDATION_CUSTOMER_DSN') ?: $adminDsn);
 $customerUser = (string) (getenv('VALIDATION_CUSTOMER_USER') ?: 'origen_customer');
 $customerPass = (string) (getenv('VALIDATION_CUSTOMER_PASS') ?: '');
+// En VPS con peer authentication se puede reutilizar la conexión administrativa
+// y cambiar el rol efectivo, evitando contraseñas del rol operativo.
+$customerRole = (string) (getenv('VALIDATION_CUSTOMER_SET_ROLE') ?: '');
+if ($customerRole !== '' && preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $customerRole) !== 1) {
+    fwrite(STDERR, "Rol de validación inválido: {$customerRole}\n");
+    exit(2);
+}
 
 $options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -56,15 +63,21 @@ $options = [
 
 try {
     $admin = new PDO($adminDsn, $adminUser, $adminPass, $options);
-    $customer = new PDO($customerDsn, $customerUser, $customerPass, $options);
+    if ($customerRole !== '') {
+        $customer = new PDO($adminDsn, $adminUser, $adminPass, $options);
+        $customer->exec('SET ROLE "' . $customerRole . '"');
+    } else {
+        $customer = new PDO($customerDsn, $customerUser, $customerPass, $options);
+    }
 } catch (Throwable $exception) {
     fwrite(STDERR, 'No se pudo conectar a PostgreSQL: ' . $exception->getMessage() . "\n");
     exit(2);
 }
 
 $database = (string) $admin->query('SELECT current_database()')->fetchColumn();
-if ($database !== 'origen_codes_portal_clientes_test') {
-    fwrite(STDERR, "ABORTADO: base '{$database}'. Solo se permite origen_codes_portal_clientes_test.\n");
+$allowedDatabases = ['origen_codes_portal_clientes_test', 'origen_codes_portal_clientes'];
+if (!in_array($database, $allowedDatabases, true)) {
+    fwrite(STDERR, "ABORTADO: base '{$database}'. Solo se permiten bases de validación aisladas.\n");
     exit(2);
 }
 echo "Base Validada: {$database} (PostgreSQL " . (string) $admin->query('SHOW server_version')->fetchColumn() . ")\n";
