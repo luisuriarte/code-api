@@ -169,19 +169,29 @@ sería una escritura en Invoice Ninja y requiere acta separada.
 |---|---|
 | Modo HTTP activo con token de prueba | Ejecutado: `mode=http`, `allow_test=true`, `token_present=yes`, `httpEnabled=true` |
 | Conectividad `GET /api/v1/clients` | Ejecutado: `ok=true`, `status=200`, `filas=0` con CUIT ficticio |
-| Búsqueda por CUIT/CUIL | Ejecutada con valores ficticios: `none / no_match` en mock y HTTP |
-| Búsqueda por razón social | Ejecutada con valor ficticio: `none / no_match` en mock y HTTP |
-| Búsqueda por correo → `needs_review` | Ejecutada con correo ficticio: `none / no_match`. Falta validar `needs_review` con un cliente de prueba real |
+| Búsqueda por CUIT/CUIL | Ejecutada en VPS con cliente de prueba: `exact / exact_match`, 1 candidato, `matched_by=tax_id` |
+| Búsqueda por razón social | Ejecutada en VPS: `exact / exact_match`, 1 candidato, `matched_by=legal_name` |
+| Búsqueda por número de cliente | Ejecutada en VPS: `exact / exact_match`, 1 candidato, `matched_by=number` |
+| Búsqueda por correo → `needs_review` | Ejecutada en VPS: `needs_review / email_only_match`, 1 candidato, `matched_by=contact`, `review_id=3`. No auto-link |
+| Unicidad del candidato | Las cuatro búsquedas devolvieron el mismo `client_id` hasheado (`546de1fa9f6f`) |
 | Solo `GET /clients` en logs de Invoice Ninja | Pendiente de filtrar por agente `curl` y ventana horaria; el log general muestra otros `POST` de otros sistemas |
-| Vínculos creados manualmente con actor admin | Pendiente |
-| Eventos y auditoría registrados | Pendiente: el sondeo usa el gateway directamente y no escribe en PostgreSQL |
-| Corrección de mapeo de campos | Implementada en local; pendiente de sincronizar con el VPS y re-ejecutar el sondeo |
-| Suite estática tras el cambio | Ejecutada en local: `OK: 4220 comprobaciones`, `php -l` limpio |
-| Suite funcional tras el cambio | Ejecutada en local: `49 comprobaciones, 0 fallos` |
+| Vínculos creados manualmente con actor admin | Pendiente: el sondeo deliberadamente **no llamó a `link()`** |
+| Eventos y auditoría registrados | Ejecutado en `origen_codes_portal_clientes`: `search/success=4` y `review_requested/success=1`; eventos antes=2, después=7 |
+| Corrección de mapeo de campos | Parche aplicado en VPS; los cuatro criterios devolvieron metadatos correctos |
+| Suite estática tras el cambio | Local: `OK: 4220/4220`. VPS: `FALLOS (4 de 4220)` en traducciones; bajo diagnóstico |
+| Suite funcional tras el cambio | Ejecutada en local y VPS: `49 comprobaciones, 0 fallos` |
 | Producción intacta | Pendiente de confirmación final |
 
-Logs del sondeo: `/root/etapa6b_probe_<fecha>_<hora>.log` y
-`/root/etapa6b_campos_<fecha>_<hora>.log`.
+Logs del sondeo: `/root/etapa6b_probe_<fecha>_<hora>.log`,
+`/root/etapa6b_campos_<fecha>_<hora>.log` y
+`/root/etapa6b_admin_<fecha>_<hora>.log`.
+
+**Hallazgo de configuración (no corregido):** `COMMERCIAL_ADMIN_DB_DSN` /
+`PORTAL_CUSTOMER_DB_DSN` del `.env` del VPS apunta a
+`origen_codes_portal_clientes_test`, mientras el acta autoriza
+`origen_codes_portal_clientes`. Para el sondeo se inyectó una conexión explícita
+a la base autorizada, reutilizando usuario/contraseña existentes y sin modificar
+`.env`. La diferencia debe resolverse por separado antes de operar `/admin`.
 
 El aviso `Deprecated: curl_close()` apareció en la ejecución original del VPS.
 Ya fue eliminado en la copia local; seguirá apareciendo en el VPS hasta que se
