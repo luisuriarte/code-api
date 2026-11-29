@@ -15,7 +15,7 @@
 | Hallazgos de la Etapa 1 | **71** (2 P0, 20 P1, 39 P2, 10 P3) |
 | Corregidos y verificados localmente | **61** |
 | Implementados, pero condicionados a activación/evidencia en el VPS | **8** |
-| Pendientes | **2** (SEG-10 y DOC-08, ambos requieren decisión/evidencia del responsable) |
+| Pendientes | **1** (SEG-10). DOC-08 cerrado con reservas: registro y ensayo completos; runbook con responsables pendientes y SEO-02 abierto. |
 | Bloqueantes P0 abiertos | **0** |
 | Suite local | `php tests/run.php` → **OK: 4068 comprobaciones** |
 | Sintaxis PHP | `php -l` sobre todos los archivos PHP modificados/nuevos → **0 errores** |
@@ -55,7 +55,7 @@ Leyenda: **Corregido** = change aplicado y verificado localmente. **Condicionado
 | I18-02 | P1 | Corregido | Textos públicos de DENTAR/OFTAR/UVR ajustados a los catálogos publicados y a la semántica de UVR como unidad relativa; sin equivalencias clínicas inventadas. |
 | DOC-01 | P1 | Corregido | Decisión **trilingüe con `?lang=` real**: sitemap con 30 URLs (3 locales × 10 rutas) y `x-default`; sin migración de router. `web/sitemap.php`, `web/docs.php`, `web/uvr.php`, `portal/Router.php`. |
 | SEO-01 | P1 | Corregido | `x-default` emitido en HTML (`layouts/main.php`, `web/docs.php`, `web/uvr.php`) y en el sitemap. |
-| SEO-02 | P1 | Condicionado | `web/sitemap.php` genera las 30 URLs canónicas reales; `web/robots.txt` versionado y `web/.htaccess` con `^robots\.txt$ - [L]`. Antes del despliegue `/sitemap.xml` respondía 404: **falta verificar** `/sitemap.xml` y `/robots.txt` en el VPS tras la publicación. |
+| SEO-02 | P1 | Condicionado | `web/sitemap.php` genera las 30 URLs canónicas reales; `web/robots.txt` versionado y `web/.htaccess` con `^robots\.txt$ - [L]`. **Verificado el 2026-11-29 en el VPS:** `/robots.txt` responde `200`, pero `/sitemap.xml` y `/es-AR/sitemap` responden `404` sin `<urlset`. Sigue abierto; ver `checklist-doc08-cierre-etapa13.md`. |
 | LEG-01 | P1 | Corregido | Páginas reales `/terminos` y `/privacidad`, localizadas, con versión/fecha de vigencia y contacto, enlazadas desde footer, Docs y Solicitud. Requieren publicación para verse en producción. |
 | UX-02 | P1 | Corregido | `handleFetchError()`, `role="alert"`, reintento con fallback a navegación completa y estado “última actualización exitosa” en `web/assets/js/browse-explorer.js`; atributos `data-msg-*` en `browse.php`. |
 | API-01 | P1 | Corregido | `X-Api-Token` y `/api/v1` rotulados como Invoice Ninja (externo); ejemplos propios usan solo `X-API-Key` o `Authorization: Bearer`. `README-API.md`, `docs/api/openapi-3.1.yaml`. |
@@ -118,7 +118,7 @@ Leyenda: **Corregido** = change aplicado y verificado localmente. **Condicionado
 | API-17 | P3 | Corregido | `refsets.maxLength` y su descripción ajustados a la validación real del código. |
 | API-18 | P3 | Corregido | `os_customer.service` documentado como catálogo informativo; el código no deriva permisos ni habilita accesos por factura. |
 | API-19 | P3 | Corregido | `tools/php/verificar_etapa13_produccion.php` exige `APP_DEBUG=false`, detecta trazas en HTML y verifica `/sitemap.xml` con `<urlset`. |
-| DOC-08 | P3 | **Pendiente** | El runbook de cierre de Etapa 13 no fue ensayado y faltan datos de registro que solo puede aportar el responsable con acceso al VPS. |
+| DOC-08 | P3 | **Cerrado con reservas** | Datos de registro completos (hash del dump y DSNs en `origen_codes`) y restauración ensayada con éxito en base aislada sin tocar las operativas. Quedan reservas: runbook en borrador con responsables/canal pendientes, `/sitemap.xml` en `404` (SEO-02) y `429` no ejecutada. Ver `docs/portal-clientes/checklist-doc08-cierre-etapa13.md` (evidencia transcrita) y, en el VPS, `docs/validation/logs/doc08_restore_20261129.log` (artefacto local: `.gitignore` excluye `*.log`). |
 
 ---
 
@@ -163,9 +163,9 @@ Estas acciones **no fueron ejecutadas por el asistente** y son necesarias para c
 3. **Migración V11.001.** Solo con acta de despliegue y rotación autorizada. La doble lectura permite que las credenciales legacy sigan funcionando; el `down` exige revisión humana si hay filas con `api_key IS NULL`.
 4. **Limitador.** Asegurar que `var/api-rate` exista y sea escribible por el usuario de `php-fpm`; sin eso el limitador falla abierto (se registra en `error_log`). Verificar una respuesta `429` controlada.
 5. **Proxy y headers (SEG-05 / SEG-10).** Aportar evidencia de qué emite el proxy (`X-Forwarded-Proto`, HSTS, CSP). Con esa información se decide dónde emitir HSTS/CSP; no se agregaron cabeceras a ciegas. Plantilla: `docs/portal-clientes/checklist-seg10-proxy-hsts-csp.md`.
-6. **Verificación HTTP posterior al despliegue.** Estados de `/es-AR/`, `/docs?lang=es-AR`, `/sitemap.xml` (debe contener `<urlset`), `/robots.txt`, `/terminos`, `/privacidad`, las tres variantes de `/solicitud`, `/forgot` (sin token de 64 hex en HTML) y una `429` controlada. Antes del despliegue, `/sitemap.xml` daba 404 y `/robots.txt` daba 200.
+6. **Verificación HTTP posterior al despliegue.** Ejecutada el 2026-11-29: `/es-AR/` y `/docs?lang=es-AR` en `200`; `/robots.txt` en `200`; `/es-AR/terminos` y `/es-AR/privacidad` en `200`; `/portal-clientes/es-AR/forgot` en `200` con un único token CSRF de 64 hex y sin token de reset. `/sitemap.xml` y `/es-AR/sitemap` siguen en `404` (SEO-02 abierto). `/solicitud` responde `404` porque el flag no está configurado y su default es `false`. La `429` controlada no fue ejecutada. Antes del despliegue, `/sitemap.xml` daba 404 y `/robots.txt` daba 200.
 7. **Correo comercial (COM-02).** Decidido: se acepta el estado actual. El fallo SMTP se informa en la respuesta y se registra en `error_log`, sin reintento automático ni `notification_status`. Riesgo comercial asumido; ver `docs/portal-clientes/decision-com02-notificaciones-solicitudes.md`.
-8. **Runbook (DOC-08).** Ensayar el cierre de la Etapa 13 con datos reales del VPS y completar el registro.
+8. **Runbook (DOC-08).** Ejecutado: registro completado y restauración ensayada en base aislada. El runbook quedó en `docs/portal-clientes/runbook-incidentes-etapa13.md` como borrador operativo; faltan asignar responsable, suplente, canal y fecha de revisión para considerarlo operativo.
 
 ---
 

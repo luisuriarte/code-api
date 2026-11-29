@@ -93,14 +93,36 @@ Si se necesitara más adelante: desactivar flags en `.env`, volver los DSN priva
 
 La Etapa 13 se considera **cerrada en el servidor**: base operativa creada y verificada, `origen_codes` intacto, token real activo con fail-closed, enlaces activos y reversibles, catálogo respondiendo y verificadores en verde. Invoice Ninja se consultó solo por `GET`; no se crearon clientes, presupuestos, facturas ni pagos desde esta aplicación.
 
-Datos de registro que faltan en la transcripción, sin impacto en el cierre técnico:
+Datos de registro completados el 2026-11-29 (DOC-08):
 
-1. Hash SHA-256 de `origen_codes_portal_clientes_test_20261126_163857.dump`.
-2. Salida del `grep` de DSNs de `.env` en el VPS que confirme `PORTAL_DB_DSN` y `PORTAL_CUSTOMER_CREDENTIAL_DB_DSN` en `origen_codes` (credenciales enmascaradas).
+1. Hash SHA-256 de `origen_codes_portal_clientes_test_20261126_163857.dump`:
+   `546bc3dbe7e0bbc5af5511f8bcfd9ed7458d1a54114c007bb96f717c8109bc77`.
+2. DSNs del `.env` del VPS: `PORTAL_DB_DSN` y
+   `PORTAL_CUSTOMER_CREDENTIAL_DB_DSN` apuntan a `dbname=origen_codes`, con
+   usuarios `origen_med` y `origen_admin`. Las contraseñas están presentes
+   pero no se transcriben.
 
-La plantilla para completar estos datos, ensayar la restauración en base
-aislada y publicar el runbook de incidentes está en
-`checklist-doc08-cierre-etapa13.md`. El asistente no verificó el VPS.
+Además se ensayó la restauración en `origen_codes_portal_clientes_doc08_restore`
+(dump `CUSTOM` v1.16-0 de PostgreSQL 18.6, TOC 290): 23 tablas y 15 triggers en
+`os_customer`, sin reejecutar `V10.002`. Los roles `origen_admin`,
+`origen_customer` y `origen_med` siguen con `rolsuper=f`; `origen_api` figura con
+`rolsuper=t`, estado conocido y preexistente que `V10.002` no modificó. No se
+restauró sobre `origen_codes` ni sobre `origen_codes_portal_clientes`; la base
+aislada se conserva a la espera de autorización para eliminarla.
+
+La verificación HTTP posterior registró `/es-AR/` y `/docs?lang=es-AR` en `200`,
+`/robots.txt` en `200`, `/es-AR/terminos` y `/es-AR/privacidad` en `200`, y
+`/portal-clientes/es-AR/forgot` en `200` con un único token CSRF de 64 hex y sin
+token de reset. `/sitemap.xml` y `/es-AR/sitemap` responden `404`: hallazgo
+SEO-02 abierto. `/solicitud` responde `404` porque el flag
+`PORTAL_SERVICE_REQUEST_LINK_ENABLED` no está configurado y su default es
+`false`. La respuesta `429` controlada no fue ejecutada.
+
+Evidencia transcrita en `checklist-doc08-cierre-etapa13.md`; el detalle de los
+comandos quedó en `docs/validation/logs/doc08_restore_20261129.log` (artefacto
+local ignorado por `.gitignore`). El procedimiento está en
+`runbook-incidentes-etapa13.md` (borrador operativo con responsables pendientes).
+El asistente no verificó el VPS; transcribió lo aportado por el responsable.
 
 ## 8. Anexo de consolidación documental (posterior a la ejecución)
 

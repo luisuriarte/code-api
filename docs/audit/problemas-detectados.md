@@ -689,6 +689,7 @@
 - **Prioridad:** **P3**.
 - **Solución propuesta:** Completar los hashes y los datos de registro, ensayar un restore en base aislada y publicar un runbook de incidentes con responsables y criterios de rollback. Sin ejecutar nada contra producción sin autorización.
 - **Archivos afectados:** `docs/portal-clientes/informe-ejecucion-etapa-13.md`, `docs/portal-clientes/plan-backup-rollback-etapa4.md`, nuevo runbook.
+- **Resolución (2026-11-29):** cerrado con reservas. Hash del dump y DSNs completados; `pg_restore` ensayado con éxito en `origen_codes_portal_clientes_doc08_restore` (23 tablas, 15 triggers), sin tocar las bases operativas ni reejecutar `V10.002`. Runbook publicado como borrador con responsables/canal pendientes; `/sitemap.xml` sigue en `404` (SEO-02) y la `429` no se ejecutó. Ver `checklist-doc08-cierre-etapa13.md` (evidencia transcrita) y, en el VPS, `docs/validation/logs/doc08_restore_20261129.log` (artefacto local ignorado por `.gitignore`).
 
 ---
 

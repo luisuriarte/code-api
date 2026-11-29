@@ -1,6 +1,8 @@
 # Checklist DOC-08 — Ensayo de cierre de la Etapa 13
 
-> **Estado: PLANTILLA PENDIENTE. No ejecutada ni verificada por el asistente.**
+> **Estado: COMPLETADO CON RESERVAS el 2026-11-29.** Registro y ensayo de
+> restauración ejecutados por el responsable; el asistente no verificó el VPS y
+> solo transcribió la evidencia aportada.
 > **Fecha:** 2026-11-29.
 > **Responsable de completarla:** responsable del proyecto, con acceso al VPS.
 > **Origen del hallazgo:** `docs/audit/informe-final.md:121,168` y
@@ -22,22 +24,29 @@ Cerrar los tres puntos que quedaron abiertos tras la Etapa 13:
 3. Publicar un runbook de incidentes con responsables, criterios de activación y
    rollback, de modo que la recuperación no dependa de decisiones ad hoc.
 
-## 2. Datos de registro pendientes
+## 2. Datos de registro
 
-Transcribir sin secretos. **Enmascarar usuario y contraseña** en la salida del
-`grep`; solo se registran host, puerto y nombre de base.
+Transcrito sin secretos. Las **contraseñas no se registran**; los usuarios se
+conservan porque no son credenciales y ya figuran en `.env.example` y en el
+acta de roles de la Etapa 13. Solo se registran host, puerto y nombre de base.
 
-| # | Dato | Valor a completar | Estado |
+| # | Dato | Valor registrado | Estado |
 |---|---|---|---|
-| R1 | Hash SHA-256 de `origen_codes_portal_clientes_test_20261126_163857.dump` | `________________________________________________` | ☐ |
-| R2 | `sha256sum` ejecutado sobre el archivo exacto del backup previo a la Etapa 13 | `________________________________________________` | ☐ |
-| R3 | Salida del `grep` de DSNs del `.env` del VPS con credenciales enmascaradas: `PORTAL_DB_DSN`, `PORTAL_CUSTOMER_CREDENTIAL_DB_DSN` | ver abajo | ☐ |
-| R4 | Fecha y hora en que se tomaron R1 y R3 | `__________________` | ☐ |
-| R5 | Actor que aporta la evidencia | `__________________` | ☐ |
+| R1 | Hash SHA-256 de `origen_codes_portal_clientes_test_20261126_163857.dump` | `546bc3dbe7e0bbc5af5511f8bcfd9ed7458d1a54114c007bb96f717c8109bc77` | ✓ |
+| R2 | `sha256sum` ejecutado sobre el archivo exacto del backup previo a la Etapa 13 | Igual que R1; mismo archivo verificado el 2026-11-29 | ✓ |
+| R3 | Salida del `grep` de DSNs del `.env` del VPS con credenciales enmascaradas: `PORTAL_DB_DSN`, `PORTAL_CUSTOMER_CREDENTIAL_DB_DSN` | ver abajo | ✓ |
+| R4 | Fecha y hora en que se tomaron R1 y R3 | `2026-11-29 15:43:15 -03` | ✓ |
+| R5 | Actor que aporta la evidencia | `root` (responsable del proyecto) | ✓ |
 
 ```text
-R3 — salida enmascarada (pegar aquí; nunca pegar contraseñas):
+R3 — salida enmascarada (sin contraseñas):
 
+PORTAL_DB_DSN=pgsql:host=127.0.0.1;port=5432;dbname=origen_codes
+PORTAL_DB_USER=origen_med
+PORTAL_CUSTOMER_CREDENTIAL_DB_DSN=pgsql:host=127.0.0.1;port=5432;dbname=origen_codes
+PORTAL_CUSTOMER_CREDENTIAL_DB_USER=origen_admin
+PORTAL_DB_PASS=presente
+PORTAL_CUSTOMER_CREDENTIAL_DB_PASS=presente
 ```
 
 Nota: el hash de `code-api_20261126_163857.tar.gz` y de
@@ -52,19 +61,20 @@ producción.**
 
 | # | Paso | Resultado |
 |---|---|---|
-| S1 | Confirmar que el hash de R1 coincide con el `sha256sum` actual del dump | ☐ |
-| S2 | `pg_restore -l` sobre el dump: registrar formato y número de entradas TOC | ☐ |
-| S3 | Crear una base nueva con nombre distinto, por ejemplo `origen_codes_portal_clientes_doc08_restore`. **Nunca** restaurar sobre `origen_codes` ni sobre `origen_codes_portal_clientes` | ☐ |
-| S4 | Restaurar el dump en esa base aislada, con el mismo usuario con que se hizo el backup | ☐ |
-| S5 | Verificación `SELECT`-only: `to_regclass('os_customer.organization')`, conteo de tablas en `os_customer` y de triggers | ☐ |
-| S6 | Confirmar que no se reejecutó `V10.002` ni se modificaron roles cluster-wide | ☐ |
-| S7 | Registrar salida en `docs/validation/logs/doc08_restore_<fecha>.log`, sin datos personales | ☐ |
-| S8 | Éxito / fallo y causa, si la hubo | ☐ |
+| S1 | Confirmar que el hash de R1 coincide con el `sha256sum` actual del dump | ✓ coincide |
+| S2 | `pg_restore -l` sobre el dump: registrar formato y número de entradas TOC | ✓ `CUSTOM` v1.16-0, PostgreSQL 18.6, TOC 290 |
+| S3 | Crear una base nueva con nombre distinto, por ejemplo `origen_codes_portal_clientes_doc08_restore`. **Nunca** restaurar sobre `origen_codes` ni sobre `origen_codes_portal_clientes` | ✓ `origen_codes_portal_clientes_doc08_restore` |
+| S4 | Restaurar el dump en esa base aislada, con el mismo usuario con que se hizo el backup | ✓ `pg_restore --no-owner --no-privileges` sin errores |
+| S5 | Verificación `SELECT`-only: `to_regclass('os_customer.organization')`, conteo de tablas en `os_customer` y de triggers | ✓ `os_customer.organization`, 23 tablas, 15 triggers |
+| S6 | Confirmar que no se reejecutó `V10.002` ni se modificaron roles cluster-wide | ✓ sin reejecución; `origen_api` con `rolsuper=t` es estado conocido y preexistente |
+| S7 | Registrar salida en `docs/validation/logs/doc08_restore_<fecha>.log`, sin datos personales | ✓ `docs/validation/logs/doc08_restore_20261129.log` |
+| S8 | Éxito / fallo y causa, si la hubo | ✓ éxito; sin anomalías en la restauración |
 
 ```text
-S2  formato=             TOC=
-S5  to_regclass=         tablas=         triggers=
-S8  resultado=           observaciones=
+S2  formato=CUSTOM v1.16-0 (PostgreSQL 18.6)   TOC=290 (el grep -c ';' dio 300 líneas con comentarios)
+S5  to_regclass=os_customer.organization        tablas=23        triggers=15
+S6  origen_admin=f  origen_api=t  origen_customer=f  origen_med=f
+S8  resultado=OK    observaciones=base aislada conservada; sin borrado ni restauración en producción
 ```
 
 **Limpieza:** la base aislada creada en S3 solo se elimina con autorización
@@ -76,47 +86,61 @@ de auditoría como rollback genérico (`plan-backup-rollback-etapa4.md:85`).
 
 Contenido mínimo. Completar con datos reales; no inventar responsables ni tiempos.
 
-| # | Campo | Valor a completar |
+| # | Campo | Valor registrado |
 |---|---|---|
-| P1 | Responsable principal y suplente | `__________________` |
-| P2 | Criterios de activación (qué síntomas disparan el runbook) | `__________________` |
-| P3 | Canal de escalado y horario | `__________________` |
-| P4 | Antes de tocar nada: backup y hash verificados | ☐ |
-| P5 | Secuencia de reversión reversible: desactivar flags en `.env`, devolver los DSN privados a la base de prueba, recargar `php-fpm` | ☐ |
-| P6 | Restauración del tar `code-api_20261126_163857.tar.gz` solo si hace falta | ☐ |
-| P7 | Restauración de dump **solo** en base aislada; en producción requiere acta de incidente | ☐ |
-| P8 | Prohibiciones explícitas: no ejecutar `V10.002.down.sql`, no borrar `origen_codes_portal_clientes`, no reescribir `os_customer.audit_log` | ☐ |
-| P9 | Verificación posterior con `verificar_etapa12_despliegue.php` y `verificar_etapa13_produccion.php` | ☐ |
-| P10 | Registro del incidente: fecha, actor, acciones, hash de evidencia y resultado | ☐ |
-| P11 | Ruta del runbook publicado y fecha de la última revisión | `__________________` |
+| P1 | Responsable principal y suplente | **PENDIENTE DE ASIGNACIÓN** |
+| P2 | Criterios de activación (qué síntomas disparan el runbook) | ✓ documentados en el runbook, sección 3 |
+| P3 | Canal de escalado y horario | **PENDIENTE DE ASIGNACIÓN** |
+| P4 | Antes de tocar nada: backup y hash verificados | ✓ documentado; evidencia R1/R2 |
+| P5 | Secuencia de reversión reversible: desactivar flags en `.env`, devolver los DSN privados a la base de prueba, recargar `php-fpm` | ✓ documentado en el runbook, sección 4 |
+| P6 | Restauración del tar `code-api_20261126_163857.tar.gz` solo si hace falta | ✓ documentado como acción condicional |
+| P7 | Restauración de dump **solo** en base aislada; en producción requiere acta de incidente | ✓ documentado; ensayo S1–S8 hecho en base aislada |
+| P8 | Prohibiciones explícitas: no ejecutar `V10.002.down.sql`, no borrar `origen_codes_portal_clientes`, no reescribir `os_customer.audit_log` | ✓ documentadas en el runbook, sección 5 |
+| P9 | Verificación posterior con `verificar_etapa12_despliegue.php` y `verificar_etapa13_produccion.php` | ✓ documentado como paso 6 del runbook; no reejecutado en esta tanda |
+| P10 | Registro del incidente: fecha, actor, acciones, hash de evidencia y resultado | ✓ formato documentado; evidencia de este ensayo en el log |
+| P11 | Ruta del runbook publicado y fecha de la última revisión | `docs/portal-clientes/runbook-incidentes-etapa13.md`; revisión **PENDIENTE** |
+
+El runbook quedó como **borrador operativo**: el procedimiento está completo,
+pero P1, P3 y la fecha de revisión no se inventaron. No se considera operativo
+hasta que el responsable asigne responsables y canal.
 
 ## 5. Verificación HTTP posterior al despliegue
 
-Ítems pendientes según `informe-final.md:166`. Registrar `status` y resultado;
-no pegar HTML con secretos.
+Ítems de `informe-final.md:166`, verificados el 2026-11-29. Solo se registran
+códigos y conteos; no se pega HTML con secretos.
 
 | # | Ruta | Esperado | Resultado |
 |---|---|---|---|
-| H1 | `/es-AR/` | sin `5xx` | ☐ |
-| H2 | `/docs?lang=es-AR` | sin `5xx` | ☐ |
-| H3 | `/sitemap.xml` | contiene `<urlset` | ☐ |
-| H4 | `/robots.txt` | `200` | ☐ |
-| H5 | `/terminos`, `/privacidad` | sin `5xx` | ☐ |
-| H6 | `/solicitud` en `es-AR`, `en`, `pt-BR` | sin `5xx` | ☐ |
-| H7 | `/forgot` | sin token de 64 hex en el HTML | ☐ |
-| H8 | una `429` controlada | `429` + `Retry-After` | ☐ |
+| H1 | `/es-AR/` | sin `5xx` | ✓ `200` |
+| H2 | `/docs?lang=es-AR` | sin `5xx` | ✓ `200` |
+| H3 | `/sitemap.xml` | contiene `<urlset` | ✗ `404`, sin `<urlset`; hallazgo SEO-02 abierto |
+| H4 | `/robots.txt` | `200` | ✓ `200` |
+| H5 | `/es-AR/terminos`, `/es-AR/privacidad` | sin `5xx` | ✓ `200` / `200` |
+| H6 | `/solicitud` en `es-AR`, `en`, `pt-BR` | sin `5xx` | ✓ `404` / `404` / `404`; flag `PORTAL_SERVICE_REQUEST_LINK_ENABLED` ausente, default `false` (`portal/Config.php:90-92`), ruta no publicada |
+| H7 | `/portal-clientes/es-AR/forgot` | sin token de reset en el HTML | ✓ `200`; 1 coincidencia de `name="_csrf"` con 64 hex (token CSRF esperado, `Views/auth/forgot.php:20`); 0 coincidencias de `/reset/` o `token=` |
+| H8 | una `429` controlada | `429` + `Retry-After` | No ejecutada: requiere generar tráfico con clave de prueba; no se marca como aprobada |
+
+Se corrigieron las rutas del borrador: `/terminos`, `/privacidad` y `/forgot`
+son localizadas o pertenecen al portal de clientes. `/es-AR/sitemap` también
+devolvió `404`, coherente con H3. El detalle de los comandos quedó en
+`docs/validation/logs/doc08_restore_20261129.log`; como `.gitignore` excluye
+`*.log`, ese archivo es un artefacto local y la evidencia relevante queda
+transcrita en este checklist.
 
 ## 6. Cierre del hallazgo
 
 | Comprobación | Estado |
 |---|---|
-| R1…R5 completados sin secretos | Pendiente |
-| Ensayo S1…S8 ejecutado en base aislada | Pendiente |
-| Runbook P1…P11 publicado | Pendiente |
-| H1…H8 verificados en el VPS | Pendiente |
-| `informe-ejecucion-etapa-13.md` actualizado con la evidencia | Pendiente |
-| `docs/audit/informe-final.md` con DOC-08 marcado como cerrado | Pendiente |
+| R1…R5 completados sin secretos | Completos |
+| Ensayo S1…S8 ejecutado en base aislada | Ejecutado con éxito; base aislada conservada |
+| Runbook P1…P11 publicado | Borrador operativo; P1, P3 y fecha de revisión pendientes |
+| H1…H8 verificados en el VPS | H1, H2, H4, H5, H6 y H7 conformes; H3 abierto (SEO-02); H8 no ejecutado |
+| `informe-ejecucion-etapa-13.md` actualizado con la evidencia | Hecho |
+| `docs/audit/informe-final.md` con DOC-08 marcado como cerrado con reservas | Hecho |
 
-**DOC-08 no se marca como cerrado hasta que el responsable registre las
-comprobaciones anteriores.** Este checklist no sustituye la ejecución ni implica
-autorización para operar en producción.
+**DOC-08 se cierra en cuanto a registro y ensayo de restauración: los dos datos
+que faltaban están completos y el dump se restauró con éxito en base aislada, sin
+tocar las bases operativas.** Queda con reservas porque el runbook todavía no
+tiene responsables asignados, `/sitemap.xml` sigue en `404` (SEO-02) y la `429`
+no se probó. No se marca como plenamente aprobado ni implica autorización para
+operar en producción.
