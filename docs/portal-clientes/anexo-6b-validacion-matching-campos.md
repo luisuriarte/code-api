@@ -244,6 +244,10 @@ Tasa de vacíos (currency, custom_value1..4):
    un CUIT inválido, por eso no alcanza para C3/C4
    (`portal/Controllers/AdminCommercialController.php:130-136`).
 
+   **Ejecución real del 2026-11-30:** `8/8` casos coincidentes con lo esperado;
+   ver E3b. No se marca V2 como aprobada hasta completar E4…E8 y la firma de
+   A1…A10.
+
 4. Repetir las tres consultas del paso 2 y comparar: esperado **7** eventos
    `search/success` y **7** filas `commercial.client_search/success` (C4 sale
    por `invalid_cuit` antes del gateway y no registra evento) y 2 revisiones
@@ -290,7 +294,17 @@ E2  modo=http / allow_test / httpEnabled / token_present (sin valor):
 E3  mapeo A…D -> id real (fixture ejecutado por el responsable el 2026-11-30
     en origen_codes_portal_clientes: BEGIN / 2 DO / INSERT 0 4 / COMMIT):
     A -> 13   B -> 14   C -> 15   D -> 16
-E3b casos ejecutados:      de 8, sobre 4 organizaciones (listar C1…C8 con resultado)
+E3b casos ejecutados:      8/8, sobre 4 organizaciones (2026-11-30,
+    modo=http, token_present=yes, db=origen_codes_portal_clientes;
+    salida /root/anexo6b2_casos_*.log). Hash = sha256(client_id)[0:12]:
+    C1 org13 exact/exact_match/1/tax_id      b3d87b71e9bd  review=-
+    C2 org13 exact/exact_match/1/legal_name  b3d87b71e9bd  review=-
+    C3 org13 exact/exact_match/1/number      b3d87b71e9bd  review=-
+    C4 org16 error/invalid_cuit/0/-          -             review=-
+    C5 org14 none/no_match/0/-               -             review=-
+    C6 org14 needs_review/email_only_match/1/contact       6a47a9965c50 review=4
+    C7 org15 needs_review/multiple_candidates/2/legal_name f9981c299a4f,922b45984de4 review=5
+    C8 org16 exact/exact_match/1/tax_id      aa42aa6205a5  review=-
 E4  eventos/auditoría antes y después (conteos por operación):
 E5  claves presentes / ausentes en la respuesta:
 E6  métodos HTTP observados en logs de Invoice Ninja (solo GET /clients):
