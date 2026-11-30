@@ -361,13 +361,13 @@ E10 variables INVOICE_NINJA_* (familia del catálogo, distinta de
 | V2 | C1…C8 ejecutados o marcados como “no ejecutados” sin excepción | Ejecutado: 8/8 (E3b) |
 | V3 | Paridad mock/HTTP documentada caso por caso | Ejecutado: 8/8 en local y VPS (E9) |
 | V4 | Solo `GET /api/v1/clients` en logs de Invoice Ninja | Ejecutado en la ventana del runner: 16 GET, 0 escrituras. El log incluye POST/PUT manuales previos del navegador (E6) |
-| V5 | `INVOICE_NINJA_*` y `INVOICE_NINJA_CLIENT_MATCHING` sin cambios | Pendiente de ejecutar la comprobación sin secretos del paso 8 |
+| V5 | `INVOICE_NINJA_*` y `INVOICE_NINJA_CLIENT_MATCHING` sin cambios | Ejecutado (E10): `client_matching=false`; `allow_live=true` y `token_present=yes` son estado preexistente de la Etapa 13, no cambios de este anexo |
 | V6 | Sin vínculos nuevos (salvo A6) y producción intacta | Ejecutado: 0 `link_created` en orgs 13…16; org 7/12 preexistentes; producción intacta |
 | V7 | Suites en verde y evidencia sin secretos | Parcial: `php tests/run.php` OK (4220); suite funcional no reejecutada porque su limpieza afecta orgs `VAL-%`; logs sin secretos |
 | V8 | Riesgos `informe-final.md:178-179` actualizados con el resultado | Ejecutado: ver §6 del informe final |
 
-**Estado:** ejecución técnica completa y conforme en C1…C8, con evidencia E3b…E8.
-El anexo **no se marca como cerrado** porque faltan la firma de A1…A10 (V1), la
-paridad mock/HTTP (V3), la reejecución de la suite funcional (V7) y la
-verificación efectiva de V5. Esta plantilla no autoriza operaciones: la firma
-de A1…A10 y la ejecución corresponden al responsable.
+**Estado:** ejecución técnica completa y conforme en C1…C8, con evidencia
+E3b…E10. V2, V3, V4, V5, V6 y V8 están ejecutados. El anexo **no se marca como
+cerrado** porque faltan la firma de A1…A10 (V1) y la suite funcional en base
+aislada (V7, parcial). Esta plantilla no autoriza operaciones: la firma de
+A1…A10 y la ejecución corresponden al responsable.
