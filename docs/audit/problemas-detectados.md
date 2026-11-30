@@ -77,8 +77,9 @@
   `id=0` (cupo 100), por lo que el cupo 20 nunca se aplicaba. Queda una reserva:
   detrás de Cloudflare `REMOTE_ADDR` es la IP de cada borde (~13 en la prueba)
   y el cupo se divide; el `limit_req` de nginx por `$binary_remote_addr` tiene
-  el mismo problema. Corregirlo requiere acta separada. Ver
-  `docs/portal-clientes/checklist-h8-429-limitador.md` y
+  el mismo problema. Corregirlo requiere acta separada: firmada N1…N8 en
+  `docs/portal-clientes/acta-autorizacion-cloudflare-real-ip.md`, pendiente de
+  aplicación. Ver también `docs/portal-clientes/checklist-h8-429-limitador.md` y
   `docs/portal-clientes/acta-autorizacion-h8-rotacion-clave-prueba.md`.
 
 ### SEG-04 — Session fixation en el login del portal de clientes

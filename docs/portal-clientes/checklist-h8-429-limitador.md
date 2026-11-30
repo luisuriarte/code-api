@@ -303,8 +303,9 @@ no accedió al VPS y solo transcribió la evidencia aportada.
 1. **CDN:** en la prueba por Cloudflare, `REMOTE_ADDR` era la IP del borde y
    varió entre ~13 direcciones; el cupo PHP por cliente y el `limit_req` de
    nginx por `$binary_remote_addr` quedan divididos por borde. Corregirlo
-   (`set_real_ip_from` / `real_ip_header` u otra decisión) cambia el significado
-   de `REMOTE_ADDR` en todas las capas y requiere acta separada.
+   cambia el significado de `REMOTE_ADDR` en todas las capas y requiere acta.
+   Acta firmada N1…N8: `acta-autorizacion-cloudflare-real-ip.md`; pendiente de
+   aplicación.
 2. **Clave interna:** la clave anterior de `/root/.origen_api_key` duplicaba
    `API_INTERNAL_KEY` y autenticaba como `id=0` (cupo 100), shadowing el cupo
    del cliente `id=1`. Ya resuelta por la rotación del acta R1…R4.
