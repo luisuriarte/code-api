@@ -1,9 +1,10 @@
 # Acta de autorización — Evolución M6: hash de credenciales de la API propia (`V11.001`)
 
-> **Estado: FIRMADA el 2026-11-30 (D1…D10). PENDIENTE DE EJECUCIÓN.**
-> El artefacto SQL y el código de doble lectura están preparados, pero **no se
-> ejecutó ninguna migración ni se rotó ninguna credencial**. No marcar como
-> aprobada ninguna comprobación de la sección 6.
+> **Estado (2026-11-30): FIRMADA (D1…D10); EJECUCIÓN EN CURSO CON DESVÍO.**
+> `V11.001 up` se aplicó en `origen_codes` sin que existiera el backup previo
+> exigido por D2: el `pg_dump` falló por `Permission denied` al escribir en
+> `/root`. El responsable autorizó hacer un backup inmediato y continuar.
+> **No rotar ni cerrar M6 hasta registrar ese backup y su hash.**
 > **Fecha del borrador:** 2026-11-29. **Firma:** 2026-11-30.
 > **Autorizado por:** responsable del proyecto.
 > **Relación:** continuación de la Etapa 8 (`acta-autorizacion-etapa-8.md`),
@@ -104,20 +105,57 @@ recarga de `php8.5-fpm` ni la credencial de prueba `id=1`.
 
 ## 6. Resultado de la ejecución
 
-**PENDIENTE. No ejecutado. No marcar como aprobado.**
+### 6.1 Evidencia recibida el 2026-11-30
+
+```text
+ts=20261130_132933
+preflight=origen_codes|api_clients|1|0
+pg_dump=ERROR: could not open output file
+        /root/origen_codes.pre-m6.20261130_132933.dump: Permission denied
+sha256sum=No such file or directory
+columnas_antes=api_key|character varying|NO
+pepper=presente
+V11.001 up=BEGIN/DO/ALTER TABLE/COMMENT x3/DO/COMMIT
+columnas_despues=api_key|character varying|YES
+                key_hash|character varying|YES
+                key_prefix|character varying|YES
+conteos=1|0|0
+legacy=200
+inexistente=401
+```
+
+`pepper=presente` solo confirma que `API_KEY_PEPPER` existe y no está vacío; no
+se imprimió su valor. La migración se aplicó en la base exacta `origen_codes` y
+no hubo backfill: 1 fila activa, 0 filas con `key_hash` sin `key_prefix` y 0 con
+`key_prefix` sin `key_hash`. La lectura legacy y el rechazo de clave inexistente
+siguieron funcionando.
+
+### 6.2 Desvío registrado
+
+El backup previo exigido por D2 **no existe**: `pg_dump` no pudo escribir en
+`/root` y `sha256sum` no encontró el archivo. El procedimiento debió detenerse
+antes de `ALTER TABLE` según el §5, pero se continuó. No hay backup *anterior* a
+la migración; por decisión del responsable se hará un **backup inmediato
+post-cambio**, que se documentará como tal y no se presentará como backup
+previo. No se ejecutó rollback: no había nada que restaurar y la migración no
+destruyó datos.
+
+### 6.3 Estado de comprobaciones
 
 | Comprobación | Resultado |
 |---|---|
-| Autorización D1…D10 | Pendiente |
-| Backup y hash SHA-256 | Pendiente |
-| `API_KEY_PEPPER` configurado sin valor versionado | Pendiente |
-| `V11.001 up` aplicado en `origen_codes` | Pendiente |
-| Verificación `SELECT`-only | Pendiente |
-| Clave legacy autentica `200` | Pendiente |
-| Clave inexistente devuelve `401` | Pendiente |
+| Autorización D1…D10 | Conforme (firmadas el 2026-11-30) |
+| Backup previo y hash SHA-256 | **No conforme**: `pg_dump` falló; no hay archivo ni hash |
+| Backup inmediato post-cambio y hash SHA-256 | Pendiente; autorizado por el responsable |
+| `API_KEY_PEPPER` configurado sin valor versionado | Conforme (solo presencia verificada) |
+| `V11.001 up` aplicado en `origen_codes` | Conforme (transacción completada) |
+| Verificación `SELECT`-only | Conforme para columnas, nulabilidad y conteos; privilegios no verificados |
+| Clave legacy autentica `200` | Conforme |
+| Clave inexistente devuelve `401` | Conforme |
 | Rotación de prueba: nueva `200` / anterior `401` | Pendiente |
-| Sin secretos en logs ni en el repositorio | Pendiente |
-| Suite estática y funcional tras el cambio | Pendiente |
+| Sin secretos en logs ni en el repositorio | Conforme hasta ahora |
+| Suite estática tras el cambio | Pendiente de ejecutar en local |
+| Suite funcional tras el cambio | No ejecutada; no reiniciar `VAL-%` sin ventana separada |
 
 ## 7. Condición de cierre
 
