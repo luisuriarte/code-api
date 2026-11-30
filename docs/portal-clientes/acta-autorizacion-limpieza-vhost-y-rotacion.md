@@ -1,7 +1,7 @@
 # Acta de autorización — retiro del vhost `.bak` y corrección de `tools/rotar_clave_api.sh`
 
 > **Estado (2026-11-30): AMBAS SECCIONES FIRMADAS (B1…B5 y K1…K5).**
-> **Pendiente de ejecución en el VPS:** sección A (nginx) y verificación K.3;
+> **Sección A ejecutada y cerrada.** Pendiente: verificación K.3 en el VPS;
 > la edición local del script quedó registrada en K.6.
 > **Fecha del borrador:** 2026-11-30.
 > **Responsable de firmar y ejecutar:** responsable del proyecto, con acceso al VPS.
@@ -101,12 +101,25 @@ Transcribir en el checklist SEG-10 y en el informe final solo después de
 capturada la evidencia. No se marca ninguna comprobación como aprobada de
 antemano.
 
-**Declaración del responsable (2026-11-30):** informó que guardó los backups en
-su PC y que la ejecución de la sección A está confirmada. La salida de A.3 aún
-no se aportó, por lo que **A.3 sigue sin aprobar**. Tampoco se verificó si
-"modificar los `.conf` reales" se refiere solo al retiro del `.bak` de
-`sites-enabled` o a un editor adicional del vhost activo; hasta aclararlo, el
-archivo activo se considera **sin cambios autorizados**.
+**Ejecución y evidencia (2026-11-30):** el responsable informó que guardó los
+backups en su PC, confirmó la ejecución y aportó la salida de A.3:
+
+- `nginx -T`: solo 2 bloques con `server_name api.origen.ar`, líneas 242 y 251,
+  de `/etc/nginx/sites-enabled/api.origen.ar.conf` (symlink a
+  `sites-available/api.origen.ar.conf`). Ya no aparece
+  `api.origen.ar.conf.bak.20261122155423`.
+- `include snippets/cloudflare-realip.conf;` en 241 y 250;
+  `real_ip_header CF-Connecting-IP;` en 353: el `real_ip` sigue intacto.
+- `nginx -t`: `syntax is ok` / `test is successful`, **sin los 4 avisos
+  `conflicting server name` previos** (4 → 0).
+- `ls -l /etc/nginx/sites-enabled/`: sin entradas `.bak`; el vhost activo es un
+  symlink con fecha 2026-11-30 13:07. No se aportó un `diff` del archivo activo
+  contra el backup; el responsable confirmó el estado como correcto.
+- HTTP: `api_unauth=401`, `sitio=200`, `sitemap=200`, `spoof_http=200`,
+  `spoof_https=200` y `no_rate_limiter_errors`.
+
+**A.3 conforme.** No se ejecutó el rollback. El backup conservado en el PC del
+responsable no fue verificado desde el asistente.
 
 ### A.4 Rollback
 
@@ -291,9 +304,9 @@ rotó ninguna credencial ni se imprimió la clave.
 
 | Sección | Firmas | Ejecución | Estado |
 |---|---|---|---|
-| A — vhost `.bak` | B1…B5 | Autorizada; pendiente de ejecutar en el VPS | Firmada; no ejecutada |
+| A — vhost `.bak` | B1…B5 | Ejecutada el 2026-11-30; A.3 conforme | Cerrada; rollback no ejecutado |
 | K — script de rotación | K1…K5 | Editado en local; el VPS aún tiene el script anterior (hash `7815bb81…451a1`) | Firmada; K.3 no conforme |
 
-Ninguna comprobación de ejecución (A.3 ni K.3) se marca como aprobada hasta que
-el responsable ejecute los comandos y aporte la evidencia. La decisión de
-commitear o publicar corresponde al responsable.
+A.3 está conforme con la evidencia transcripta arriba. K.3 sigue sin aprobar:
+el VPS todavía no tiene el script corregido. La decisión de commitear o publicar
+corresponde al responsable.

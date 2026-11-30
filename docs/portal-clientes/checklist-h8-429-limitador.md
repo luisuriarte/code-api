@@ -315,6 +315,7 @@ no accedió al VPS y solo transcribió la evidencia aportada.
 3. **Script de rotación:** `tools/rotar_clave_api.sh` redirige la salida
    completa de `psql -Atc ... RETURNING api_key`, que incluye el command tag
    `UPDATE 1` como segunda línea. Debe leerse solo la primera línea. El script
-   no se modificó; su corrección se propone en
-   `acta-autorizacion-limpieza-vhost-y-rotacion.md` §K (K1…K5, sin firmar), sin
-   rotar credenciales en esa ventana.
+   no se modificó en el VPS; su corrección quedó preparada en local bajo
+   `acta-autorizacion-limpieza-vhost-y-rotacion.md` §K (K1…K5 firmadas), sin
+   rotar credenciales. K.3 no conforme: el VPS aún tiene el script anterior
+   (hash `7815bb81…451a1`).

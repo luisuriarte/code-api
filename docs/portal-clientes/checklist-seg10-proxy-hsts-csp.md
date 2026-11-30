@@ -312,7 +312,8 @@ Bloques completos de `api.origen.ar.conf` y `med.origen.ar.conf`:
 frentes y CSP en modo `Report-Only`, con backup, verificación y rollback.
 Requiere firma F1…F3 antes de tocar nginx. V1…V8 siguen sin marcar.
 
-El retiro del `.bak` no se ejecutó en esta ventana: se propone en
-`acta-autorizacion-limpieza-vhost-y-rotacion.md` §A (B1…B5, sin firmar), con
-mapeo previo, movimiento conservando el archivo, `nginx -t`, verificación HTTP
-y rollback.
+El retiro del `.bak` se ejecutó el 2026-11-30 bajo
+`acta-autorizacion-limpieza-vhost-y-rotacion.md` §A (B1…B5 firmadas): el archivo
+salió de `sites-enabled` conservándose fuera del web root, `nginx -t` quedó sin
+los 4 avisos de `server_name` duplicado, el `real_ip` sigue intacto y la
+verificación HTTP dio `401/200/200` y portal `200/200`. Rollback no ejecutado.
