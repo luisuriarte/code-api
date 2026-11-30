@@ -311,3 +311,8 @@ Bloques completos de `api.origen.ar.conf` y `med.origen.ar.conf`:
 `acta-autorizacion-seg10-hsts-csp.md` propone HSTS `max-age=300` en los tres
 frentes y CSP en modo `Report-Only`, con backup, verificación y rollback.
 Requiere firma F1…F3 antes de tocar nginx. V1…V8 siguen sin marcar.
+
+El retiro del `.bak` no se ejecutó en esta ventana: se propone en
+`acta-autorizacion-limpieza-vhost-y-rotacion.md` §A (B1…B5, sin firmar), con
+mapeo previo, movimiento conservando el archivo, `nginx -t`, verificación HTTP
+y rollback.

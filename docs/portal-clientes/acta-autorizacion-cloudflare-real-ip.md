@@ -375,4 +375,6 @@ se modificó. El asistente no accedió al VPS ni imprimió secretos.
 **Reserva de Cloudflare: CERRADA.** Quedan para ventanas separadas, sin
 ejecutar aquí: retirar `api.origen.ar.conf.bak.20261122155423` de
 `sites-enabled` (ya registrado en SEG-10) y corregir
-`tools/rotar_clave_api.sh` (checklist H8 §8.3).
+`tools/rotar_clave_api.sh` (checklist H8 §8.3). Ambos se proponen, con firmas
+independientes, en `acta-autorizacion-limpieza-vhost-y-rotacion.md` (§A y §K,
+sin firmar).
