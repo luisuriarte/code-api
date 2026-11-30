@@ -175,8 +175,8 @@ Estas acciones **no fueron ejecutadas por el asistente** y son necesarias para c
 |---|---|
 | El pepper y las credenciales viven solo en el VPS | No se versionaron secretos; rotación y acta quedan a cargo del responsable. |
 | Limitador dependiente de filesystem | Fail-open documentado y registrado; no bloquea la API si `var/api-rate` no es escribible. |
-| Matching de Invoice Ninja no validado contra la versión instalada | Deshabilitado por defecto; todo queda para revisión humana. |
-| Campos de moneda/periodicidad/impuestos no confirmados en la versión instalada | Se muestran solo si la respuesta real los trae; texto neutral en caso contrario. |
+| Matching de Invoice Ninja no validado contra la versión instalada | Deshabilitado por defecto; todo queda para revisión humana. Plan de ampliación pendiente de autorización en `docs/portal-clientes/anexo-6b-validacion-matching-campos.md`. |
+| Campos de moneda/periodicidad/impuestos no confirmados en la versión instalada | Se muestran solo si la respuesta real los trae; texto neutral en caso contrario. Inventario propuesto en `docs/portal-clientes/anexo-6b-validacion-matching-campos.md` (no ejecutado). |
 | Sin verificación en producción posterior a estos cambios | Runbook de la §5; el auditor solo validó localmente. |
 | Documentación histórica con estados superados | Marcas “Histórico — superado” conservando actas y fechas. |
 | HSTS/CSP sin decidir | No se emitieron cabeceras sin evidencia del proxy; SEG-10 permanece pendiente. |

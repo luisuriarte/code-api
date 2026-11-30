@@ -222,3 +222,9 @@ modo HTTP activo con token de prueba, búsquedas de solo lectura sin escrituras,
 vínculo explícito auditado, ningún token real usado y producción intacta.
 Cualquier escritura no autorizada en Invoice Ninja invalidaría la prueba y
 exigiría reporte inmediato; no ocurrió. No implica despliegue en producción.
+
+**Continuación preparada (no autorizada ni ejecutada):** el anexo
+`anexo-6b-validacion-matching-campos.md` propone ampliar el muestreo con
+4 organizaciones ficticias y confirmar los campos reales de la versión
+instalada, siempre con `GET` y token de prueba. No modifica esta acta ni
+habilita el matching público.

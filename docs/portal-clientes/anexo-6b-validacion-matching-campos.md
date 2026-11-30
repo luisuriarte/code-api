@@ -1,0 +1,252 @@
+# Anexo 6B-2 — Validación ampliada de matching y campos reales de Invoice Ninja
+
+> **Estado: BORRADOR. PENDIENTE DE AUTORIZACIÓN Y DE EJECUCIÓN.**
+> No se realizó ninguna llamada HTTP nueva, no se escribió en Invoice Ninja, no
+> se ejecutó SQL contra ninguna base y no se marcaron comprobaciones como
+> aprobadas. El asistente no verifica el VPS.
+> **Fecha del borrador:** 2026-11-30.
+> **Relación:** extiende la Etapa 6B (`acta-autorizacion-etapa-6b-invoice-ninja.md`,
+> cerrada en prueba el 2026-11-29) sin modificarla. Responde a los riesgos
+> residuales de `docs/audit/informe-final.md:178-179` y a la recomendación
+> pendiente de `docs/audit/revision-correctiva-fases-1-2-invoice-ninja.md:123`.
+
+## 1. Objetivo y alcance
+
+Ampliar la evidencia de la Etapa 6B con **4 organizaciones ficticias de
+prueba**, usando el mismo gateway de solo lectura y un token **de prueba
+distinto**. Se valida:
+
+1. **Matching comercial (`/portal-clientes`):** que los criterios `tax_id`,
+   `legal_name`, `number` y `email` producen los estados y motivos esperados
+   (`exact`, `none`, `needs_review`) contra la versión instalada de Invoice Ninja.
+2. **Campos reales de la respuesta:** qué claves trae efectivamente
+   `GET /api/v1/clients` (identificadores, contactos, moneda, periodicidad,
+   impuestos y `custom_value1..4`), sin inventar valores ni copiarlos al código.
+
+**No se habilita** `INVOICE_NINJA_CLIENT_MATCHING` (gobierna el flujo público y
+pertenece a la familia `INVOICE_NINJA_*`, no a este anexo). No se crean vínculos
+nuevos salvo el punto A6. No se modifica ninguna variable `INVOICE_NINJA_*`, en
+particular `INVOICE_NINJA_ALLOW_LIVE_CALLS`.
+
+## 2. Autorizaciones a marcar por el responsable
+
+| # | Decisión | Valor propuesto | Autorizado |
+|---|---|---|---|
+| A1 | Base | Solo `origen_codes_portal_clientes` (prueba). Nunca `origen_codes` | ☐ |
+| A2 | Token | `PORTAL_CUSTOMER_IN_TOKEN` con token **de prueba**, distinto de `INVOICE_NINJA_API_TOKEN`; nunca impreso ni versionado | ☐ |
+| A3 | Llamadas | Solo `GET /api/v1/clients`, con los parámetros ya usados en 6B. Sin `POST`/`PUT`/`PATCH`/`DELETE` | ☐ |
+| A4 | Muestreo | Exactamente 4 organizaciones ficticias (A…D), listadas en §4.1, precargadas por el responsable en la instancia de prueba | ☐ |
+| A5 | Modo | `mode=http`, `allow_test=true`, `httpEnabled=true` comprobados sin mostrar el token | ☐ |
+| A6 | Vínculos | **No crear vínculos nuevos**; solo observar estados. Si se quiere vincular otra organización, requiere autorización explícita adicional | ☐ |
+| A7 | Backup | Backup verificado de la base de prueba (los hashes de 6B siguen vigentes o se registran nuevos) | ☐ |
+| A8 | Registro | Salidas sin secretos; los datos son ficticios. Guardar en `/root/anexo6b2_*.log` y transcribir en este anexo | ☐ |
+| A9 | Entrega | Sin commit, push, deploy ni cambios en producción por el asistente; el responsable decide | ☐ |
+| A10 | Carga de fixtures | El responsable creó manualmente los 5 clientes ficticios en I.N. (ya hechos) y crea las 4 organizaciones en la base de prueba; el 6.º cliente preexistente no se modifica. Escritura suya, no cubierta por A3 | ☐ |
+
+**Sin A1, A2, A3, A4 y A10 marcadas, no se ejecuta nada.** A3 sigue limitando a
+`GET` las llamadas del asistente y del script de sondeo; A10 autoriza únicamente
+la carga manual de datos ficticios por el responsable.
+
+## 3. Estado previo que se reutiliza
+
+| Elemento | Evidencia de 6B |
+|---|---|
+| Migraciones `V12.001`/`V12.002` en prueba | `up`/`verify` correctos, 0 hallazgos |
+| Campos fiscales | El CUIT está en `vat_number`; `id_number` no lo contiene en este tenant. `name`/`display_name` y `number` filtran (`acta 6B:74-91`) |
+| Corrección aplicada | `InvoiceNinjaGateway::search()` consulta `id_number` y `vat_number`, `name` y `number`; `collect()` lee los campos reales |
+| Casos ya cubiertos | Org 7 (`VAL-CUIT`): 4 búsquedas + revisión por correo. Org 12 (`VAL-NLK`): `link_id=3`, `matched_by=tax_id`, hash `546de1fa9f6f` |
+| Suite | Local y VPS: `OK: 4220 comprobaciones`; funcional `49/0` |
+| Producción | Intacta; token real solo en la familia `INVOICE_NINJA_*` del catálogo (Etapa 13) |
+
+## 4. Muestreo ficticio y matriz de casos
+
+### 4.1 Datos ficticios a cargar por el responsable
+
+**Son datos de prueba, no clientes reales.** El dominio `.example.test` está
+reservado y no enruta correo. Crear solo en la instancia designada como de
+prueba por la Etapa 6B (`gestion.uriarte.ar`) y en la base
+`origen_codes_portal_clientes`. **Nunca** en producción. Los CUITs fueron
+validados con `Cuit::isValid()` (`src/Commercial/Cuit.php:41-57`); el único
+inválido es el de entrada del caso C4.
+
+**Organizaciones en la base de prueba del portal (4):**
+
+| Org | Razón social ficticia | `tax_id_cuit` | Correo de contacto | Nº de cliente esperado |
+|---|---|---|---|---|
+| A | Clínica Aurora Ficticia S.R.L. | `30-31110000-5` | `facturacion@aurora.example.test` | `FIN-AUR-001` |
+| B | Centro Médico Beta Ficticio S.A. | `30-31110004-8` | `contacto@beta.example.test` | sin coincidencia |
+| C | Instituto Diagnóstico Ficticio S.R.L. | `30-31110005-6` | `informes@diag.example.test` | `FIN-DIAG-001` / `FIN-DIAG-002` |
+| D | Laboratorio Delta Ficticio S.A. | `30-31110009-9` | `admin@delta.example.test` | `FIN-DELTA-001` |
+
+**Clientes creados para este anexo en Invoice Ninja (5):**
+
+| # | `name` | `number` | `vat_number` | `id_number` | Contacto |
+|---|---|---|---|---|---|
+| 1 | Clínica Aurora Ficticia S.R.L. | `FIN-AUR-001` | `30-31110000-5` | vacío | `facturacion@aurora.example.test` |
+| 2 | Beta Servicios Ficticios S.A. | `FIN-BET-001` | vacío | vacío | `contacto@beta.example.test` |
+| 3 | Instituto Diagnóstico Ficticio S.R.L. | `FIN-DIAG-001` | `30-31110005-6` | vacío | `informes@diag.example.test` |
+| 4 | Instituto Diagnóstico Ficticio S.R.L. | `FIN-DIAG-002` | `33-31110003-9` | vacío | `informes2@diag.example.test` |
+| 5 | Laboratorio Delta Ficticio S.A. | `FIN-DELTA-001` | vacío | `30-31110009-9` | `admin@delta.example.test` |
+
+El cliente 2 tiene nombre distinto al de la organización B a propósito: así la
+búsqueda por razón social no coincide y solo el correo produce `needs_review`.
+Los clientes 3 y 4 comparten razón social para forzar la ambigüedad. El cliente
+5 guarda el CUIT en `id_number` para ejercitar ese campo alternativo.
+
+**Cliente preexistente en el tenant (6.º, no creado para este anexo):**
+
+| `name` | `number` | `vat_number` | `id_number` | Contacto |
+|---|---|---|---|---|
+| Test de Origen Salud Codes | `FIN-ORG-001` | `30-12345678-1` | vacío | `test_salud@origen.ar` |
+
+CUIT verificado con `Cuit::isValid()`. Se conserva tal cual: **no renombrar,
+borrar ni modificar** ninguno de sus campos, porque puede ser el cliente ya
+vinculado en la Etapa 6B (hash `546de1fa9f6f`). Su correo usa el dominio real
+`origen.ar`; no se usa en ningún caso C1…C8 y el sondeo es solo `GET`, por lo que
+no se envía correo. Ninguno de los ocho casos usa su CUIT, número ni razón
+social, así que no altera los resultados esperados.
+
+### 4.2 Matriz de casos a ejecutar
+
+Los `id` reales de organización los asigna la base de prueba: registrar el
+mapeo A…D → `id` en E3.
+
+| Caso | Org | Criterio | Entrada | Esperado |
+|---|---|---|---|---|
+| C1 | A | `tax_id` | `30-31110000-5` | `exact` / `matched_by=tax_id`, 1 candidato (cliente 1) |
+| C2 | A | `legal_name` | Clínica Aurora Ficticia S.R.L. | `exact` / `matched_by=legal_name`, mismo cliente 1 |
+| C3 | A | `number` | `FIN-AUR-001` | `exact` / `matched_by=number`, mismo cliente 1 |
+| C4 | D | `tax_id` con CUIT inválido | `30-31110009-0` | `invalid_cuit`, sin llamada HTTP |
+| C5 | B | `tax_id` | `30-31110004-8` | `none`, 0 candidatos (ningún cliente tiene ese CUIT) |
+| C6 | B | `email` | `contacto@beta.example.test` | `needs_review` / `email_only_match`, cliente 2, sin auto-link, con `review_id` |
+| C7 | C | `legal_name` | Instituto Diagnóstico Ficticio S.R.L. | `needs_review`, 2 candidatos (clientes 3 y 4), sin auto-link |
+| C8 | D | `tax_id` | `30-31110009-9` | `exact` / `matched_by=tax_id` vía `id_number`, cliente 5, `vat_number` vacío |
+
+**Controles separados** (no cuentan dentro del muestreo de 4 ni de los 8 casos):
+- La organización 7 `VAL-CUIT` ya tiene vínculo `active` de la Etapa 6B;
+  cualquier intento de vínculo debe devolver `organization_already_linked`.
+- El 6.º cliente (`FIN-ORG-001`, CUIT `30-12345678-1`) es control de no
+  regresión: una búsqueda por ese CUIT debe devolver 1 candidato, sin crear
+  vínculo ni modificar el cliente.
+
+Registrar para cada caso: `status`, `reason`, cantidad de candidatos,
+`matched_by`, hash opaco del `client_id`, `review_id` si aplica, y si se creó o
+no un vínculo. Si un caso no puede ejecutarse, escribir **no ejecutado**; no
+marcarlo como conforme.
+
+## 5. Inventario de campos reales
+
+Solo nombres y forma de los valores. **No transcribir datos personales ni razones
+sociales reales** al documento; usar conteos (`presente`/`ausente`,
+`no vacío`/`vacío`).
+
+| Campo | A verificar en la respuesta | Si está ausente |
+|---|---|---|
+| `id`, `number` | siempre presentes, tipo texto | Hallazgo: revisar mapeo |
+| `id_number`, `vat_number` | cuál contiene el CUIT en este tenant | Documentar; el correo nunca es prueba de identidad |
+| `name`, `display_name` | presente; cuál usa `collect()` | Texto neutral en la vista |
+| `contacts[].email` | lista; usada solo como revisión | Sin coincidencia por correo |
+| `currency_code` / `currency_id` | presente y no vacío | No mostrar importes ni moneda inventada |
+| Campos de periodicidad / impuestos / `custom_value1..4` | nombres exactos que devuelve la versión instalada | La UI conserva el texto neutral ya implementado (`informe-final.md:179`) |
+
+```text
+Fecha/hora del sondeo:
+Claves observadas en la respuesta (solo nombres):
+Claves ausentes esperadas:
+Tasa de vacíos (currency, custom_value1..4):
+¿Se mostró algún importe o moneda no provistos por la API? sí / no
+```
+
+## 6. Procedimiento sugerido (sin secretos)
+
+1. Confirmar A1…A10 y el backup (A7). Cargar las 4 organizaciones con el
+   fixture `fixtures/anexo6b2_organizaciones.sql` (guard de base; reejecutable
+   por `code`; **solo antes de los casos**). Repetir la comprobación de modo sin
+   imprimir el token:
+
+   ```bash
+   cd /var/www/html/origen.ar/code-api
+   sudo -u postgres psql -d origen_codes_portal_clientes -v ON_ERROR_STOP=1 \
+     -f docs/portal-clientes/fixtures/anexo6b2_organizaciones.sql
+   php -r 'require "bootstrap.php"; $g = new OrigenSalud\Commercial\InvoiceNinjaGateway(); echo $g->mode(), PHP_EOL; var_export(OrigenSalud\CustomerPortal\Config::invoiceNinjaHttpEnabled()); echo PHP_EOL;'
+   ```
+
+   La base es `origen_codes_portal_clientes`, no `_test`: la acta 6B autoriza
+   esa base (`acta-autorizacion-etapa-6b-invoice-ninja.md:19,35,157`) y es la
+   que tiene `V12.001`. El intento con `_test` falló con «column
+   "tax_id_cuit" does not exist»; con `ON_ERROR_STOP=1` la transacción se
+   abortó y **no insertó nada**. El fixture ahora verifica las columnas antes
+   de insertar.
+
+2. Ejecutar los casos C1…C8 con el gateway (solo lectura, sin escrituras en la
+   base de prueba) y comparar contra `MockInvoiceNinjaTransport`:
+
+   ```php
+   // Esquema; el responsable decide cómo ejecutarlo en el VPS.
+   // $criteria = ['tax_id' => '...', 'legal_name' => '...', 'number' => '...', 'email' => [...]];
+   // $resultado = (new OrigenSalud\Commercial\InvoiceNinjaGateway())->search($criteria);
+   // Registrar solo status, reason, count(candidates), matched_by y hash del id.
+   ```
+
+3. Si se usa la ruta administrativa (`/admin/commercial`), registrar únicamente
+   `status`, `reason` y `review_id`; **no vincular** salvo A6 explícito. El
+   formulario administrativo no envía el criterio `number` ni acepta un CUIT
+   inválido en `updateTaxId()`, así que **C3 y C4 se ejecutan por servicio o
+   gateway directo**, no por ese formulario (`portal/Controllers/
+   AdminCommercialController.php:130-136`).
+4. Revisar los logs de Invoice Ninja: solo `GET /api/v1/clients`. Cualquier
+   método de escritura detiene la prueba y se reporta de inmediato.
+5. Contar eventos y auditoría antes/después con `SELECT`-only:
+
+   ```sql
+   SELECT operation, status, result, count(*)
+   FROM os_customer.invoice_ninja_link_event
+   GROUP BY 1,2,3 ORDER BY 1;
+   ```
+
+6. Repetir `php tests/run.php` y la suite funcional; guardar salidas en
+   `/root/anexo6b2_*.log` y transcribirlas a la sección 8.
+
+## 7. Matriz de decisión
+
+| Resultado | Decisión |
+|---|---|
+| C1…C8 con paridad mock/HTTP y sin escrituras | Cerrar el riesgo de matching con evidencia; **mantener** `INVOICE_NINJA_CLIENT_MATCHING=false` hasta una decisión separada |
+| Divergencia en `status`, `reason` o candidatos | No habilitar matching; documentar, corregir código con commit separado y repetir el anexo |
+| Respuesta con varios candidatos para un mismo fiscal | `needs_review` obligatorio; nunca auto-link |
+| Campos de moneda/periodicidad/impuestos ausentes | Conservar texto neutral; no agregar valores por defecto |
+| Aparece `POST`/`PUT`/`PATCH`/`DELETE` en logs de Invoice Ninja | Detener, reportar e invalidar la prueba |
+| A6 no autorizada y se intentó vincular | No confirmar el vínculo; registrarlo como intento no autorizado |
+
+## 8. Evidencia a registrar
+
+```text
+E1  fecha/hora y actor:
+E2  modo=http / allow_test / httpEnabled / token_present (sin valor):
+E3  mapeo A…D -> id real (fixture ejecutado por el responsable el 2026-11-30
+    en origen_codes_portal_clientes: BEGIN / 2 DO / INSERT 0 4 / COMMIT):
+    A -> 13   B -> 14   C -> 15   D -> 16
+E3b casos ejecutados:      de 8, sobre 4 organizaciones (listar C1…C8 con resultado)
+E4  eventos/auditoría antes y después (conteos por operación):
+E5  claves presentes / ausentes en la respuesta:
+E6  métodos HTTP observados en logs de Invoice Ninja (solo GET /clients):
+E7  php tests/run.php:     suite funcional:
+E8  ruta del log sin secretos:
+```
+
+## 9. Verificación y cierre
+
+| # | Comprobación | Estado |
+|---|---|---|
+| V1 | A1…A10 marcadas y fixture de las 4 organizaciones ejecutado en prueba | ☐ |
+| V2 | C1…C8 ejecutados o marcados como “no ejecutados” sin excepción | ☐ |
+| V3 | Paridad mock/HTTP documentada caso por caso | ☐ |
+| V4 | Solo `GET /api/v1/clients` en logs de Invoice Ninja | ☐ |
+| V5 | `INVOICE_NINJA_*` y `INVOICE_NINJA_CLIENT_MATCHING` sin cambios | ☐ |
+| V6 | Sin vínculos nuevos (salvo A6) y producción intacta | ☐ |
+| V7 | Suites en verde y evidencia sin secretos | ☐ |
+| V8 | Riesgos `informe-final.md:178-179` actualizados con el resultado | ☐ |
+
+El anexo **no se marca como cerrado** hasta completar V1…V8. Esta plantilla no
+autoriza operaciones: la firma de A1…A10 y la ejecución corresponden al
+responsable.
