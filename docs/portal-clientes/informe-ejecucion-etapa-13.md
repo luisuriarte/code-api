@@ -121,7 +121,7 @@ SEO-02 abierto. `/solicitud` responde `404` porque el flag
 Evidencia transcrita en `checklist-doc08-cierre-etapa13.md`; el detalle de los
 comandos quedó en `docs/validation/logs/doc08_restore_20261129.log` (artefacto
 local ignorado por `.gitignore`). El procedimiento está en
-`runbook-incidentes-etapa13.md` (borrador operativo con responsables pendientes).
+`runbook-incidentes-etapa13.md` (operativo desde el 2026-11-30, con responsables asignados por rol).
 El asistente no verificó el VPS; transcribió lo aportado por el responsable.
 
 ## 8. Anexo de consolidación documental (posterior a la ejecución)

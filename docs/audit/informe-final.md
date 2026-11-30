@@ -15,7 +15,7 @@
 | Hallazgos de la Etapa 1 | **71** (2 P0, 20 P1, 39 P2, 10 P3) |
 | Corregidos y verificados localmente | **61** |
 | Implementados, pero condicionados a activación/evidencia en el VPS | **8** |
-| Pendientes | **0** de los 71 hallazgos originales. SEO-02 y SEG-10 ejecutados el 2026-11-30. DOC-08 cerrado con reservas: registro y ensayo completos y `429` verificada el 2026-11-30; runbook con responsables pendientes. |
+| Pendientes | **0** de los 71 hallazgos originales. SEO-02 y SEG-10 ejecutados el 2026-11-30. DOC-08 cerrado el 2026-11-30: registro y ensayo completos, `429` verificada y runbook operativo con responsables asignados por rol. |
 | Bloqueantes P0 abiertos | **0** |
 | Suite local | `php tests/run.php` → **OK: 4068 comprobaciones** |
 | Sintaxis PHP | `php -l` sobre todos los archivos PHP modificados/nuevos → **0 errores** |
@@ -118,7 +118,7 @@ Leyenda: **Corregido** = change aplicado y verificado localmente. **Condicionado
 | API-17 | P3 | Corregido | `refsets.maxLength` y su descripción ajustados a la validación real del código. |
 | API-18 | P3 | Corregido | `os_customer.service` documentado como catálogo informativo; el código no deriva permisos ni habilita accesos por factura. |
 | API-19 | P3 | Corregido | `tools/php/verificar_etapa13_produccion.php` exige `APP_DEBUG=false`, detecta trazas en HTML y verifica `/sitemap.xml` con `<urlset`. |
-| DOC-08 | P3 | **Cerrado con reservas** | Datos de registro completos (hash del dump y DSNs en `origen_codes`) y restauración ensayada con éxito en base aislada sin tocar las operativas. La `429` controlada se ejecutó el 2026-11-30 con `Retry-After: 1` y `error.code=rate_limit_exceeded`. Queda como reserva el runbook en borrador con responsables/canal pendientes; SEO-02 se cerró el 2026-11-30. Ver `docs/portal-clientes/checklist-doc08-cierre-etapa13.md` y `checklist-h8-429-limitador.md` (evidencia transcrita) y, en el VPS, `docs/validation/logs/doc08_restore_20261129.log` (artefacto local: `.gitignore` excluye `*.log`). |
+| DOC-08 | P3 | **Cerrado** | Datos de registro completos (hash del dump y DSNs en `origen_codes`) y restauración ensayada con éxito en base aislada sin tocar las operativas. La `429` controlada se ejecutó el 2026-11-30 con `Retry-After: 1` y `error.code=rate_limit_exceeded`. El runbook quedó operativo el 2026-11-30 con responsables por rol, canal por acta de incidente y revisión 2026-11-30; SEO-02 se cerró el 2026-11-30. Ver `docs/portal-clientes/checklist-doc08-cierre-etapa13.md` y `checklist-h8-429-limitador.md` (evidencia transcrita) y, en el VPS, `docs/validation/logs/doc08_restore_20261129.log` (artefacto local: `.gitignore` excluye `*.log`). |
 
 ---
 
@@ -167,7 +167,7 @@ Estas acciones **no fueron ejecutadas por el asistente** y son necesarias para c
 5. **Proxy y headers (SEG-05 / SEG-10).** Ejecutado el 2026-11-30: evidencia E1…E9, decisión de nginx como única fuente y aplicación bajo acta F1…F5 de HSTS `max-age=300` y CSP `Report-Only` en los tres frentes; verificación en `docs/validation/logs/seg10_20261130.log`. Pendiente para ventanas separadas: ampliar `max-age`, evaluar `includeSubDomains`, pasar CSP a enforce y corregir el `nosniff` duplicado y el `.bak` en `sites-enabled`.
 6. **Verificación HTTP posterior al despliegue.** Ejecutada el 2026-11-29: `/es-AR/` y `/docs?lang=es-AR` en `200`; `/robots.txt` en `200`; `/es-AR/terminos` y `/es-AR/privacidad` en `200`; `/portal-clientes/es-AR/forgot` en `200` con un único token CSRF de 64 hex y sin token de reset. `/es-AR/sitemap` sigue en `404` (la canónica acordada es `/sitemap.xml`). El 2026-11-30, tras SEO-02, `/sitemap.xml` responde `200` con `application/xml; charset=UTF-8`, 30 URLs y 30 `x-default`. `/solicitud` responde `404` porque el flag no está configurado y su default es `false`. La `429` controlada sí se ejecutó el 2026-11-30 contra el origen: 20 × `200`, 1 × `429` con `Retry-After: 1` y `error.code=rate_limit_exceeded`. Antes del despliegue, `/sitemap.xml` daba 404 y `/robots.txt` daba 200.
 7. **Correo comercial (COM-02).** Decidido: se acepta el estado actual. El fallo SMTP se informa en la respuesta y se registra en `error_log`, sin reintento automático ni `notification_status`. Riesgo comercial asumido; ver `docs/portal-clientes/decision-com02-notificaciones-solicitudes.md`.
-8. **Runbook (DOC-08).** Ejecutado: registro completado y restauración ensayada en base aislada. El runbook quedó en `docs/portal-clientes/runbook-incidentes-etapa13.md` como borrador operativo; faltan asignar responsable, suplente, canal y fecha de revisión para considerarlo operativo.
+8. **Runbook (DOC-08).** Cerrado el 2026-11-30: registro completado y restauración ensayada en base aislada. `docs/portal-clientes/runbook-incidentes-etapa13.md` quedó operativo con responsable principal y suplente asignados por rol, canal por acta de incidente y última revisión 2026-11-30; no se inventaron nombres ni horarios fijos.
 
 ---
 

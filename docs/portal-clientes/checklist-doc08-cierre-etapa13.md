@@ -1,9 +1,10 @@
 # Checklist DOC-08 — Ensayo de cierre de la Etapa 13
 
-> **Estado: COMPLETADO CON RESERVAS el 2026-11-29.** Registro y ensayo de
-> restauración ejecutados por el responsable; el asistente no verificó el VPS y
-> solo transcribió la evidencia aportada.
-> **Fecha:** 2026-11-29.
+> **Estado: COMPLETADO el 2026-11-30.** Registro y ensayo de restauración
+> ejecutados por el responsable el 2026-11-29; runbook operativo desde el
+> 2026-11-30. El asistente no verificó el VPS y solo transcribió la evidencia
+> aportada.
+> **Fecha del ensayo:** 2026-11-29. **Cierre:** 2026-11-30.
 > **Responsable de completarla:** responsable del proyecto, con acceso al VPS.
 > **Origen del hallazgo:** `docs/audit/informe-final.md:121,168` y
 > `docs/audit/problemas-detectados.md:683-690` (DOC-08, P3).
@@ -88,9 +89,9 @@ Contenido mínimo. Completar con datos reales; no inventar responsables ni tiemp
 
 | # | Campo | Valor registrado |
 |---|---|---|
-| P1 | Responsable principal y suplente | **PENDIENTE DE ASIGNACIÓN** |
+| P1 | Responsable principal y suplente | ✓ responsable del proyecto / responsable de infraestructura/VPS (por rol) |
 | P2 | Criterios de activación (qué síntomas disparan el runbook) | ✓ documentados en el runbook, sección 3 |
-| P3 | Canal de escalado y horario | **PENDIENTE DE ASIGNACIÓN** |
+| P3 | Canal de escalado y horario | ✓ acta de incidente en este repositorio; sin horario fijo, según acta de incidente |
 | P4 | Antes de tocar nada: backup y hash verificados | ✓ documentado; evidencia R1/R2 |
 | P5 | Secuencia de reversión reversible: desactivar flags en `.env`, devolver los DSN privados a la base de prueba, recargar `php-fpm` | ✓ documentado en el runbook, sección 4 |
 | P6 | Restauración del tar `code-api_20261126_163857.tar.gz` solo si hace falta | ✓ documentado como acción condicional |
@@ -98,11 +99,11 @@ Contenido mínimo. Completar con datos reales; no inventar responsables ni tiemp
 | P8 | Prohibiciones explícitas: no ejecutar `V10.002.down.sql`, no borrar `origen_codes_portal_clientes`, no reescribir `os_customer.audit_log` | ✓ documentadas en el runbook, sección 5 |
 | P9 | Verificación posterior con `verificar_etapa12_despliegue.php` y `verificar_etapa13_produccion.php` | ✓ documentado como paso 6 del runbook; no reejecutado en esta tanda |
 | P10 | Registro del incidente: fecha, actor, acciones, hash de evidencia y resultado | ✓ formato documentado; evidencia de este ensayo en el log |
-| P11 | Ruta del runbook publicado y fecha de la última revisión | `docs/portal-clientes/runbook-incidentes-etapa13.md`; revisión **PENDIENTE** |
+| P11 | Ruta del runbook publicado y fecha de la última revisión | `docs/portal-clientes/runbook-incidentes-etapa13.md`; revisión **2026-11-30** |
 
-El runbook quedó como **borrador operativo**: el procedimiento está completo,
-pero P1, P3 y la fecha de revisión no se inventaron. No se considera operativo
-hasta que el responsable asigne responsables y canal.
+El runbook quedó **operativo el 2026-11-30**: el procedimiento está completo y
+P1, P3 y P11 se asignaron **por rol**, sin inventar nombres propios ni horarios
+fijos. La responsabilidad nominal de cada incidente se documenta en su acta.
 
 ## 5. Verificación HTTP posterior al despliegue
 
@@ -138,16 +139,17 @@ transcrita en este checklist.
 |---|---|
 | R1…R5 completados sin secretos | Completos |
 | Ensayo S1…S8 ejecutado en base aislada | Ejecutado con éxito; base aislada conservada |
-| Runbook P1…P11 publicado | Borrador operativo; P1, P3 y fecha de revisión pendientes |
+| Runbook P1…P11 publicado | Operativo el 2026-11-30; responsables por rol, canal por acta y revisión 2026-11-30 |
 | H1…H8 verificados en el VPS | H1…H8 conformes. H3 cerrado el 2026-11-30 tras SEO-02; H8 ejecutado el 2026-11-30 contra el origen bajo acta de rotación de clave de prueba |
 | `informe-ejecucion-etapa-13.md` actualizado con la evidencia | Hecho |
-| `docs/audit/informe-final.md` con DOC-08 marcado como cerrado con reservas | Hecho |
+| `docs/audit/informe-final.md` con DOC-08 marcado como cerrado | Hecho |
 
 **DOC-08 se cierra en cuanto a registro y ensayo de restauración: los dos datos
 que faltaban están completos y el dump se restauró con éxito en base aislada, sin
 tocar las bases operativas.** La `429` controlada se ejecutó el 2026-11-30
 contra el origen, con `Retry-After: 1` y `error.code=rate_limit_exceeded`.
-Queda con reservas únicamente porque el runbook todavía no tiene responsables
-asignados. SEO-02 quedó cerrado el 2026-11-30: `/sitemap.xml` responde `200`
+El runbook quedó operativo el 2026-11-30 con responsables asignados por rol,
+canal por acta de incidente y revisión 2026-11-30, por lo que DOC-08 se cierra
+sin reservas. SEO-02 quedó cerrado el 2026-11-30: `/sitemap.xml` responde `200`
 con 30 URLs y 30 `x-default`. Tampoco implica autorización para operar en
 producción.

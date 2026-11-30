@@ -1,8 +1,9 @@
 # Runbook de incidentes — sitio público, portal de clientes y API
 
-> **Estado: BORRADOR OPERATIVO.** Responsables, suplente y canal **pendientes de
-> asignación por el responsable del proyecto**. No inventar nombres ni horarios.
-> **Fecha del borrador:** 2026-11-29.
+> **Estado: OPERATIVO el 2026-11-30.** Responsables asignados por rol; el
+> responsable del proyecto puede reemplazarlos por nombres propios en una
+> revisión posterior.
+> **Fecha del borrador:** 2026-11-29. **Última revisión:** 2026-11-30.
 > **Relación:** DOC-08 (`checklist-doc08-cierre-etapa13.md`, sección 4).
 > Este runbook **no autoriza** operaciones en producción. Cada restauración o
 > cambio en producción requiere acta de incidente y backup verificado.
@@ -21,11 +22,15 @@ Cubre incidentes de:
 
 | Campo | Valor |
 |---|---|
-| Responsable principal | **PENDIENTE DE ASIGNACIÓN** |
-| Suplente | **PENDIENTE DE ASIGNACIÓN** |
-| Canal de escalado | **PENDIENTE DE ASIGNACIÓN** |
-| Horario de atención | **PENDIENTE DE ASIGNACIÓN** |
-| Última revisión | **PENDIENTE** |
+| Responsable principal | Responsable del proyecto |
+| Suplente | Responsable de infraestructura/VPS |
+| Canal de escalado | Acta de incidente en este repositorio |
+| Horario de atención | Según acta de incidente (sin horario fijo) |
+| Última revisión | 2026-11-30 |
+
+Asignación por rol acordada el 2026-11-30: no se registraron nombres propios ni
+horarios fijos. La responsabilidad nominal de cada incidente se documenta en su
+acta de incidente.
 
 ## 3. Criterios de activación
 
@@ -87,13 +92,22 @@ histórica; en un incidente se debe repetir la ejecución.
 - Roles: `origen_admin`, `origen_customer` y `origen_med` con `rolsuper=f`.
   `origen_api` figura con `rolsuper=t`: **estado conocido y preexistente**,
   no modificado por `V10.002` (que solo afectó a `origen_med`).
-- `/sitemap.xml` y `/es-AR/sitemap` responden `404` en la comprobación del
-  2026-11-29: hallazgo SEO-02 abierto, no impedimento para el runbook.
+- `/sitemap.xml` respondía `404` el 2026-11-29; SEO-02 se cerró el 2026-11-30
+  bajo acta firmada y responde `200` con 30 URLs y 30 `x-default`.
+  `/es-AR/sitemap` dio `404` el 2026-11-29; la canónica es `/sitemap.xml`.
 - `/solicitud` responde `404` porque el flag no está configurado y el default
   es `false`; no es un incidente.
 
 ## 8. Revisión
 
-El runbook se considera operativo cuando P1, P2, P3 y la fecha de revisión dejen
-de decir **PENDIENTE**. Hasta entonces es un borrador con procedimiento
-verificado y responsabilidad sin asignar.
+El runbook pasó a operativo el 2026-11-30: P1 y P3 están asignados por rol y la
+última revisión es 2026-11-30 (P11). P2 y P4…P10 ya estaban documentados y
+verificados en el ensayo de DOC-08. La responsabilidad nominal de cada incidente
+se registra en el acta correspondiente; este runbook **no autoriza** operaciones
+en producción.
+
+| Campo | Valor |
+|---|---|
+| P1 — responsable principal y suplente | Responsable del proyecto / responsable de infraestructura/VPS |
+| P3 — canal y horario | Acta de incidente en este repositorio; según acta de incidente |
+| P11 — última revisión | 2026-11-30 |
