@@ -198,18 +198,21 @@ inventan en esta plantilla.
 
 | # | Comprobación | Estado |
 |---|---|---|
-| V1 | HSTS/CSP presentes o ausentes según la decisión de la sección 3 | ☐ |
-| V2 | Una sola línea por cabecera en los tres frentes | ☐ |
-| V3 | `/es-AR/`, `/portal-clientes/es-AR/login` y `/v1/domains` sin `5xx` | ☐ |
-| V4 | Flujo de login del portal sigue funcionando (si CSP pasó a enforce) | ☐ |
-| V5 | Guardia HTTPS: petición sin TLS sigue respondiendo `403` | ☐ |
-| V6 | `php tests/run.php` en verde tras el cambio | ☐ |
-| V7 | Evidencia guardada en `docs/validation/logs/seg10_<fecha>.log` sin secretos | ☐ |
-| V8 | Decisión registrada y `informe-final.md:46,72,165,182` actualizado | ☐ |
+| V1 | HSTS/CSP presentes o ausentes según la decisión de la sección 3 | Ejecutado: HSTS `max-age=300` y CSP `Report-Only` en los 3 frentes (4.3) |
+| V2 | Una sola línea por cabecera en los tres frentes | Ejecutado para HSTS/CSP: 1 + 1 por frente, 0 `Content-Security-Policy` enforce. `nosniff` sigue duplicado en el portal (hallazgo preexistente) |
+| V3 | `/es-AR/`, `/portal-clientes/es-AR/login` y `/v1/domains` sin `5xx` | Ejecutado: `200`, `200`, `401` (esperable sin API key) |
+| V4 | Flujo de login del portal sigue funcionando (si CSP pasó a enforce) | No aplica: CSP quedó en `Report-Only`, no hubo enforce |
+| V5 | Guardia HTTPS: petición sin TLS sigue respondiendo `403` | **No ejecutada literalmente**: nginx responde `301` a HTTPS antes de PHP (E4), así que el `403` interno no es observable desde fuera. Guardia verificada en código y E9 |
+| V6 | `php tests/run.php` en verde tras el cambio | Ejecutado: `OK: 4220 comprobaciones` |
+| V7 | Evidencia guardada en `docs/validation/logs/seg10_<fecha>.log` sin secretos | Ejecutado: `docs/validation/logs/seg10_20261130.log`; además `/root/seg10_post_*.log` |
+| V8 | Decisión registrada y `informe-final.md:46,72,165,182` actualizado | Ejecutado: ver §6 y el informe final |
 
-SEG-10 **no se marca cerrado** hasta completar E1…E10, la decisión de la
-sección 3 y V1…V8. Esta plantilla no sustituye la ejecución ni autoriza cambios
-en el VPS.
+**Estado:** SEG-10 **cerrado en producción con una reserva de verificación**
+(V5 no ejecutada literalmente por la redirección `301` del proxy). La decisión
+se ejecutó bajo acta firmada F1…F5, sin `preload`, sin `includeSubDomains` y
+con CSP en modo `Report-Only`. La ampliación de `max-age`, `includeSubDomains`,
+CSP enforce y la corrección del `nosniff` duplicado quedan para ventanas
+separadas. E10 no se ejecutó: no hizo falta.
 
 ## 6. Captura real del 2026-11-30 y decisión
 
