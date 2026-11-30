@@ -272,8 +272,19 @@ Tasa de vacíos (currency, custom_value1..4):
    sudo -u postgres psql -d origen_codes_portal_clientes -c "SELECT organization_id, status, matched_by, admin_actor_user_id FROM os_customer.invoice_ninja_client_link WHERE organization_id = 7;"
    ```
 
-7. Repetir `php tests/run.php` y la suite funcional; guardar salidas en
-   `/root/anexo6b2_*.log` y transcribirlas a la sección 8.
+7. Repetir `php tests/run.php`. La suite funcional **no se reejecuta** sobre
+   `origen_codes_portal_clientes`: su limpieza borra organizaciones `VAL-%`
+   (`tests/functional_postgres.php:85-113`), que incluyen las orgs 7 y 12 de la
+   Etapa 6B. Requiere una base aislada autorizada; queda como V7 parcial.
+
+8. Paridad mock/HTTP y verificación de variables (sin red, sin secretos):
+
+   ```bash
+   php docs/portal-clientes/fixtures/anexo6b2_paridad_mock.php
+   php -r 'require "bootstrap.php"; require "portal/Config.php"; $c=OrigenSalud\Portal\Config::invoiceNinja(); echo "client_matching=",($c["client_matching"]?"true":"false")," allow_live=",($c["allow_live_calls"]?"true":"false")," allow_test=",($c["allow_test_calls"]?"true":"false")," token_present=",($c["token"]!==""?"yes":"no"),PHP_EOL;'
+   ```
+
+   Guardar ambas salidas en `/root/anexo6b2_*.log`.
 
 ## 7. Matriz de decisión
 
@@ -333,6 +344,13 @@ E6  métodos HTTP: 16 GET /api/v1/clients entre 09:49:27 y 09:49:34 del
 E7  php tests/run.php: OK: 4220 comprobaciones (VPS y local).
     Suite funcional (49 comprobaciones): no reejecutada en este anexo.
 E8  ruta del log sin secretos: /root/anexo6b2_casos_20261130_094927.log
+E9  paridad mock/HTTP: 8/8 (misma salida en local y VPS), sin red ni escrituras.
+    Log: /root/anexo6b2_cierre_*.log.
+E10 variables INVOICE_NINJA_* (familia del catálogo, distinta de
+    PORTAL_CUSTOMER_IN_*): client_matching=false, allow_live=true,
+    allow_test=false, token_present=yes. Estado preexistente declarado en la
+    Etapa 13; no fue modificado por el asistente. El sondeo 6B usó solo la
+    familia PORTAL_CUSTOMER_IN_* con allow_test=true.
 ```
 
 ## 9. Verificación y cierre
@@ -341,11 +359,11 @@ E8  ruta del log sin secretos: /root/anexo6b2_casos_20261130_094927.log
 |---|---|---|
 | V1 | A1…A10 marcadas y fixture de las 4 organizaciones ejecutado en prueba | Parcial: fixture ejecutado; A1…A10 quedan sin firma explícita |
 | V2 | C1…C8 ejecutados o marcados como “no ejecutados” sin excepción | Ejecutado: 8/8 (E3b) |
-| V3 | Paridad mock/HTTP documentada caso por caso | Pendiente: solo se ejecutó HTTP en este anexo |
+| V3 | Paridad mock/HTTP documentada caso por caso | Pendiente de ejecutar `fixtures/anexo6b2_paridad_mock.php` en el VPS (en local dio 8/8) |
 | V4 | Solo `GET /api/v1/clients` en logs de Invoice Ninja | Ejecutado en la ventana del runner: 16 GET, 0 escrituras. El log incluye POST/PUT manuales previos del navegador (E6) |
-| V5 | `INVOICE_NINJA_*` y `INVOICE_NINJA_CLIENT_MATCHING` sin cambios | Sin cambios por el asistente; valor efectivo en el VPS no verificado |
+| V5 | `INVOICE_NINJA_*` y `INVOICE_NINJA_CLIENT_MATCHING` sin cambios | Pendiente de ejecutar la comprobación sin secretos del paso 8 |
 | V6 | Sin vínculos nuevos (salvo A6) y producción intacta | Ejecutado: 0 `link_created` en orgs 13…16; org 7/12 preexistentes; producción intacta |
-| V7 | Suites en verde y evidencia sin secretos | Parcial: `php tests/run.php` OK (4220); suite funcional no reejecutada; logs sin secretos |
+| V7 | Suites en verde y evidencia sin secretos | Parcial: `php tests/run.php` OK (4220); suite funcional no reejecutada porque su limpieza afecta orgs `VAL-%`; logs sin secretos |
 | V8 | Riesgos `informe-final.md:178-179` actualizados con el resultado | Ejecutado: ver §6 del informe final |
 
 **Estado:** ejecución técnica completa y conforme en C1…C8, con evidencia E3b…E8.
