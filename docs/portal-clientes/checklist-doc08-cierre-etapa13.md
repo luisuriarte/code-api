@@ -113,7 +113,7 @@ códigos y conteos; no se pega HTML con secretos.
 |---|---|---|---|
 | H1 | `/es-AR/` | sin `5xx` | ✓ `200` |
 | H2 | `/docs?lang=es-AR` | sin `5xx` | ✓ `200` |
-| H3 | `/sitemap.xml` | contiene `<urlset` | ✗ `404`, sin `<urlset`; hallazgo SEO-02 abierto |
+| H3 | `/sitemap.xml` | contiene `<urlset` | ✓ reverificado el 2026-11-30 tras SEO-02: `200`, `content-type: application/xml; charset=UTF-8`, 1 `<urlset>`, 30 `<url>` y 30 `x-default`. El 2026-11-29 daba `404` |
 | H4 | `/robots.txt` | `200` | ✓ `200` |
 | H5 | `/es-AR/terminos`, `/es-AR/privacidad` | sin `5xx` | ✓ `200` / `200` |
 | H6 | `/solicitud` en `es-AR`, `en`, `pt-BR` | sin `5xx` | ✓ `404` / `404` / `404`; flag `PORTAL_SERVICE_REQUEST_LINK_ENABLED` ausente, default `false` (`portal/Config.php:90-92`), ruta no publicada |
@@ -121,8 +121,13 @@ códigos y conteos; no se pega HTML con secretos.
 | H8 | una `429` controlada | `429` + `Retry-After` | No ejecutada: requiere generar tráfico con clave de prueba; no se marca como aprobada |
 
 Se corrigieron las rutas del borrador: `/terminos`, `/privacidad` y `/forgot`
-son localizadas o pertenecen al portal de clientes. `/es-AR/sitemap` también
-devolvió `404`, coherente con H3. El detalle de los comandos quedó en
+son localizadas o pertenecen al portal de clientes. `/es-AR/sitemap` devolvió
+`404` el 2026-11-29, coherente con H3; la canónica acordada en DOC-01 es
+`/sitemap.xml`, no esa ruta. H3 se cerró el 2026-11-30 bajo
+`docs/portal-clientes/acta-autorizacion-seo02-sitemap-xml.md`: un primer intento
+con `try_files /sitemap.php =404;` sirvió el fuente PHP como estático y fue
+revertido; la directiva vigente es `rewrite ^ /sitemap.php last;` en el bloque
+HTTPS de `med.origen.ar.conf`. El detalle de los comandos quedó en
 `docs/validation/logs/doc08_restore_20261129.log`; como `.gitignore` excluye
 `*.log`, ese archivo es un artefacto local y la evidencia relevante queda
 transcrita en este checklist.
@@ -134,13 +139,14 @@ transcrita en este checklist.
 | R1…R5 completados sin secretos | Completos |
 | Ensayo S1…S8 ejecutado en base aislada | Ejecutado con éxito; base aislada conservada |
 | Runbook P1…P11 publicado | Borrador operativo; P1, P3 y fecha de revisión pendientes |
-| H1…H8 verificados en el VPS | H1, H2, H4, H5, H6 y H7 conformes; H3 abierto (SEO-02); H8 no ejecutado |
+| H1…H8 verificados en el VPS | H1, H2, H3, H4, H5, H6 y H7 conformes (H3 cerrado el 2026-11-30 tras SEO-02); H8 no ejecutado |
 | `informe-ejecucion-etapa-13.md` actualizado con la evidencia | Hecho |
 | `docs/audit/informe-final.md` con DOC-08 marcado como cerrado con reservas | Hecho |
 
 **DOC-08 se cierra en cuanto a registro y ensayo de restauración: los dos datos
 que faltaban están completos y el dump se restauró con éxito en base aislada, sin
 tocar las bases operativas.** Queda con reservas porque el runbook todavía no
-tiene responsables asignados, `/sitemap.xml` sigue en `404` (SEO-02) y la `429`
-no se probó. No se marca como plenamente aprobado ni implica autorización para
-operar en producción.
+tiene responsables asignados y la `429` no se probó. SEO-02 quedó cerrado el
+2026-11-30: `/sitemap.xml` responde `200` con 30 URLs y 30 `x-default`. No se
+marca como plenamente aprobado ni implica autorización para operar en
+producción.

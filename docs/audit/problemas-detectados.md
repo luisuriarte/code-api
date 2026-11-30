@@ -204,6 +204,7 @@
 - **Prioridad:** **P1**.
 - **Solución propuesta:** Generar el sitemap desde un registro único de rutas públicas canónicas; incluir `/uvr`, `/solicitud` y fichas estables si no son `noindex`; verificar el despliegue de `web/sitemap.php` y la regla de rewrite en el VPS; separar exclusiones legítimas de olvidos.
 - **Archivos afectados:** `web/sitemap.php`, `web/.htaccess`, `portal/Router.php`, `web/uvr.php`, `portal/Config.php`, `tests/run.php`, configuración del VPS.
+- **Resolución (2026-11-30):** cerrado. El generador ya publica 30 URLs canónicas (incluye `/uvr?lang=`; `/solicitud` queda fuera mientras el flag esté en `false`). La causa del 404 era que nginx ignora `web/.htaccess`; bajo acta firmada S1…S5 se agregó `location = /sitemap.xml { rewrite ^ /sitemap.php last; }` en `med.origen.ar.conf`. Verificación: `200`, `application/xml; charset=UTF-8`, 30 `<url>` y 30 `x-default`. Un intento previo con `try_files` sirvió el fuente PHP como estático y fue revertido. Ver `docs/portal-clientes/acta-autorizacion-seo02-sitemap-xml.md`.
 
 ### LEG-01 — “Términos” y “Privacidad” apuntan al mismo `mailto:` y no hay documentos legales
 - **Área:** Legal / cumplimiento / consentimiento.
@@ -689,7 +690,7 @@
 - **Prioridad:** **P3**.
 - **Solución propuesta:** Completar los hashes y los datos de registro, ensayar un restore en base aislada y publicar un runbook de incidentes con responsables y criterios de rollback. Sin ejecutar nada contra producción sin autorización.
 - **Archivos afectados:** `docs/portal-clientes/informe-ejecucion-etapa-13.md`, `docs/portal-clientes/plan-backup-rollback-etapa4.md`, nuevo runbook.
-- **Resolución (2026-11-29):** cerrado con reservas. Hash del dump y DSNs completados; `pg_restore` ensayado con éxito en `origen_codes_portal_clientes_doc08_restore` (23 tablas, 15 triggers), sin tocar las bases operativas ni reejecutar `V10.002`. Runbook publicado como borrador con responsables/canal pendientes; `/sitemap.xml` sigue en `404` (SEO-02) y la `429` no se ejecutó. Ver `checklist-doc08-cierre-etapa13.md` (evidencia transcrita) y, en el VPS, `docs/validation/logs/doc08_restore_20261129.log` (artefacto local ignorado por `.gitignore`).
+- **Resolución (2026-11-29):** cerrado con reservas. Hash del dump y DSNs completados; `pg_restore` ensayado con éxito en `origen_codes_portal_clientes_doc08_restore` (23 tablas, 15 triggers), sin tocar las bases operativas ni reejecutar `V10.002`. Runbook publicado como borrador con responsables/canal pendientes y la `429` no se ejecutó. SEO-02 se cerró el 2026-11-30 bajo acta firmada: `/sitemap.xml` responde `200` con 30 URLs y 30 `x-default`. Ver `checklist-doc08-cierre-etapa13.md` (evidencia transcrita) y, en el VPS, `docs/validation/logs/doc08_restore_20261129.log` (artefacto local ignorado por `.gitignore`).
 
 ---
 
