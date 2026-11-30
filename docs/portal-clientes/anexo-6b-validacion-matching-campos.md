@@ -359,7 +359,7 @@ E10 variables INVOICE_NINJA_* (familia del catálogo, distinta de
 |---|---|---|
 | V1 | A1…A10 marcadas y fixture de las 4 organizaciones ejecutado en prueba | Parcial: fixture ejecutado; A1…A10 quedan sin firma explícita |
 | V2 | C1…C8 ejecutados o marcados como “no ejecutados” sin excepción | Ejecutado: 8/8 (E3b) |
-| V3 | Paridad mock/HTTP documentada caso por caso | Pendiente de ejecutar `fixtures/anexo6b2_paridad_mock.php` en el VPS (en local dio 8/8) |
+| V3 | Paridad mock/HTTP documentada caso por caso | Ejecutado: 8/8 en local y VPS (E9) |
 | V4 | Solo `GET /api/v1/clients` en logs de Invoice Ninja | Ejecutado en la ventana del runner: 16 GET, 0 escrituras. El log incluye POST/PUT manuales previos del navegador (E6) |
 | V5 | `INVOICE_NINJA_*` y `INVOICE_NINJA_CLIENT_MATCHING` sin cambios | Pendiente de ejecutar la comprobación sin secretos del paso 8 |
 | V6 | Sin vínculos nuevos (salvo A6) y producción intacta | Ejecutado: 0 `link_created` en orgs 13…16; org 7/12 preexistentes; producción intacta |
