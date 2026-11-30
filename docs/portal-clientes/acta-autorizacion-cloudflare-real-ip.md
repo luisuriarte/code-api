@@ -377,5 +377,5 @@ ejecutar aquí: retirar `api.origen.ar.conf.bak.20261122155423` de
 `sites-enabled` (ya registrado en SEG-10) y corregir
 `tools/rotar_clave_api.sh` (checklist H8 §8.3). El retiro del `.bak` se ejecutó
 el 2026-11-30 bajo `acta-autorizacion-limpieza-vhost-y-rotacion.md` §A (B1…B5,
-A.3 conforme); la corrección del script sigue pendiente de publicación (§K,
-K1…K5 firmadas, K.3 no conforme).
+A.3 conforme); la corrección del script se publicó y verificó el 2026-11-30
+(§K, K1…K5 firmadas, K.3 conforme).

@@ -312,10 +312,10 @@ no accedió al VPS y solo transcribió la evidencia aportada.
 2. **Clave interna:** la clave anterior de `/root/.origen_api_key` duplicaba
    `API_INTERNAL_KEY` y autenticaba como `id=0` (cupo 100), shadowing el cupo
    del cliente `id=1`. Ya resuelta por la rotación del acta R1…R4.
-3. **Script de rotación:** `tools/rotar_clave_api.sh` redirige la salida
-   completa de `psql -Atc ... RETURNING api_key`, que incluye el command tag
-   `UPDATE 1` como segunda línea. Debe leerse solo la primera línea. El script
-   no se modificó en el VPS; su corrección quedó preparada en local bajo
-   `acta-autorizacion-limpieza-vhost-y-rotacion.md` §K (K1…K5 firmadas), sin
-   rotar credenciales. K.3 no conforme: el VPS aún tiene el script anterior
-   (hash `7815bb81…451a1`).
+3. **Script de rotación — cerrada el 2026-11-30:** `tools/rotar_clave_api.sh`
+   redirigía la salida completa de `psql -Atc ... RETURNING api_key`, que incluye
+   el command tag `UPDATE 1` como segunda línea. Bajo
+   `acta-autorizacion-limpieza-vhost-y-rotacion.md` §K (K1…K5 firmadas) se corrigió
+   para escribir solo la primera línea; se publicó y verificó con hash
+   `f0449c9abcbbb050bfba08829c8dfd345df5b1fa203f8ee9ab348c84a756d9ac` y
+   `bash -n` sin errores, sin rotar credenciales. Ver §K.8 del acta.

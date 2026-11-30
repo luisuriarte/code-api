@@ -1,8 +1,7 @@
 # Acta de autorización — retiro del vhost `.bak` y corrección de `tools/rotar_clave_api.sh`
 
-> **Estado (2026-11-30): AMBAS SECCIONES FIRMADAS (B1…B5 y K1…K5).**
-> **Sección A ejecutada y cerrada.** Pendiente: verificación K.3 en el VPS;
-> la edición local del script quedó registrada en K.6.
+> **Estado: CERRADA el 2026-11-30** (B1…B5 y K1…K5 firmadas; A.3 y K.3
+> conformes). No se ejecutó ningún rollback. El asistente no accedió al VPS.
 > **Fecha del borrador:** 2026-11-30.
 > **Responsable de firmar y ejecutar:** responsable del proyecto, con acceso al VPS.
 > **Origen:** `docs/portal-clientes/checklist-seg10-proxy-hsts-csp.md` §E5b/E5c;
@@ -291,22 +290,31 @@ api_auth=200
 ```
 
 `api_auth=200` confirma que la clave vigente autentica al leer solo la primera
-línea de `/root/.origen_api_key`. Sin embargo, **el hash del VPS sigue siendo el
-anterior** (`7815bb81…451a1`), es decir, el script corregido de K.2 todavía no
-se subió: el cambio sigue sin commitear en el repositorio local.
+línea de `/root/.origen_api_key`. En ese momento **el hash del VPS seguía siendo
+el anterior** (`7815bb81…451a1`), por lo que K.3 quedó temporariamente sin
+aprobar. No se rotó ninguna credencial ni se imprimió la clave.
 
-Por lo tanto **K.3 no se marca conforme**. Falta publicar el script corregido y
-repetir la verificación; el hash esperado en el VPS es
-`f0449c9abcbbb050bfba08829c8dfd345df5b1fa203f8ee9ab348c84a756d9ac`. No se
-rotó ninguna credencial ni se imprimió la clave.
+### K.8 Verificación definitiva (2026-11-30)
+
+Tras publicar el script corregido, el responsable aportó:
+
+```text
+sha256sum=f0449c9abcbbb050bfba08829c8dfd345df5b1fa203f8ee9ab348c84a756d9ac  tools/rotar_clave_api.sh
+bash -n → sin salida (OK)
+```
+
+Coincide con el hash calculado en K.6 y `bash -n` no informa errores. **K.3
+conforme.** La comprobación `api_auth=200` de K.7 sigue vigente: no se rotó la
+clave en esta ventana. No se ejecutó el rollback; la versión previa del script
+sigue disponible para restaurar si hiciera falta.
 
 ## Cierre
 
 | Sección | Firmas | Ejecución | Estado |
 |---|---|---|---|
 | A — vhost `.bak` | B1…B5 | Ejecutada el 2026-11-30; A.3 conforme | Cerrada; rollback no ejecutado |
-| K — script de rotación | K1…K5 | Editado en local; el VPS aún tiene el script anterior (hash `7815bb81…451a1`) | Firmada; K.3 no conforme |
+| K — script de rotación | K1…K5 | Publicado y verificado el 2026-11-30; hash y `bash -n` conformes | Cerrada; rollback no ejecutado |
 
-A.3 está conforme con la evidencia transcripta arriba. K.3 sigue sin aprobar:
-el VPS todavía no tiene el script corregido. La decisión de commitear o publicar
-corresponde al responsable.
+A.3 y K.3 están conformes con la evidencia transcripta. No se rotaron
+credenciales, no se imprimieron secretos y no se ejecutó ningún rollback. La
+decisión de commitear o publicar correspondió al responsable.
