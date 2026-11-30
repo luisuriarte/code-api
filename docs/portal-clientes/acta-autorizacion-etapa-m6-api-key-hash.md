@@ -3,8 +3,9 @@
 > **Estado (2026-11-30): FIRMADA (D1…D10); EJECUCIÓN EN CURSO CON DESVÍO.**
 > `V11.001 up` se aplicó en `origen_codes` sin que existiera el backup previo
 > exigido por D2: el `pg_dump` falló por `Permission denied` al escribir en
-> `/root`. El responsable autorizó hacer un backup inmediato y continuar.
-> **No rotar ni cerrar M6 hasta registrar ese backup y su hash.**
+> `/root`. El responsable autorizó hacer un backup inmediato; se registró como
+> **post-cambio**, no como backup previo. **Falta la rotación de prueba para
+> cerrar M6.**
 > **Fecha del borrador:** 2026-11-29. **Firma:** 2026-11-30.
 > **Autorizado por:** responsable del proyecto.
 > **Relación:** continuación de la Etapa 8 (`acta-autorizacion-etapa-8.md`),
@@ -135,9 +136,15 @@ siguieron funcionando.
 El backup previo exigido por D2 **no existe**: `pg_dump` no pudo escribir en
 `/root` y `sha256sum` no encontró el archivo. El procedimiento debió detenerse
 antes de `ALTER TABLE` según el §5, pero se continuó. No hay backup *anterior* a
-la migración; por decisión del responsable se hará un **backup inmediato
-post-cambio**, que se documentará como tal y no se presentará como backup
-previo. No se ejecutó rollback: no había nada que restaurar y la migración no
+la migración; por decisión del responsable se hizo un **backup inmediato
+post-cambio**, documentado como tal y no como backup previo:
+
+```text
+archivo=/tmp/origen_codes.post-m6.20261130_133215.dump
+sha256sum=08ebcd3785c5c9e1ba021c552049123c82969d73179d6213f1cd8c0ef0bc83d0
+```
+
+No se ejecutó rollback: no había nada que restaurar y la migración no
 destruyó datos.
 
 ### 6.3 Estado de comprobaciones
@@ -146,7 +153,7 @@ destruyó datos.
 |---|---|
 | Autorización D1…D10 | Conforme (firmadas el 2026-11-30) |
 | Backup previo y hash SHA-256 | **No conforme**: `pg_dump` falló; no hay archivo ni hash |
-| Backup inmediato post-cambio y hash SHA-256 | Pendiente; autorizado por el responsable |
+| Backup inmediato post-cambio y hash SHA-256 | Conforme; `/tmp/origen_codes.post-m6.20261130_133215.dump`, SHA-256 `08ebcd37…0bc83d0` |
 | `API_KEY_PEPPER` configurado sin valor versionado | Conforme (solo presencia verificada) |
 | `V11.001 up` aplicado en `origen_codes` | Conforme (transacción completada) |
 | Verificación `SELECT`-only | Conforme para columnas, nulabilidad y conteos; privilegios no verificados |
