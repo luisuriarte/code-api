@@ -97,10 +97,10 @@ include snippets/cloudflare-realip.conf;
 
 No editar `api.origen.ar.conf.bak.*` ni ningún archivo `med.origen.ar.conf`.
 
-**Ejecución del 2026-11-30:** se completaron las precondiciones y el backup,
-pero **no se creó el snippet ni se insertó el `include`**. El `nginx -t &&
-systemctl reload nginx` subsiguiente recargó la configuración sin cambios. Por
-eso C1 no es conforme y C4 solo sirve como línea base. Ver §3bis.
+**Ejecución del 2026-11-30:** la primera ventana completó precondiciones y
+backup pero no aplicó el cambio (§3bis). La aplicación real se hizo entre las
+12:44 y 12:46 (§3ter): snippet creado, `include` insertado, `nginx -t` y
+`reload` correctos. C1 y C4 ya son conformes; C5 queda pendiente.
 
 ## 3. Precondiciones (solo lectura)
 
@@ -185,8 +185,17 @@ comprobación aprobada.
   250, **22** líneas `set_real_ip_from` en 331–352 y
   `real_ip_header CF-Connecting-IP;` en 353, una directiva por línea. El `.bak`
   sigue sin directivas `real_ip*`.
-- C4 todavía no se repitió después de la corrección; la línea base de §3bis
-  sigue siendo la única evidencia de tráfico de esta ventana.
+- **C4 conforme:** `client_ip=2a02:c207:2335:4071::1` y
+  `expected_hash=e9e1a46d87844bb679cbaa84bd9c361626cc1d87865582e8edf7d48a6c566237`.
+  21 peticiones en paralelo por Cloudflare entre
+  `1796053649.183528938` y `1796053649.407891850`: 20 × `200` y 1 × `429`
+  (`req=07`) con `retry_after=1` y `"code":"rate_limit_exceeded"`.
+  `state={"window":1796053649,"count":20}`. `edge_ips` incluye las 17 IPs de
+  borde más `2a02:c207:2335:4071::1`: el access log ya registra la IP real del
+  cliente, prueba de que `real_ip_header CF-Connecting-IP` está activo. Sin
+  `5xx`. Log: `/root/h8cf_<marca de tiempo>.log`.
+- C5 pendiente de repetir después del cambio (la evidencia de §3bis es anterior
+  a la aplicación).
 
 ## 4. Verificación posterior
 
