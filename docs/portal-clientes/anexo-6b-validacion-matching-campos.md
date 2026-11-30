@@ -305,26 +305,51 @@ E3b casos ejecutados:      8/8, sobre 4 organizaciones (2026-11-30,
     C6 org14 needs_review/email_only_match/1/contact       6a47a9965c50 review=4
     C7 org15 needs_review/multiple_candidates/2/legal_name f9981c299a4f,922b45984de4 review=5
     C8 org16 exact/exact_match/1/tax_id      aa42aa6205a5  review=-
-E4  eventos/auditoría antes y después (conteos por operación):
-E5  claves presentes / ausentes en la respuesta:
-E6  métodos HTTP observados en logs de Invoice Ninja (solo GET /clients):
-E7  php tests/run.php:     suite funcional:
-E8  ruta del log sin secretos:
+E4  eventos/auditoría después (antes: 0 filas en las 3 consultas):
+    link_event org13 search/success=3; org14 search/success=2 +
+    review_requested/success=1; org15 search/success=1 +
+    review_requested/success=1; org16 search/success=1.
+    Total: 7 search/success + 2 review_requested/success.
+    audit_log: org13=3, org14=2, org15=1, org16=1 de
+    commercial.client_search/success (total 7).
+    duplicate_review: org14 pending=1 (review_id=4), org15 pending=1
+    (review_id=5).
+    Sin link_created/linked_from_review/unlinked en orgs 13…16. La consulta
+    separada mostró link_created en org 7 y org 12: son los vínculos
+    preexistentes de la Etapa 6B, no nuevos.
+E5  claves presentes / ausentes: no se repitió el inventario en esta ejecución;
+    se reutiliza el verificado en el acta 6B §3.2 (id, number, id_number,
+    vat_number, name, display_name, contacts[].email; ausentes
+    tax_id_normalized y legal_name). No se transcriben valores reales.
+E6  métodos HTTP: 16 GET /api/v1/clients entre 09:49:27 y 09:49:34 del
+    2026-11-30, con User-Agent vacío (curl), parámetros id_number, vat_number,
+    name, number y email. 0 escrituras del runner en esa ventana. El log
+    /var/log/nginx/gestion.uriarte.ar.access.log también registra POST y PUT
+    /api/v1/clients entre 09:04 y 09:18 con User-Agent Mozilla: son las altas
+    manuales de clientes hechas por el responsable, anteriores al sondeo y
+    ajenas al runner (mismo criterio que acta 6B:209-212).
+    Control 6.º cliente: exact/exact_match n=1, hash 546de1fa9f6f.
+    Org 7: link active, matched_by=manual, admin_actor_user_id=2 (sin cambio).
+E7  php tests/run.php: OK: 4220 comprobaciones (VPS y local).
+    Suite funcional (49 comprobaciones): no reejecutada en este anexo.
+E8  ruta del log sin secretos: /root/anexo6b2_casos_20261130_094927.log
 ```
 
 ## 9. Verificación y cierre
 
 | # | Comprobación | Estado |
 |---|---|---|
-| V1 | A1…A10 marcadas y fixture de las 4 organizaciones ejecutado en prueba | ☐ |
-| V2 | C1…C8 ejecutados o marcados como “no ejecutados” sin excepción | ☐ |
-| V3 | Paridad mock/HTTP documentada caso por caso | ☐ |
-| V4 | Solo `GET /api/v1/clients` en logs de Invoice Ninja | ☐ |
-| V5 | `INVOICE_NINJA_*` y `INVOICE_NINJA_CLIENT_MATCHING` sin cambios | ☐ |
-| V6 | Sin vínculos nuevos (salvo A6) y producción intacta | ☐ |
-| V7 | Suites en verde y evidencia sin secretos | ☐ |
-| V8 | Riesgos `informe-final.md:178-179` actualizados con el resultado | ☐ |
+| V1 | A1…A10 marcadas y fixture de las 4 organizaciones ejecutado en prueba | Parcial: fixture ejecutado; A1…A10 quedan sin firma explícita |
+| V2 | C1…C8 ejecutados o marcados como “no ejecutados” sin excepción | Ejecutado: 8/8 (E3b) |
+| V3 | Paridad mock/HTTP documentada caso por caso | Pendiente: solo se ejecutó HTTP en este anexo |
+| V4 | Solo `GET /api/v1/clients` en logs de Invoice Ninja | Ejecutado en la ventana del runner: 16 GET, 0 escrituras. El log incluye POST/PUT manuales previos del navegador (E6) |
+| V5 | `INVOICE_NINJA_*` y `INVOICE_NINJA_CLIENT_MATCHING` sin cambios | Sin cambios por el asistente; valor efectivo en el VPS no verificado |
+| V6 | Sin vínculos nuevos (salvo A6) y producción intacta | Ejecutado: 0 `link_created` en orgs 13…16; org 7/12 preexistentes; producción intacta |
+| V7 | Suites en verde y evidencia sin secretos | Parcial: `php tests/run.php` OK (4220); suite funcional no reejecutada; logs sin secretos |
+| V8 | Riesgos `informe-final.md:178-179` actualizados con el resultado | Ejecutado: ver §6 del informe final |
 
-El anexo **no se marca como cerrado** hasta completar V1…V8. Esta plantilla no
-autoriza operaciones: la firma de A1…A10 y la ejecución corresponden al
-responsable.
+**Estado:** ejecución técnica completa y conforme en C1…C8, con evidencia E3b…E8.
+El anexo **no se marca como cerrado** porque faltan la firma de A1…A10 (V1), la
+paridad mock/HTTP (V3), la reejecución de la suite funcional (V7) y la
+verificación efectiva de V5. Esta plantilla no autoriza operaciones: la firma
+de A1…A10 y la ejecución corresponden al responsable.
