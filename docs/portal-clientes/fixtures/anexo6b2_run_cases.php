@@ -50,6 +50,20 @@ if ($extraEnv !== '') {
 
 require $root . '/bootstrap.php';
 
+// CommercialAdminDatabase usa Portal\Config, cuyo autoloader no está en el
+// bootstrap raíz (sí en portal/bootstrap.php, que además inicia sesión). Se
+// registra aquí solo ese prefijo, sin efectos de sesión ni de i18n.
+spl_autoload_register(static function (string $class) use ($root): void {
+    $prefix = 'OrigenSalud\\Portal\\';
+    if (!str_starts_with($class, $prefix)) {
+        return;
+    }
+    $path = $root . '/portal/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+    if (is_file($path)) {
+        require_once $path;
+    }
+});
+
 function fail(string $message, int $code): void
 {
     fwrite(STDERR, "ABORTADO: {$message}\n");
@@ -65,11 +79,29 @@ try {
     $repository = new CommercialLinkRepository();
     $connection = $repository->connection();
 } catch (Throwable $exception) {
+    $cfg = \OrigenSalud\Portal\Config::commercialAdminDatabase();
+    $safeParts = [];
+    foreach (explode(';', $cfg['dsn']) as $part) {
+        $lower = strtolower($part);
+        if (str_starts_with($lower, 'host=') || str_starts_with($lower, 'port=') || str_starts_with($lower, 'dbname=')) {
+            $safeParts[] = $part;
+        }
+    }
+    $detail = $exception->getPrevious() instanceof Throwable
+        ? $exception->getPrevious()->getMessage()
+        : $exception->getMessage();
+    foreach ([$cfg['user'], $cfg['pass']] as $secret) {
+        if ($secret !== '') {
+            $detail = str_replace($secret, '[redactado]', $detail);
+        }
+    }
+    $detail = preg_replace('/password=[^;\s]+/i', 'password=[redactado]', $detail) ?? $detail;
     fail(
-        'No se pudo abrir la base comercial (COMMERCIAL_ADMIN_DB_DSN / '
-        . 'PORTAL_CUSTOMER_DB_DSN vacío o inválido): ' . $exception->getMessage()
-        . '. Cargá el entorno seguro con ANEXXO6B2_ENV_FILE=/ruta/al/archivo . '
-        . 'No se ejecutó ninguna búsqueda.',
+        'No se pudo abrir la base comercial. pdo_pgsql='
+        . (extension_loaded('pdo_pgsql') ? 'yes' : 'no')
+        . ' dsn_seguro=' . implode(';', $safeParts)
+        . ' detalle=' . $detail
+        . '. No se ejecutó ninguna búsqueda.',
         2
     );
 }

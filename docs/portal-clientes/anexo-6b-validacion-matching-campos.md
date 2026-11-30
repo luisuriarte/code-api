@@ -201,7 +201,7 @@ Tasa de vacíos (currency, custom_value1..4):
 
    ```bash
    cd /var/www/html/origen.ar/code-api
-   php -r 'require "bootstrap.php"; $c=OrigenSalud\Portal\Config::commercialAdminDatabase(); echo "dsn_present=",($c["dsn"]!==""?"yes":"no")," user_present=",($c["user"]!==""?"yes":"no")," pass_present=",($c["pass"]!==""?"yes":"no"),PHP_EOL;'
+   php -r 'require "bootstrap.php"; require "portal/Config.php"; $c=OrigenSalud\Portal\Config::commercialAdminDatabase(); echo "dsn_present=",($c["dsn"]!==""?"yes":"no")," user_present=",($c["user"]!==""?"yes":"no")," pass_present=",($c["pass"]!==""?"yes":"no"),PHP_EOL;'
    ANEXXO6B2_ENV_FILE=/root/etapa6b_cliente.env \
      php docs/portal-clientes/fixtures/anexo6b2_run_cases.php all 2>&1 \
      | tee /root/anexo6b2_casos_$(date +%Y%m%d_%H%M%S).log
@@ -219,9 +219,18 @@ Tasa de vacíos (currency, custom_value1..4):
 
    **Primer intento (2026-11-30, no contabilizado):** `mode=http` y
    `httpEnabled=true`, snapshots en 0 filas, pero el runner abortó con
-   `commercial_database_unavailable` (DSN comercial vacío) **antes** de abrir
-   cualquier búsqueda. No se generaron eventos, auditorías ni revisiones; no
-   hay nada que deshacer y C1…C8 siguen sin ejecutar.
+   `commercial_database_unavailable` **antes** de abrir cualquier búsqueda.
+   La causa fue que el bootstrap raíz no registra el autoloader de
+   `OrigenSalud\Portal\`: `class_exists(Portal\Config)` devolvió `false` y
+   `commercialAdminDatabase()` entregó un DSN vacío. El runner ya registra ese
+   prefijo sin iniciar sesión. No se generaron eventos, auditorías ni
+   revisiones; no hay nada que deshacer y C1…C8 siguen sin ejecutar.
+
+   **Segundo intento (2026-11-30, no contabilizado):** con el autoloader
+   corregido, `dsn_present=yes`, `user_present=yes` y `pass_present=yes`, pero
+   `new PDO()` falló y el runner abortó antes de buscar. El runner ahora
+   imprime `pdo_pgsql`, las partes no sensibles del DSN y el detalle de PDO con
+   usuario/contraseña redactados. Tampoco generó eventos ni revisiones.
 
    Reejecutar acumula eventos/revisiones; para E4 conviene correr `all` una
    sola vez. El formulario de `/admin/commercial` no envía `number` ni acepta
