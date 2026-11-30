@@ -49,7 +49,7 @@
 - Etapa 8: `docs/portal-clientes/acta-autorizacion-etapa-8.md`.
 - Etapa 10: `docs/portal-clientes/acta-autorizacion-etapa-10.md`.
 - Etapa 13: `docs/portal-clientes/acta-autorizacion-etapa-13.md` (base operativa separada de `origen_codes`).
-- Evolución M6 (V11.001): **acta de despliegue y rotación pendiente**. El artefacto está preparado, pero no hay autorización para ejecutarlo ni se ejecuta en esta auditoría. Borrador: `docs/portal-clientes/acta-autorizacion-etapa-m6-api-key-hash.md`.
+- Evolución M6 (V11.001): `docs/portal-clientes/acta-autorizacion-etapa-m6-api-key-hash.md` (D1…D10 firmadas el 2026-11-30). Queda **autorizada pero no ejecutada**: la migración no se aplicó ni se rotó ninguna credencial en esta auditoría.
 
 ## Orden de migraciones
 

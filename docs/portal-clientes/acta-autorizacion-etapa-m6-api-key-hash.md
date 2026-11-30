@@ -1,11 +1,11 @@
 # Acta de autorización — Evolución M6: hash de credenciales de la API propia (`V11.001`)
 
-> **Estado: BORRADOR. PENDIENTE DE AUTORIZACIÓN Y DE EJECUCIÓN.**
+> **Estado: FIRMADA el 2026-11-30 (D1…D10). PENDIENTE DE EJECUCIÓN.**
 > El artefacto SQL y el código de doble lectura están preparados, pero **no se
 > ejecutó ninguna migración ni se rotó ninguna credencial**. No marcar como
 > aprobada ninguna comprobación de la sección 6.
-> **Fecha del borrador:** 2026-11-29.
-> **Autorizado por:** pendiente del responsable del proyecto.
+> **Fecha del borrador:** 2026-11-29. **Firma:** 2026-11-30.
+> **Autorizado por:** responsable del proyecto.
 > **Relación:** continuación de la Etapa 8 (`acta-autorizacion-etapa-8.md`),
 > cierre condicionado `SEG-02` de `docs/audit/informe-final.md:43`.
 
@@ -51,18 +51,20 @@ Eso comprueba el código y los artefactos, **no la migración en la base**.
 
 | # | Decisión | Valor propuesto | Autorizado |
 |---|---|---|---|
-| D1 | Base objetivo | Únicamente `origen_codes`, con guarda de `current_database()` en `up` y `down` | ☐ |
-| D2 | Backup previo | `pg_dump -Fc` de `origen_codes` con hash SHA-256 registrado antes de cualquier `ALTER TABLE` | ☐ |
-| D3 | Pepper | Valor aleatorio nuevo en `API_KEY_PEPPER` del `.env` del servidor; nunca versionado, nunca impreso, nunca reutilizado | ☐ |
-| D4 | Ventana y rotación | Ventana de mantenimiento acordada; lista de credenciales a rotar y quién las entrega por canal seguro | ☐ |
-| D5 | Compatibilidad temporal | Sin backfill: las claves legacy siguen en `api_key` y se leen por doble lectura hasta su rotación | ☐ |
-| D6 | Revocación de claves rotadas | La rotación con hash pone `api_key = NULL`; la clave anterior deja de ser válida de inmediato | ☐ |
-| D7 | Recarga de PHP | `php8.5-fpm` recargado tras configurar el pepper, antes de crear/rotar credenciales | ☐ |
-| D8 | Rollback | Solo con revisión humana; si hay claves nuevas, la guarda impide revertir y no se fuerza | ☐ |
-| D9 | Alcance comercial | Sin escrituras en Invoice Ninja ni cambios en catálogos, `/admin` ni sitio público | ☐ |
-| D10 | Registro | Sin commit, push ni deploy por el asistente; el responsable decide | ☐ |
+| D1 | Base objetivo | Únicamente `origen_codes`, con guarda de `current_database()` en `up` y `down` | X |
+| D2 | Backup previo | `pg_dump -Fc` de `origen_codes` con hash SHA-256 registrado antes de cualquier `ALTER TABLE` | X |
+| D3 | Pepper | Valor aleatorio nuevo en `API_KEY_PEPPER` del `.env` del servidor; nunca versionado, nunca impreso, nunca reutilizado | X |
+| D4 | Ventana y rotación | Ventana acordada por el responsable el 2026-11-30. Única credencial a rotar: la de prueba `OFTAR · Verificación Browse/API` (`api_client_id=1`); la clave nueva se entrega desde el portal por el responsable, sin imprimirla | X |
+| D5 | Compatibilidad temporal | Sin backfill: las claves legacy siguen en `api_key` y se leen por doble lectura hasta su rotación | X |
+| D6 | Revocación de claves rotadas | La rotación con hash pone `api_key = NULL`; la clave anterior deja de ser válida de inmediato | X |
+| D7 | Recarga de PHP | `php8.5-fpm` recargado tras configurar el pepper, antes de crear/rotar credenciales | X |
+| D8 | Rollback | Solo con revisión humana; si hay claves nuevas, la guarda impide revertir y no se fuerza | X |
+| D9 | Alcance comercial | Sin escrituras en Invoice Ninja ni cambios en catálogos, `/admin` ni sitio público | X |
+| D10 | Registro | Sin commit, push ni deploy por el asistente; el responsable decide | X |
 
-**Sin D1, D2, D3 y D4 marcadas, no se ejecuta nada.**
+**D1…D10 firmadas el 2026-11-30.** La sección 4 queda autorizada; no se
+autorizan acciones fuera de `origen_codes`, la variable `API_KEY_PEPPER`, la
+recarga de `php8.5-fpm` ni la credencial de prueba `id=1`.
 
 ## 4. Procedimiento propuesto (solo tras autorización)
 

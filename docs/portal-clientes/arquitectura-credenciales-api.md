@@ -179,4 +179,4 @@ Solo después de autorización expresa:
 
 No crear tablas de metadatos, modificar `api_clients`, crear roles, ampliar grants, cambiar autenticación ni publicar gestión self-service sin aprobación explícita del propietario.
 
-**Estado vigente (2026-11-26):** la aprobación de la Etapa 8 autorizó el self-service en entorno de prueba y la excepción de escritura en `public.api_clients` (`origen_codes`). La activación en producción y la migración V11.001 de hash con pepper siguen pendientes de acta; el código implementa la doble lectura para no romper credenciales legacy.
+**Estado vigente (2026-11-30):** la aprobación de la Etapa 8 autorizó el self-service en entorno de prueba y la excepción de escritura en `public.api_clients` (`origen_codes`). La activación en producción sigue pendiente; la migración V11.001 de hash con pepper quedó autorizada por `acta-autorizacion-etapa-m6-api-key-hash.md` (D1…D10 firmadas) pero **no ejecutada**. El código implementa la doble lectura para no romper credenciales legacy.
