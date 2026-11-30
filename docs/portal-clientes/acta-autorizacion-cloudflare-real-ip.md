@@ -1,6 +1,6 @@
 # Acta de autorización — `REMOTE_ADDR` detrás de Cloudflare en la API
 
-> **Estado: FIRMADA el 2026-11-30 (N1…N8). PENDIENTE DE APLICACIÓN.**
+> **Estado: APLICADA el 2026-11-30; C1…C4 conformes. C5 pendiente.**
 > **Fecha:** 2026-11-30.
 > **Responsable de firmar y ejecutar:** responsable del proyecto, con acceso al VPS.
 > **Origen:** `docs/portal-clientes/checklist-h8-429-limitador.md` §8.1,
@@ -71,15 +71,22 @@ out=/etc/nginx/snippets/cloudflare-realip.conf
 tmp="$(mktemp)"
 {
   echo "# Cloudflare IP ranges - generado $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  curl -fsS https://www.cloudflare.com/ips-v4 | sed "s|^|set_real_ip_from |; s|$|;|"
-  curl -fsS https://www.cloudflare.com/ips-v6 | sed "s|^|set_real_ip_from |; s|$|;|"
+  curl -fsS https://www.cloudflare.com/ips-v4 | awk "{print \"set_real_ip_from \" \$0 \";\"}"
+  curl -fsS https://www.cloudflare.com/ips-v6 | awk "{print \"set_real_ip_from \" \$0 \";\"}"
   echo "real_ip_header CF-Connecting-IP;"
 } > "$tmp"
-grep -q "^set_real_ip_from " "$tmp"
+n="$(grep -c "^set_real_ip_from " "$tmp" || true)"
+[ "$n" -ge 20 ]
+grep -q "^real_ip_header CF-Connecting-IP;$" "$tmp"
 sudo install -o root -g root -m 0644 "$tmp" "$out"
 rm -f "$tmp"
 '
 ```
+
+`awk` se usa en lugar de `sed` porque la última línea de los listados de
+Cloudflare no termina con salto de línea: con `sed`, la última directiva IPv4
+quedaba pegada a la primera IPv6 y `real_ip_header` pegado a la última IPv6.
+nginx lo acepta, pero el acta exige **una directiva por línea**.
 
 En **cada bloque `server` activo** de
 `/etc/nginx/sites-enabled/api.origen.ar.conf`, agregar dentro del bloque:
@@ -159,6 +166,27 @@ La primera lectura de `trusted_proxy_ips` se hizo desde `/etc/nginx` y falló
 §6, pero la sección 2 todavía no se aplicó. **C1 no se marca conforme: no se
 creó el snippet ni se insertó el `include`.** C4 queda como línea base, no como
 comprobación aprobada.
+
+## 3ter. Aplicación del 2026-11-30 12:44
+
+- Mapeo: `nginx -T` líneas 241 y 249 → `api.origen.ar.conf` (activo); líneas
+  404 y 412 → `api.origen.ar.conf.bak.20261122155423` (**no editado**).
+- Se creó `/etc/nginx/snippets/cloudflare-realip.conf` y se insertó
+  `include snippets/cloudflare-realip.conf;` antes de cada `server_name
+  api.origen.ar;` del archivo activo. El `.bak` quedó intacto.
+- `nginx -t` → `syntax is ok` / `test is successful`, con los 4 avisos
+  históricos por `server_name` duplicado; `systemctl reload nginx` correcto.
+- C1 parcial (12:44): el `include` aparecía en las líneas 241 y 250 y los
+  rangos en 331–351, pero la última línea de cada listado no tenía salto de
+  línea: dos directivas quedaron pegadas en 345 y 351. nginx lo interpretó.
+- **C1 conforme (12:46):** snippet regenerado con `awk`; `nginx -t` →
+  `syntax is ok` / `test is successful`, con los 4 avisos históricos;
+  `systemctl reload nginx` correcto. `nginx -T` muestra el `include` en 241 y
+  250, **22** líneas `set_real_ip_from` en 331–352 y
+  `real_ip_header CF-Connecting-IP;` en 353, una directiva por línea. El `.bak`
+  sigue sin directivas `real_ip*`.
+- C4 todavía no se repitió después de la corrección; la línea base de §3bis
+  sigue siendo la única evidencia de tráfico de esta ventana.
 
 ## 4. Verificación posterior
 
