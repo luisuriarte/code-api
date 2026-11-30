@@ -232,6 +232,13 @@ Tasa de vacíos (currency, custom_value1..4):
    imprime `pdo_pgsql`, las partes no sensibles del DSN y el detalle de PDO con
    usuario/contraseña redactados. Tampoco generó eventos ni revisiones.
 
+   **Tercer intento (2026-11-30, no contabilizado):** la conexión PDO abrió y
+   las filas 13…16 existen y están `active` tanto por `psql` como por la misma
+   conexión PHP. El fallo fue del guard del runner: `findOrganization()` no
+   selecciona `code` (`CommercialLinkRepository.php:27-31`) y la comparación
+   quedaba vacía. El guard ya consulta `code`/`status` directamente. Tampoco
+   generó eventos ni revisiones.
+
    Reejecutar acumula eventos/revisiones; para E4 conviene correr `all` una
    sola vez. El formulario de `/admin/commercial` no envía `number` ni acepta
    un CUIT inválido, por eso no alcanza para C3/C4

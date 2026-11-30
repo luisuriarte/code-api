@@ -106,7 +106,10 @@ try {
     );
 }
 
-$currentDatabase = (string) $connection->query('SELECT current_database()')->fetchColumn();
+$serverInfo = $connection->query(
+    'SELECT current_database() AS db, inet_server_addr() AS addr, inet_server_port() AS port'
+)->fetch(PDO::FETCH_ASSOC);
+$currentDatabase = (string) ($serverInfo['db'] ?? '');
 if ($currentDatabase !== $database) {
     fail("base efectiva={$currentDatabase}; se requiere {$database}. Revisar COMMERCIAL_ADMIN_DB_DSN / PORTAL_CUSTOMER_DB_DSN. No se ejecutó ninguna búsqueda.", 2);
 }
@@ -131,10 +134,28 @@ $expectedOrgs = [
     15 => ['C', 'ANEXO6B2-C'],
     16 => ['D', 'ANEXO6B2-D'],
 ];
+$visibleRows = $connection->query(
+    "SELECT id, code, status FROM os_customer.organization WHERE code LIKE 'ANEXO6B2-%' ORDER BY id"
+)->fetchAll(PDO::FETCH_ASSOC);
+$visible = [];
+foreach ($visibleRows as $row) {
+    $visible[] = ($row['id'] ?? '?') . ':' . ($row['code'] ?? '?') . ':' . ($row['status'] ?? '?');
+}
+$server = ($serverInfo['addr'] ?? 'socket') . ':' . ($serverInfo['port'] ?? '-');
+
+$orgStatement = $connection->prepare(
+    'SELECT code, status FROM os_customer.organization WHERE id = :id'
+);
 foreach ($expectedOrgs as $id => [$letter, $code]) {
-    $org = $repository->findOrganization($id);
+    $orgStatement->execute([':id' => $id]);
+    $org = $orgStatement->fetch(PDO::FETCH_ASSOC);
     if (!is_array($org) || ($org['code'] ?? '') !== $code || ($org['status'] ?? '') !== 'active') {
-        fail("organización {$letter} (id={$id}, code={$code}) no encontrada o no activa. No se ejecutó ninguna búsqueda.", 5);
+        fail(
+            "organización {$letter} (id={$id}, code={$code}) no encontrada o no activa. "
+            . "db={$currentDatabase} server={$server} filas_visibles=" . ($visible === [] ? 'ninguna' : implode(', ', $visible))
+            . '. No se ejecutó ninguna búsqueda.',
+            5
+        );
     }
 }
 
