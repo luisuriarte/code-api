@@ -300,12 +300,15 @@ no accedió al VPS y solo transcribió la evidencia aportada.
 
 ## 8. Reservas registradas
 
-1. **CDN:** en la prueba por Cloudflare, `REMOTE_ADDR` era la IP del borde y
-   varió entre ~13 direcciones; el cupo PHP por cliente y el `limit_req` de
-   nginx por `$binary_remote_addr` quedan divididos por borde. Corregirlo
-   cambia el significado de `REMOTE_ADDR` en todas las capas y requiere acta.
-   Acta firmada N1…N8: `acta-autorizacion-cloudflare-real-ip.md`; pendiente de
-   aplicación.
+1. **CDN — cerrada el 2026-11-30:** en la prueba original por Cloudflare,
+   `REMOTE_ADDR` era la IP del borde y varió entre ~13 direcciones, por lo que
+   el cupo PHP por cliente y el `limit_req` de nginx por `$binary_remote_addr`
+   quedaban divididos. Bajo acta firmada N1…N8 se aplicó `real_ip` solo a
+   `api.origen.ar` con los rangos oficiales y `CF-Connecting-IP`. Verificación:
+   `real_ip_header` activo en nginx, `state.count=20` para el hash del cliente
+   real `2a02:c207:2335:4071::1` y `429` con `Retry-After: 1` también **a través
+   de Cloudflare**, sin `5xx` ni afectación del portal. Ver
+   `acta-autorizacion-cloudflare-real-ip.md` §3ter y §7.
 2. **Clave interna:** la clave anterior de `/root/.origen_api_key` duplicaba
    `API_INTERNAL_KEY` y autenticaba como `id=0` (cupo 100), shadowing el cupo
    del cliente `id=1`. Ya resuelta por la rotación del acta R1…R4.

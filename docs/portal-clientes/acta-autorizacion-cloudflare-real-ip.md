@@ -1,6 +1,6 @@
 # Acta de autorización — `REMOTE_ADDR` detrás de Cloudflare en la API
 
-> **Estado: APLICADA el 2026-11-30; C1…C4 conformes. C5 pendiente.**
+> **Estado: CERRADA el 2026-11-30 (N1…N8 firmadas, C1…C6 conformes).**
 > **Fecha:** 2026-11-30.
 > **Responsable de firmar y ejecutar:** responsable del proyecto, con acceso al VPS.
 > **Origen:** `docs/portal-clientes/checklist-h8-429-limitador.md` §8.1,
@@ -194,8 +194,9 @@ comprobación aprobada.
   borde más `2a02:c207:2335:4071::1`: el access log ya registra la IP real del
   cliente, prueba de que `real_ip_header CF-Connecting-IP` está activo. Sin
   `5xx`. Log: `/root/h8cf_<marca de tiempo>.log`.
-- C5 pendiente de repetir después del cambio (la evidencia de §3bis es anterior
-  a la aplicación).
+- **C5 conforme (post-cambio):** `spoof_http=200`, `spoof_https=200`,
+  `api_unauth=401`, `sitio=200`, `sitemap=200` y `no_rate_limiter_errors`.
+  La guardia HTTPS del portal sigue intacta y no hay `5xx` ni errores nuevos.
 
 ## 4. Verificación posterior
 
@@ -314,10 +315,9 @@ Esperado: sin `5xx`; `sitemap=200`; sin errores nuevos del limitador.
 
 ### C6 — Cierre documental
 
-Transcribir C1…C5 en este acta y en
-`docs/portal-clientes/checklist-h8-429-limitador.md` §8, y actualizar
-`docs/audit/informe-final.md:44,165,183` para retirar la reserva. Solo entonces
-se puede dar por cerrada la reserva de Cloudflare.
+**C6 conforme:** C1…C5 están transcritos en esta acta (§3ter) y en
+`docs/portal-clientes/checklist-h8-429-limitador.md` §8; la reserva se retiró de
+`docs/audit/informe-final.md` y `docs/audit/problemas-detectados.md`.
 
 ## 5. Rollback
 
@@ -354,5 +354,25 @@ toca la clave rotada ni ningún dato de `origen_codes`.
 | N7 | Acepto la verificación C1…C6 con la clave de prueba, sin imprimir secretos | X |
 | N8 | Acepto el rollback de la sección 5 si falla cualquier comprobación | X |
 
-**N1…N8 firmadas el 2026-11-30. Queda autorizada la sección 2; no se autorizan
+**N1…N8 firmadas el 2026-11-30. Quedó autorizada la sección 2; no se autorizan
 cambios adicionales.**
+
+## 7. Cierre (2026-11-30)
+
+| # | Comprobación | Estado |
+|---|---|---|
+| C1 | `include` solo en `api.origen.ar.conf`, 22 rangos y `real_ip_header` en líneas separadas | Conforme |
+| C2 | Guardia HTTPS del portal: `200/200`, `trusted_proxy_ips=127.0.0.1` sin rangos CF | Conforme |
+| C3 | Cliente real `2a02:c207:2335:4071::1`; hash `e9e1a46d…6237` | Conforme |
+| C4 | 20 × `200`, 1 × `429` con `Retry-After: 1`; `state.count=20`; sin `5xx` | Conforme |
+| C5 | `401` / `200` / `200` y `no_rate_limiter_errors` | Conforme |
+| C6 | Evidencia transcrita y reserva retirada del informe y del registro de problemas | Conforme |
+
+No se ejecutó el rollback; el backup `20261130_114812` sigue disponible. No se
+tocaron `.env`, PostgreSQL, PHP ni el portal de clientes; el sitio público no
+se modificó. El asistente no accedió al VPS ni imprimió secretos.
+
+**Reserva de Cloudflare: CERRADA.** Quedan para ventanas separadas, sin
+ejecutar aquí: retirar `api.origen.ar.conf.bak.20261122155423` de
+`sites-enabled` (ya registrado en SEG-10) y corregir
+`tools/rotar_clave_api.sh` (checklist H8 §8.3).
