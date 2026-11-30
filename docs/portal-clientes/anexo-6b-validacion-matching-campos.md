@@ -32,16 +32,16 @@ particular `INVOICE_NINJA_ALLOW_LIVE_CALLS`.
 
 | # | Decisión | Valor propuesto | Autorizado |
 |---|---|---|---|
-| A1 | Base | Solo `origen_codes_portal_clientes` (prueba). Nunca `origen_codes` | ☐ |
-| A2 | Token | `PORTAL_CUSTOMER_IN_TOKEN` con token **de prueba**, distinto de `INVOICE_NINJA_API_TOKEN`; nunca impreso ni versionado | ☐ |
-| A3 | Llamadas | Solo `GET /api/v1/clients`, con los parámetros ya usados en 6B. Sin `POST`/`PUT`/`PATCH`/`DELETE` | ☐ |
-| A4 | Muestreo | Exactamente 4 organizaciones ficticias (A…D), listadas en §4.1, precargadas por el responsable en la instancia de prueba | ☐ |
-| A5 | Modo | `mode=http`, `allow_test=true`, `httpEnabled=true` comprobados sin mostrar el token | ☐ |
-| A6 | Vínculos | **No crear vínculos nuevos**; solo observar estados. Si se quiere vincular otra organización, requiere autorización explícita adicional | ☐ |
-| A7 | Backup | Backup verificado de la base de prueba (los hashes de 6B siguen vigentes o se registran nuevos) | ☐ |
-| A8 | Registro | Salidas sin secretos; los datos son ficticios. Guardar en `/root/anexo6b2_*.log` y transcribir en este anexo | ☐ |
-| A9 | Entrega | Sin commit, push, deploy ni cambios en producción por el asistente; el responsable decide | ☐ |
-| A10 | Carga de fixtures | El responsable creó manualmente los 5 clientes ficticios en I.N. (ya hechos) y crea las 4 organizaciones en la base de prueba; el 6.º cliente preexistente no se modifica. Escritura suya, no cubierta por A3 | ☐ |
+| A1 | Base | Solo `origen_codes_portal_clientes` (prueba). Nunca `origen_codes` | X |
+| A2 | Token | `PORTAL_CUSTOMER_IN_TOKEN` con token **de prueba**, distinto de `INVOICE_NINJA_API_TOKEN`; nunca impreso ni versionado | X |
+| A3 | Llamadas | Solo `GET /api/v1/clients`, con los parámetros ya usados en 6B. Sin `POST`/`PUT`/`PATCH`/`DELETE` | X |
+| A4 | Muestreo | Exactamente 4 organizaciones ficticias (A…D), listadas en §4.1, precargadas por el responsable en la instancia de prueba | X |
+| A5 | Modo | `mode=http`, `allow_test=true`, `httpEnabled=true` comprobados sin mostrar el token | X |
+| A6 | Vínculos | **No crear vínculos nuevos**; solo observar estados. Si se quiere vincular otra organización, requiere autorización explícita adicional | X |
+| A7 | Backup | Backup verificado de la base de prueba (los hashes de 6B siguen vigentes o se registran nuevos) | X |
+| A8 | Registro | Salidas sin secretos; los datos son ficticios. Guardar en `/root/anexo6b2_*.log` y transcribir en este anexo | X |
+| A9 | Entrega | Sin commit, push, deploy ni cambios en producción por el asistente; el responsable decide | X |
+| A10 | Carga de fixtures | El responsable creó manualmente los 5 clientes ficticios en I.N. (ya hechos) y crea las 4 organizaciones en la base de prueba; el 6.º cliente preexistente no se modifica. Escritura suya, no cubierta por A3 | X |
 
 **Sin A1, A2, A3, A4 y A10 marcadas, no se ejecuta nada.** A3 sigue limitando a
 `GET` las llamadas del asistente y del script de sondeo; A10 autoriza únicamente
@@ -357,7 +357,7 @@ E10 variables INVOICE_NINJA_* (familia del catálogo, distinta de
 
 | # | Comprobación | Estado |
 |---|---|---|
-| V1 | A1…A10 marcadas y fixture de las 4 organizaciones ejecutado en prueba | Parcial: fixture ejecutado; A1…A10 quedan sin firma explícita |
+| V1 | A1…A10 marcadas y fixture de las 4 organizaciones ejecutado en prueba | Ejecutado: A1…A10 firmadas con `X` por el responsable el 2026-11-30; fixture con `INSERT 0 4` |
 | V2 | C1…C8 ejecutados o marcados como “no ejecutados” sin excepción | Ejecutado: 8/8 (E3b) |
 | V3 | Paridad mock/HTTP documentada caso por caso | Ejecutado: 8/8 en local y VPS (E9) |
 | V4 | Solo `GET /api/v1/clients` en logs de Invoice Ninja | Ejecutado en la ventana del runner: 16 GET, 0 escrituras. El log incluye POST/PUT manuales previos del navegador (E6) |
