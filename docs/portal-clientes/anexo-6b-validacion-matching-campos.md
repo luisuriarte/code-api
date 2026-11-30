@@ -178,40 +178,88 @@ Tasa de vacíos (currency, custom_value1..4):
    abortó y **no insertó nada**. El fixture ahora verifica las columnas antes
    de insertar.
 
-2. Ejecutar los casos C1…C8 con el gateway (solo lectura, sin escrituras en la
-   base de prueba) y comparar contra `MockInvoiceNinjaTransport`:
+2. Tomar snapshot **antes** (solo `SELECT`):
 
-   ```php
-   // Esquema; el responsable decide cómo ejecutarlo en el VPS.
-   // $criteria = ['tax_id' => '...', 'legal_name' => '...', 'number' => '...', 'email' => [...]];
-   // $resultado = (new OrigenSalud\Commercial\InvoiceNinjaGateway())->search($criteria);
-   // Registrar solo status, reason, count(candidates), matched_by y hash del id.
+   ```bash
+   sudo -u postgres psql -d origen_codes_portal_clientes -c "SELECT organization_id, operation, result, count(*) FROM os_customer.invoice_ninja_link_event WHERE organization_id BETWEEN 13 AND 16 GROUP BY 1,2,3 ORDER BY 1,2,3;"
+   sudo -u postgres psql -d origen_codes_portal_clientes -c "SELECT organization_id, action, result, count(*) FROM os_customer.audit_log WHERE organization_id BETWEEN 13 AND 16 GROUP BY 1,2,3 ORDER BY 1,2,3;"
+   sudo -u postgres psql -d origen_codes_portal_clientes -c "SELECT organization_id, status, count(*) FROM os_customer.invoice_ninja_duplicate_review WHERE organization_id BETWEEN 13 AND 16 GROUP BY 1,2 ORDER BY 1,2;"
    ```
 
-3. Si se usa la ruta administrativa (`/admin/commercial`), registrar únicamente
-   `status`, `reason` y `review_id`; **no vincular** salvo A6 explícito. El
-   formulario administrativo no envía el criterio `number` ni acepta un CUIT
-   inválido en `updateTaxId()`, así que **C3 y C4 se ejecutan por servicio o
-   gateway directo**, no por ese formulario (`portal/Controllers/
-   AdminCommercialController.php:130-136`).
-4. Revisar los logs de Invoice Ninja: solo `GET /api/v1/clients`. Cualquier
-   método de escritura detiene la prueba y se reporta de inmediato.
-5. Contar eventos y auditoría antes/después con `SELECT`-only:
+   Nota: `invoice_ninja_link_event` tiene la columna `result`, **no** `status`
+   (`V12.001:201-217`).
 
-   ```sql
-   SELECT operation, status, result, count(*)
-   FROM os_customer.invoice_ninja_link_event
-   GROUP BY 1,2,3 ORDER BY 1;
+3. Ejecutar los casos C1…C8 con el runner
+   `fixtures/anexo6b2_run_cases.php`. Usa
+   `CommercialLinkService::searchClients()`, que cubre `number` (C3) y valida
+   el CUIT antes de la red (C4); **nunca** invoca `link()`. No escribe en
+   Invoice Ninja, pero en la base de prueba **sí** registra un evento `search`
+   y una fila de `audit_log` por caso, más una revisión en C6 y C7: eso es
+   esperado y se mide en E4. Antes de buscar verifica base exacta,
+   `mode=http`, tenant y organizaciones 13…16; no imprime token, correos ni
+   razones sociales:
+
+   ```bash
+   cd /var/www/html/origen.ar/code-api
+   php -r 'require "bootstrap.php"; $c=OrigenSalud\Portal\Config::commercialAdminDatabase(); echo "dsn_present=",($c["dsn"]!==""?"yes":"no")," user_present=",($c["user"]!==""?"yes":"no")," pass_present=",($c["pass"]!==""?"yes":"no"),PHP_EOL;'
+   ANEXXO6B2_ENV_FILE=/root/etapa6b_cliente.env \
+     php docs/portal-clientes/fixtures/anexo6b2_run_cases.php all 2>&1 \
+     | tee /root/anexo6b2_casos_$(date +%Y%m%d_%H%M%S).log
    ```
 
-6. Repetir `php tests/run.php` y la suite funcional; guardar salidas en
+   La primera línea solo dice si están las variables, **sin imprimir valores**.
+   Si `dsn_present=no`, el runner necesita el archivo de entorno seguro que el
+   responsable ya usa para el sondeo 6B; se indica con
+   `ANEXXO6B2_ENV_FILE=/ruta/real` (solo la ruta, nunca el token). Ese archivo
+   debe contener `COMMERCIAL_ADMIN_DB_DSN` (o `PORTAL_CUSTOMER_DB_DSN`) y sus
+   variables de usuario/contraseña. Se carga antes que `.env` y no lo modifica.
+   Ajustá la ruta si tu archivo es otro.
+
+   Un caso suelto: `ANEXXO6B2_ENV_FILE=/root/etapa6b_cliente.env php docs/portal-clientes/fixtures/anexo6b2_run_cases.php C1`.
+
+   **Primer intento (2026-11-30, no contabilizado):** `mode=http` y
+   `httpEnabled=true`, snapshots en 0 filas, pero el runner abortó con
+   `commercial_database_unavailable` (DSN comercial vacío) **antes** de abrir
+   cualquier búsqueda. No se generaron eventos, auditorías ni revisiones; no
+   hay nada que deshacer y C1…C8 siguen sin ejecutar.
+
+   Reejecutar acumula eventos/revisiones; para E4 conviene correr `all` una
+   sola vez. El formulario de `/admin/commercial` no envía `number` ni acepta
+   un CUIT inválido, por eso no alcanza para C3/C4
+   (`portal/Controllers/AdminCommercialController.php:130-136`).
+
+4. Repetir las tres consultas del paso 2 y comparar: esperado **7** eventos
+   `search/success` y **7** filas `commercial.client_search/success` (C4 sale
+   por `invalid_cuit` antes del gateway y no registra evento) y 2 revisiones
+   nuevas (`email_only_match` en org 14 y `legal_name` en org 15). Ningún
+   `link_created`.
+
+5. Revisar los logs de Invoice Ninja: solo `GET /api/v1/clients`.
+
+   ```bash
+   sudo grep '/api/v1/clients' /var/log/nginx/access.log | tail -n 120
+   ```
+
+   El runner hace 16 `GET` (4 por cada caso con CUIT, 1 por nombre, 1 por
+   número, 1 por correo, 0 en C4). Cualquier `POST`/`PUT`/`PATCH`/`DELETE`
+   sobre `/api/v1/clients` detiene la prueba y se reporta de inmediato. El
+   `POST /api/v1/tokens` del navegador es ajeno al runner (acta 6B:209-212).
+
+6. Controles separados (fuera de C1…C8):
+
+   ```bash
+   php -r 'require "bootstrap.php"; $r=(new OrigenSalud\Commercial\InvoiceNinjaGateway())->search(["tax_id"=>"30-12345678-1"]); echo $r["status"],"/",$r["reason"]," n=",count($r["candidates"]),PHP_EOL; foreach($r["candidates"] as $c){echo substr(hash("sha256",$c["client_id"]),0,12),PHP_EOL;}'
+   sudo -u postgres psql -d origen_codes_portal_clientes -c "SELECT organization_id, status, matched_by, admin_actor_user_id FROM os_customer.invoice_ninja_client_link WHERE organization_id = 7;"
+   ```
+
+7. Repetir `php tests/run.php` y la suite funcional; guardar salidas en
    `/root/anexo6b2_*.log` y transcribirlas a la sección 8.
 
 ## 7. Matriz de decisión
 
 | Resultado | Decisión |
 |---|---|
-| C1…C8 con paridad mock/HTTP y sin escrituras | Cerrar el riesgo de matching con evidencia; **mantener** `INVOICE_NINJA_CLIENT_MATCHING=false` hasta una decisión separada |
+| C1…C8 con paridad mock/HTTP, sin escrituras en Invoice Ninja y sin `link_created` | Cerrar el riesgo de matching con evidencia; **mantener** `INVOICE_NINJA_CLIENT_MATCHING=false` hasta una decisión separada. Los eventos/auditoría/revisiones del servicio son esperados |
 | Divergencia en `status`, `reason` o candidatos | No habilitar matching; documentar, corregir código con commit separado y repetir el anexo |
 | Respuesta con varios candidatos para un mismo fiscal | `needs_review` obligatorio; nunca auto-link |
 | Campos de moneda/periodicidad/impuestos ausentes | Conservar texto neutral; no agregar valores por defecto |
