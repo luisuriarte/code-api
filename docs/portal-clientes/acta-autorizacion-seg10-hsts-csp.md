@@ -154,10 +154,10 @@ sin efecto persistente en navegadores; no se usó `preload`.
 
 | # | Comprobación | Firma |
 |---|---|---|
-| F1 | Autorizo las directivas de la sección 3 en los dos archivos indicados | ☐ |
-| F2 | Confirmo backup y `nginx -t` previos (4.1) | ☐ |
-| F3 | Autorizo `systemctl reload nginx` en la ventana acordada | ☐ |
-| F4 | Ejecuté la verificación 4.3 y guardé el log sin secretos | ☐ |
-| F5 | Acepto el rollback de la sección 5 si falla alguna comprobación | ☐ |
+| F1 | Autorizo las directivas de la sección 3 en los dos archivos indicados | X |
+| F2 | Confirmo backup y `nginx -t` previos (4.1) | X |
+| F3 | Autorizo `systemctl reload nginx` en la ventana acordada | X |
+| F4 | Ejecuté la verificación 4.3 y guardé el log sin secretos | X |
+| F5 | Acepto el rollback de la sección 5 si falla alguna comprobación | X |
 
 **No ejecutar ningún comando de la sección 4 mientras F1…F3 estén sin firmar.**
