@@ -101,6 +101,13 @@ Transcribir en el checklist SEG-10 y en el informe final solo después de
 capturada la evidencia. No se marca ninguna comprobación como aprobada de
 antemano.
 
+**Declaración del responsable (2026-11-30):** informó que guardó los backups en
+su PC y que la ejecución de la sección A está confirmada. La salida de A.3 aún
+no se aportó, por lo que **A.3 sigue sin aprobar**. Tampoco se verificó si
+"modificar los `.conf` reales" se refiere solo al retiro del `.bak` de
+`sites-enabled` o a un editor adicional del vhost activo; hasta aclararlo, el
+archivo activo se considera **sin cambios autorizados**.
+
 ### A.4 Rollback
 
 ```bash
