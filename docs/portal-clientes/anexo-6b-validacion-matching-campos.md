@@ -367,7 +367,9 @@ E10 variables INVOICE_NINJA_* (familia del catálogo, distinta de
 | V8 | Riesgos `informe-final.md:178-179` actualizados con el resultado | Ejecutado: ver §6 del informe final |
 
 **Estado:** ejecución técnica completa y conforme en C1…C8, con evidencia
-E3b…E10. V2, V3, V4, V5, V6 y V8 están ejecutados. El anexo **no se marca como
-cerrado** porque faltan la firma de A1…A10 (V1) y la suite funcional en base
-aislada (V7, parcial). Esta plantilla no autoriza operaciones: la firma de
-A1…A10 y la ejecución corresponden al responsable.
+E3b…E10. V1, V2, V3, V4, V5, V6 y V8 están ejecutados. Queda **únicamente V7
+como reserva operativa**: la suite estática está en verde (4220 comprobaciones),
+pero la suite funcional no se reejecutó porque su limpieza afecta a las orgs
+`VAL-%` de la Etapa 6B. El anexo queda **cerrado en prueba con esa reserva**;
+para darlo por cerrado sin reservas hace falta autorizar y ejecutar la suite
+funcional en una base aislada. La firma de A1…A10 corresponde al responsable.
