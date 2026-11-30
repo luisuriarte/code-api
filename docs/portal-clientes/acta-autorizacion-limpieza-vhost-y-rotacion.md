@@ -1,6 +1,8 @@
 # Acta de autorización — retiro del vhost `.bak` y corrección de `tools/rotar_clave_api.sh`
 
-> **Estado: BORRADOR. NO AUTORIZADO. No ejecutar hasta la firma.**
+> **Estado (2026-11-30): AMBAS SECCIONES FIRMADAS (B1…B5 y K1…K5).**
+> **Pendiente de ejecución en el VPS:** sección A (nginx) y verificación K.3;
+> la edición local del script quedó registrada en K.6.
 > **Fecha del borrador:** 2026-11-30.
 > **Responsable de firmar y ejecutar:** responsable del proyecto, con acceso al VPS.
 > **Origen:** `docs/portal-clientes/checklist-seg10-proxy-hsts-csp.md` §E5b/E5c;
@@ -116,13 +118,14 @@ aparecer y `nginx -t` no da errores. No se toca la clave de prueba.
 
 | # | Comprobación | Firma |
 |---|---|---|
-| B1 | Autorizo mover el `.bak` fuera de `sites-enabled`, sin borrarlo | ☐ |
-| B2 | Confirmo el mapeo de los cuatro bloques y que ningún archivo referencia al `.bak` | ☐ |
-| B3 | Autorizo `nginx -t` y `systemctl reload nginx` | ☐ |
-| B4 | Acepto la verificación de A.3 y su transcripción documental | ☐ |
-| B5 | Acepto el rollback de A.4 si falla cualquier comprobación | ☐ |
+| B1 | Autorizo mover el `.bak` fuera de `sites-enabled`, sin borrarlo | X |
+| B2 | Confirmo el mapeo de los cuatro bloques y que ningún archivo referencia al `.bak` | X |
+| B3 | Autorizo `nginx -t` y `systemctl reload nginx` | X |
+| B4 | Acepto la verificación de A.3 y su transcripción documental | X |
+| B5 | Acepto el rollback de A.4 si falla cualquier comprobación | X |
 
-**No ejecutar la sección A mientras B1…B3 estén sin firmar.**
+**B1…B5 firmadas el 2026-11-30.** Queda autorizada la sección A; no se
+autorizan cambios adicionales en nginx ni en otros vhosts.
 
 ## K. Corrección de `tools/rotar_clave_api.sh`
 
@@ -242,14 +245,48 @@ la vigente.
 | K4 | Acepto la verificación de K.3 y su transcripción documental | X |
 | K5 | Acepto el rollback de K.4 si falla cualquier comprobación | X |
 
-**No editar ni subir el script mientras K1…K3 estén sin firmar.**
+**K1…K5 firmadas el 2026-11-30.** Quedó autorizada la edición local del script
+y su subida al VPS; no se autorizó ejecutarlo ni rotar credenciales.
+
+### K.6 Registro de la edición local (2026-11-30)
+
+- Hash SHA-256 antes: `7815BB81CB20CBE91C5C377449CB751AACB0D204D7E8ED81068C272FAAC451A1`.
+- Se reemplazó `tools/rotar_clave_api.sh` por el contenido exacto de K.2; **no
+  se ejecutó el script**.
+- Hash SHA-256 después: `F0449C9ABCBBB050BFBA08829C8DFD345DF5B1FA203F8EE9AB348C84A756D9AC`.
+- `php tests/run.php` → `OK: 4220 comprobaciones`; `git diff --check` sin errores.
+- `bash -n` no está disponible en el entorno local del asistente: ejecutarlo en
+  el VPS según K.3.
+- No se tocó `/root/.origen_api_key`, PostgreSQL, `.env`, PHP ni nginx. El
+  asistente no accedió al VPS.
+
+### K.7 Intento de verificación en el VPS (2026-11-30)
+
+Evidencia aportada por el responsable:
+
+```text
+sha256sum=7815bb81cb20cbe91c5c377449cb751aacb0d204d7e8ed81068c272faac451a1  tools/rotar_clave_api.sh
+bash -n → sin salida (OK)
+api_auth=200
+```
+
+`api_auth=200` confirma que la clave vigente autentica al leer solo la primera
+línea de `/root/.origen_api_key`. Sin embargo, **el hash del VPS sigue siendo el
+anterior** (`7815bb81…451a1`), es decir, el script corregido de K.2 todavía no
+se subió: el cambio sigue sin commitear en el repositorio local.
+
+Por lo tanto **K.3 no se marca conforme**. Falta publicar el script corregido y
+repetir la verificación; el hash esperado en el VPS es
+`f0449c9abcbbb050bfba08829c8dfd345df5b1fa203f8ee9ab348c84a756d9ac`. No se
+rotó ninguna credencial ni se imprimió la clave.
 
 ## Cierre
 
 | Sección | Firmas | Ejecución | Estado |
 |---|---|---|---|
-| A — vhost `.bak` | B1…B5 | No ejecutada | Borrador |
-| K — script de rotación | K1…K5 | No ejecutada; script sin editar | Borrador |
+| A — vhost `.bak` | B1…B5 | Autorizada; pendiente de ejecutar en el VPS | Firmada; no ejecutada |
+| K — script de rotación | K1…K5 | Editado en local; el VPS aún tiene el script anterior (hash `7815bb81…451a1`) | Firmada; K.3 no conforme |
 
-Ninguna comprobación de este acta se marca como aprobada. La decisión de
+Ninguna comprobación de ejecución (A.3 ni K.3) se marca como aprobada hasta que
+el responsable ejecute los comandos y aporte la evidencia. La decisión de
 commitear o publicar corresponde al responsable.
