@@ -118,7 +118,7 @@ códigos y conteos; no se pega HTML con secretos.
 | H5 | `/es-AR/terminos`, `/es-AR/privacidad` | sin `5xx` | ✓ `200` / `200` |
 | H6 | `/solicitud` en `es-AR`, `en`, `pt-BR` | sin `5xx` | ✓ `404` / `404` / `404`; flag `PORTAL_SERVICE_REQUEST_LINK_ENABLED` ausente, default `false` (`portal/Config.php:90-92`), ruta no publicada |
 | H7 | `/portal-clientes/es-AR/forgot` | sin token de reset en el HTML | ✓ `200`; 1 coincidencia de `name="_csrf"` con 64 hex (token CSRF esperado, `Views/auth/forgot.php:20`); 0 coincidencias de `/reset/` o `token=` |
-| H8 | una `429` controlada | `429` + `Retry-After` | No ejecutada: requiere generar tráfico con clave de prueba; no se marca como aprobada |
+| H8 | una `429` controlada | `429` + `Retry-After` | ✓ ejecutada el 2026-11-30 contra el origen: 20 × `200`, 1 × `429` con `Retry-After: 1` y `error.code=rate_limit_exceeded`; cupo frenado en 20. Ver `checklist-h8-429-limitador.md` |
 
 Se corrigieron las rutas del borrador: `/terminos`, `/privacidad` y `/forgot`
 son localizadas o pertenecen al portal de clientes. `/es-AR/sitemap` devolvió
@@ -139,14 +139,15 @@ transcrita en este checklist.
 | R1…R5 completados sin secretos | Completos |
 | Ensayo S1…S8 ejecutado en base aislada | Ejecutado con éxito; base aislada conservada |
 | Runbook P1…P11 publicado | Borrador operativo; P1, P3 y fecha de revisión pendientes |
-| H1…H8 verificados en el VPS | H1, H2, H3, H4, H5, H6 y H7 conformes (H3 cerrado el 2026-11-30 tras SEO-02); H8 no ejecutado |
+| H1…H8 verificados en el VPS | H1…H8 conformes. H3 cerrado el 2026-11-30 tras SEO-02; H8 ejecutado el 2026-11-30 contra el origen bajo acta de rotación de clave de prueba |
 | `informe-ejecucion-etapa-13.md` actualizado con la evidencia | Hecho |
 | `docs/audit/informe-final.md` con DOC-08 marcado como cerrado con reservas | Hecho |
 
 **DOC-08 se cierra en cuanto a registro y ensayo de restauración: los dos datos
 que faltaban están completos y el dump se restauró con éxito en base aislada, sin
-tocar las bases operativas.** Queda con reservas porque el runbook todavía no
-tiene responsables asignados y la `429` no se probó. SEO-02 quedó cerrado el
-2026-11-30: `/sitemap.xml` responde `200` con 30 URLs y 30 `x-default`. No se
-marca como plenamente aprobado ni implica autorización para operar en
+tocar las bases operativas.** La `429` controlada se ejecutó el 2026-11-30
+contra el origen, con `Retry-After: 1` y `error.code=rate_limit_exceeded`.
+Queda con reservas únicamente porque el runbook todavía no tiene responsables
+asignados. SEO-02 quedó cerrado el 2026-11-30: `/sitemap.xml` responde `200`
+con 30 URLs y 30 `x-default`. Tampoco implica autorización para operar en
 producción.

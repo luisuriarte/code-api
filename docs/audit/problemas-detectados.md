@@ -66,6 +66,20 @@
 - **Solución propuesta:** Implementar limitador por `api_client.id` antes de enrutar, con `429` y `Retry-After`; o, si se decide no implementarlo, quitar la columna del contrato visible y documentarla como meramente informativa. Defensa en profundidad en el proxy.
 - **Archivos afectados:** `api/index.php`, `api/http/ApiKeyAuthenticator.php`, nuevo servicio de rate limit, `README-API.md`, `docs/api/openapi-3.1.yaml`, `.env.example`.
 - **Referencias:** seguridad P1-03; API AUD-04 (verificado).
+- **Resolución (2026-11-30):** verificado en el origen, con reserva por la
+  topología CDN. El limitador quedó cableado en `api/index.php:231`, con `429` y
+  `Retry-After` en `api/index.php:664-665`. Prueba en el VPS: 21 peticiones en
+  paralelo con la clave del cliente `id=1` (cupo 20) → 20 × `200` y 1 × `429`
+  con `Retry-After: 1` y `"code":"rate_limit_exceeded"`; el estado quedó en
+  `{"window":1796047474,"count":20}` para
+  `sha256("1\0" . "13.140.144.10")`. La clave de prueba se rotó bajo acta
+  firmada R1…R4: antes coincidía con `API_INTERNAL_KEY` y autenticaba como
+  `id=0` (cupo 100), por lo que el cupo 20 nunca se aplicaba. Queda una reserva:
+  detrás de Cloudflare `REMOTE_ADDR` es la IP de cada borde (~13 en la prueba)
+  y el cupo se divide; el `limit_req` de nginx por `$binary_remote_addr` tiene
+  el mismo problema. Corregirlo requiere acta separada. Ver
+  `docs/portal-clientes/checklist-h8-429-limitador.md` y
+  `docs/portal-clientes/acta-autorizacion-h8-rotacion-clave-prueba.md`.
 
 ### SEG-04 — Session fixation en el login del portal de clientes
 - **Área:** Portal-clientes / sesiones.
@@ -690,7 +704,7 @@
 - **Prioridad:** **P3**.
 - **Solución propuesta:** Completar los hashes y los datos de registro, ensayar un restore en base aislada y publicar un runbook de incidentes con responsables y criterios de rollback. Sin ejecutar nada contra producción sin autorización.
 - **Archivos afectados:** `docs/portal-clientes/informe-ejecucion-etapa-13.md`, `docs/portal-clientes/plan-backup-rollback-etapa4.md`, nuevo runbook.
-- **Resolución (2026-11-29):** cerrado con reservas. Hash del dump y DSNs completados; `pg_restore` ensayado con éxito en `origen_codes_portal_clientes_doc08_restore` (23 tablas, 15 triggers), sin tocar las bases operativas ni reejecutar `V10.002`. Runbook publicado como borrador con responsables/canal pendientes y la `429` no se ejecutó. SEO-02 se cerró el 2026-11-30 bajo acta firmada: `/sitemap.xml` responde `200` con 30 URLs y 30 `x-default`. Ver `checklist-doc08-cierre-etapa13.md` (evidencia transcrita) y, en el VPS, `docs/validation/logs/doc08_restore_20261129.log` (artefacto local ignorado por `.gitignore`).
+- **Resolución (2026-11-29):** cerrado con reservas. Hash del dump y DSNs completados; `pg_restore` ensayado con éxito en `origen_codes_portal_clientes_doc08_restore` (23 tablas, 15 triggers), sin tocar las bases operativas ni reejecutar `V10.002`. Runbook publicado como borrador con responsables/canal pendientes. La `429` controlada se ejecutó el 2026-11-30 contra el origen: 20 × `200`, 1 × `429` con `Retry-After: 1` y `error.code=rate_limit_exceeded`, bajo acta de rotación de la clave de prueba; queda la reserva de Cloudflare sobre `REMOTE_ADDR`. SEO-02 se cerró el 2026-11-30 bajo acta firmada: `/sitemap.xml` responde `200` con 30 URLs y 30 `x-default`. Ver `checklist-doc08-cierre-etapa13.md` (evidencia transcrita) y, en el VPS, `docs/validation/logs/doc08_restore_20261129.log` (artefacto local ignorado por `.gitignore`).
 
 ---
 
