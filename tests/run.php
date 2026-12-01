@@ -1443,7 +1443,12 @@ foreach (['header.php', 'footer.php', 'nav-links.php'] as $partial) {
 $footerNavSource = (string) file_get_contents($root . '/portal/Views/partials/footer.php');
 $check(str_contains($footerNavSource, '#plataforma'), 'footer.php debe enlazar Servicios a #plataforma.');
 $topNavSource = (string) file_get_contents($root . '/portal/Views/partials/nav-links.php');
-$check(!str_contains($topNavSource, 'nav.services'), 'El menú principal no debe incluir Servicios.');
+$check(
+    str_contains($topNavSource, 'nav.services')
+        && str_contains($topNavSource, '/solicitud')
+        && str_contains($topNavSource, 'Config::serviceRequestLinkEnabled()'),
+    'El menú principal debe incluir Servicios, apuntar a /solicitud y respetar el flag del servidor.'
+);
 $homeSource = (string) file_get_contents($root . '/portal/Views/home.php');
 $check(!str_contains($homeSource, '/cart'), 'home.php no debe conservar la ruta rota /cart.');
 

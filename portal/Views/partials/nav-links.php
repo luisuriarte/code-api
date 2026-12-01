@@ -14,19 +14,22 @@ $navItems = [
     ['key' => 'dentar', 'label' => $t('nav.dentar'), 'href' => I18n::localizedPath($locale, '/dentar'), 'class' => 'nav-dentar'],
     ['key' => 'oftar', 'label' => $t('nav.oftar'), 'href' => I18n::localizedPath($locale, '/oftar'), 'class' => 'nav-oftar'],
     ['key' => 'browse', 'label' => $t('nav.browse'), 'href' => I18n::localizedPath($locale, '/browse')],
-    ['key' => 'docs', 'label' => $t('nav.docs'), 'href' => I18n::localizedPath($locale, '/docs')],
-    ['key' => 'uvr', 'label' => $t('nav.uvr'), 'href' => '/uvr?lang=' . rawurlencode($locale)],
-    ['key' => 'about', 'label' => $t('nav.about'), 'href' => I18n::localizedPath($locale, '/about')],
-    ['key' => 'contact', 'label' => $t('nav.contact'), 'href' => I18n::localizedPath($locale, '/contact')],
 ];
 
 if (Config::serviceRequestLinkEnabled()) {
     $navItems[] = [
         'key' => 'service_request',
-        'label' => $t('service_request.title'),
+        'label' => $t('nav.services'),
         'href' => I18n::localizedPath($locale, '/solicitud'),
     ];
 }
+
+$navItems = array_merge($navItems, [
+    ['key' => 'docs', 'label' => $t('nav.docs'), 'href' => I18n::localizedPath($locale, '/docs')],
+    ['key' => 'uvr', 'label' => $t('nav.uvr'), 'href' => '/uvr?lang=' . rawurlencode($locale)],
+    ['key' => 'about', 'label' => $t('nav.about'), 'href' => I18n::localizedPath($locale, '/about')],
+    ['key' => 'contact', 'label' => $t('nav.contact'), 'href' => I18n::localizedPath($locale, '/contact')],
+]);
 
 $navBase = 'inline-flex w-full items-center justify-start rounded-xl px-3 py-2 text-sm font-medium text-ink-soft transition '
     . 'hover:bg-mint hover:text-teal-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15 '

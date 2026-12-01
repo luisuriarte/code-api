@@ -33,7 +33,7 @@ $buttonGhost = 'inline-flex items-center justify-center rounded-full border bord
                 <a class="<?= $button ?>" href="<?= e($docsUrl) ?>"><?= e($t('hero.primary')) ?></a>
                 <a class="<?= $buttonGhost ?>" href="#plataforma"><?= e($t('hero.secondary')) ?></a>
                 <?php if (Config::serviceRequestLinkEnabled()): ?>
-                    <a class="<?= $buttonGhost ?>" href="<?= e(I18n::localizedPath($locale, '/solicitud')) ?>"><?= e($t('service_request.title')) ?></a>
+                    <a class="<?= $buttonGhost ?>" href="<?= e(I18n::localizedPath($locale, '/solicitud')) ?>"><?= e($t('nav.services')) ?></a>
                 <?php endif; ?>
             </div>
             <p class="mt-5 text-xs leading-relaxed text-muted"><?= e($t('hero.note')) ?></p>
