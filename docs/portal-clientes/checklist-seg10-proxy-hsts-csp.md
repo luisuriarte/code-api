@@ -1,6 +1,6 @@
 # Checklist SEG-10 — Evidencia del proxy y decisión HSTS/CSP
 
-> **Estado: FASE 1 EJECUTADA el 2026-11-30; FASE 2 EN BORRADOR (2026-12-01).**
+> **Estado: FASE 1 EJECUTADA el 2026-11-30; FASE 2 CERRADA el 2026-12-01 (HSTS `86400`, CSP enforce, `nosniff` único).**
 > **Fecha:** 2026-11-29 (fase 1); 2026-12-01 (fase 2).
 > **Responsable de completarla:** responsable del proyecto, con acceso al VPS.
 > **Origen:** `docs/audit/informe-final.md:46,72,165,182` (SEG-05 / SEG-10) y
@@ -318,9 +318,11 @@ salió de `sites-enabled` conservándose fuera del web root, `nginx -t` quedó s
 los 4 avisos de `server_name` duplicado, el `real_ip` sigue intacto y la
 verificación HTTP dio `401/200/200` y portal `200/200`. Rollback no ejecutado.
 
-## 7. Fase 2 — borrador de 2026-12-01
+## 7. Fase 2 — cerrada el 2026-12-01
 
-Las mejoras diferidas (HSTS `86400`, CSP enforce y `nosniff` único) se tramitan
-en `docs/portal-clientes/acta-autorizacion-seg10-fase2-hsts-csp.md`, **todavía
-sin firmar ni ejecutar**. Las decisiones del responsable ya están registradas
-allí; V1…V8 de esta checklist siguen describiendo solo la fase 1.
+Las mejoras diferidas (HSTS `86400`, CSP enforce y `nosniff` único) se ejecutaron
+bajo `docs/portal-clientes/acta-autorizacion-seg10-fase2-hsts-csp.md`. El primer
+log del 10:30 era anterior a la aplicación; tras desplegar los dos archivos de
+`web_server/` y recargar nginx, sitio, portal y API muestran HSTS `86400`, CSP
+enforce, cero `Report-Only` y un solo `nosniff`. `/admin` funciona en navegador.
+`php tests/run.php`: `OK: 4221 comprobaciones`.

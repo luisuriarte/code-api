@@ -164,6 +164,7 @@ sin efecto persistente en navegadores; no se usó `preload`.
 
 ## 8. Fase 2
 
-Las mejoras diferidas de la sección 6 se tramitan en
-`docs/portal-clientes/acta-autorizacion-seg10-fase2-hsts-csp.md` (borrador del
-2026-12-01). Esta acta queda como registro de la fase 1 ejecutada.
+Las mejoras diferidas de la sección 6 se cerraron el 2026-12-01 bajo
+`docs/portal-clientes/acta-autorizacion-seg10-fase2-hsts-csp.md`: HSTS `86400`,
+CSP enforce y `nosniff` único, con sitio, portal y API conformes y `/admin` sin
+bloqueos. Esta acta queda como registro de la fase 1 ejecutada.

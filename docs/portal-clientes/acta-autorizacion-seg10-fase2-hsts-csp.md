@@ -1,6 +1,9 @@
 # Acta de autorización SEG-10 fase 2 — HSTS, CSP enforce y `nosniff` único
 
-> **Estado: BORRADOR. NO AUTORIZADO. No ejecutar hasta la firma.**
+> **Estado: CERRADA el 2026-12-01.**
+> HSTS `max-age=86400`, CSP enforce y `nosniff` único verificados en sitio,
+> portal y API; `/admin` funciona en navegador. El primer log del 10:30 era
+> anterior a la aplicación y se conserva como histórico del diagnóstico.
 > **Fecha:** 2026-12-01.
 > **Responsable de firmar y ejecutar:** responsable del proyecto, con acceso al VPS.
 > **Origen:** `docs/portal-clientes/checklist-seg10-proxy-hsts-csp.md` §5–§6;
@@ -300,7 +303,50 @@ La fase 2 se cierra solo si:
 La ampliación a `31536000`, `includeSubDomains`, `preload` y la eliminación de
 `'unsafe-inline'` con nonces/hashes quedan **fuera** de esta acta.
 
-## 7. Firmas
+El responsable confirmó F1…F6, el despliegue de `web/portal-clientes/index.php`,
+la aplicación de nginx y `/admin` sin bloqueos. La fase 2 queda **cerrada**.
+
+## 7. Resultado final (2026-12-01)
+
+Verificación posterior al despliegue y recarga de nginx:
+
+| Frente | Estado | HSTS | CSP enforce | CSP Report-Only | `nosniff` |
+|---|---|---|---|---|---|
+| Sitio | `200` | `max-age=86400` | 1 | 0 | 1 |
+| Portal | `200` | `max-age=86400` | 1 | 0 | 1 |
+| API | `401` sin clave | `max-age=86400` | 1 | 0 | 1 |
+
+Salida literal relevante:
+
+```text
+URL=https://med.origen.ar/es-AR/
+HTTP/2 200
+x-content-type-options: nosniff
+strict-transport-security: max-age=86400
+content-security-policy: default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.origen.ar
+
+URL=https://med.origen.ar/portal-clientes/es-AR/login
+HTTP/2 200
+x-content-type-options: nosniff
+strict-transport-security: max-age=86400
+content-security-policy: (misma política)
+
+URL=https://api.origen.ar/v1/domains
+HTTP/2 401
+x-content-type-options: nosniff
+strict-transport-security: max-age=86400
+content-security-policy: (misma política)
+```
+
+`/admin` funciona en navegador después del enforce. `php tests/run.php`:
+`OK: 4221 comprobaciones`.
+
+Nota histórica: el log `/root/seg10f2_post_20261201_103030.log` se generó antes
+de aplicar nginx y muestra la fase 1; se conserva en
+`docs/validation/logs/seg10f2_20261201.log` como evidencia del diagnóstico, no
+como resultado final.
+
+## 8. Firmas
 
 | # | Comprobación | Firma |
 |---|---|---|
@@ -312,3 +358,122 @@ La ampliación a `31536000`, `includeSubDomains`, `preload` y la eliminación de
 | F6 | Acepto el rollback de §5 si falla cualquier comprobación | X |
 
 **No ejecutar ningún comando de la sección 4 mientras F1…F4 estén sin firmar.**
+
+## 9. Aplicación correctiva (mismo alcance, sin nuevas decisiones)
+
+El 2026-12-01 se comprobó que nginx no había recibido el cambio. Este script
+autocontenido aplica exactamente §3, crea sus propios backups, verifica y
+restaura si algo falla. No cambia el alcance firmado.
+
+> **Ejecutado el 2026-12-01. Resultado final en §7.** La aplicación se hizo
+> también con los archivos de `web_server/`; el resultado fue conforme.
+
+```bash
+cat > /root/seg10_fase2_run.sh <<'SCRIPT'
+#!/usr/bin/env bash
+set -uo pipefail
+
+[ "$(id -u)" -eq 0 ] || { echo "ERROR: ejecutar como root"; exit 2; }
+
+TS="$(date +%Y%m%d_%H%M%S)"
+MED=/etc/nginx/sites-enabled/med.origen.ar.conf
+API=/etc/nginx/sites-enabled/api.origen.ar.conf
+MED_BAK="/root/seg10f2b_med.origen.ar.conf.bak.$TS"
+API_BAK="/root/seg10f2b_api.origen.ar.conf.bak.$TS"
+LOG="/root/seg10f2_apply_$TS.log"
+cd /var/www/html/origen.ar/code-api || { echo "ERROR: no se pudo entrar al repo"; exit 2; }
+exec > >(tee -a "$LOG") 2>&1
+
+fail() {
+  echo "ERROR: $*"
+  echo "seg10fase2=fallida ts=$TS log=$LOG"
+  exit 2
+}
+
+rollback() {
+  echo "rollback=iniciado"
+  cp -p "$MED_BAK" "$MED" || echo "ERROR: no se pudo restaurar med"
+  cp -p "$API_BAK" "$API" || echo "ERROR: no se pudo restaurar api"
+  nginx -t && systemctl reload nginx || echo "ERROR: rollback no recargó nginx"
+}
+
+echo "ts=$TS"
+echo "log=$LOG"
+[ -f "$MED" ] || fail "falta $MED"
+[ -f "$API" ] || fail "falta $API"
+
+cp -p "$MED" "$MED_BAK" || fail "backup med"
+cp -p "$API" "$API_BAK" || fail "backup api"
+echo "backup_med=$MED_BAK"
+echo "backup_api=$API_BAK"
+
+[ "$(grep -c 'add_header Strict-Transport-Security "max-age=300" always;' "$MED")" = "1" ] || fail "med: HSTS previo inesperado"
+[ "$(grep -c 'add_header Content-Security-Policy-Report-Only ' "$MED")" = "1" ] || fail "med: CSP previa inesperada"
+[ "$(grep -c 'add_header Strict-Transport-Security "max-age=300" always;' "$API")" = "2" ] || fail "api: HSTS previo inesperado"
+[ "$(grep -c 'add_header Content-Security-Policy-Report-Only ' "$API")" = "2" ] || fail "api: CSP previa inesperada"
+echo "preflight=ok"
+
+post_ok() {
+  [ "$1" = "$2" ] || { rollback; fail "$3"; }
+}
+
+sed -i \
+  -e 's/add_header Strict-Transport-Security "max-age=300" always;/add_header Strict-Transport-Security "max-age=86400" always;/g' \
+  -e 's/add_header Content-Security-Policy-Report-Only /add_header Content-Security-Policy /g' \
+  "$MED" "$API" || { rollback; fail "sed"; }
+
+post_ok "$(grep -c 'add_header Strict-Transport-Security "max-age=86400" always;' "$MED")" "1" "med: HSTS posterior inesperado"
+post_ok "$(grep -c 'add_header Content-Security-Policy ' "$MED")" "1" "med: CSP posterior inesperada"
+post_ok "$(grep -c 'add_header Strict-Transport-Security "max-age=86400" always;' "$API")" "2" "api: HSTS posterior inesperado"
+post_ok "$(grep -c 'add_header Content-Security-Policy ' "$API")" "2" "api: CSP posterior inesperada"
+echo "sed=ok"
+
+if ! nginx -t; then
+  rollback
+  fail "nginx -t falló"
+fi
+if ! systemctl reload nginx; then
+  rollback
+  fail "no se pudo recargar nginx"
+fi
+echo "nginx_reload=ok"
+
+PHP_BIN="$(command -v php8.5 || command -v php || true)"
+[ -n "$PHP_BIN" ] || { rollback; fail "no se encontró PHP CLI"; }
+
+check_url() {
+  local u="$1" expected="$2" label="$3"
+  local tmp code hsts csp ro nosniff
+  tmp="$(mktemp /tmp/seg10f2_headers.XXXXXX)" || { rollback; fail "mktemp"; }
+  code="$(curl -sS -o /dev/null -D "$tmp" -w '%{http_code}' --max-time 20 "$u")" || { rm -f "$tmp"; rollback; fail "curl $label"; }
+  hsts="$(grep -ic '^strict-transport-security: max-age=86400' "$tmp" || true)"
+  csp="$(grep -ic '^content-security-policy:' "$tmp" || true)"
+  ro="$(grep -ic '^content-security-policy-report-only:' "$tmp" || true)"
+  nosniff="$(grep -ic '^x-content-type-options: nosniff' "$tmp" || true)"
+  echo "$label code=$code hsts=$hsts csp=$csp report_only=$ro nosniff=$nosniff"
+  grep -iE '^(HTTP/|strict-transport-security:|content-security-policy:|content-security-policy-report-only:|x-frame-options:|x-content-type-options:)' "$tmp" | sed 's/^/  /'
+  grep -qi '^strict-transport-security:.*includeSubDomains' "$tmp" && { rm -f "$tmp"; rollback; fail "$label HSTS includeSubDomains"; }
+  grep -qi '^strict-transport-security:.*preload' "$tmp" && { rm -f "$tmp"; rollback; fail "$label HSTS preload"; }
+  rm -f "$tmp"
+  [ "$code" = "$expected" ] || { rollback; fail "$label status $code"; }
+  [ "$hsts" = "1" ] || { rollback; fail "$label HSTS"; }
+  [ "$csp" = "1" ] || { rollback; fail "$label CSP enforce"; }
+  [ "$ro" = "0" ] || { rollback; fail "$label CSP Report-Only"; }
+  [ "$nosniff" = "1" ] || { rollback; fail "$label nosniff"; }
+}
+
+check_url "https://med.origen.ar/es-AR/" 200 sitio
+check_url "https://med.origen.ar/portal-clientes/es-AR/login" 200 portal
+check_url "https://api.origen.ar/v1/domains" 401 api
+
+"$PHP_BIN" tests/run.php || { rollback; fail "suite de pruebas"; }
+
+echo "seg10fase2=ok ts=$TS log=$LOG"
+SCRIPT
+chmod 700 /root/seg10_fase2_run.sh
+bash /root/seg10_fase2_run.sh; echo "rc=$?"
+```
+
+El script entra por sí mismo a `/var/www/html/origen.ar/code-api` para que
+`tests/run.php` resuelva las rutas. Si algo falla, restaura ambos archivos de
+nginx, recarga y devuelve `rc=2` sin cerrar la terminal interactiva.
