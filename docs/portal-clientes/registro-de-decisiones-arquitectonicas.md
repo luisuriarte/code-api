@@ -44,7 +44,7 @@
 | A-18 | Habilitación técnica | **PROPUESTA** | Administrativa, nunca automática por factura. | Definir condición comercial suficiente. |
 | A-19 | Servicios técnicos | **PROPUESTA** | Catálogo técnico propio, relación flexible con productos comerciales. | Solo servicios reales verificados. |
 | A-20 | Credenciales API | **PROPUESTA CONDICIONADA** | Gestionar metadatos y ciclo de vida compatible con API actual. | No cambiar autenticación sin decisión específica. |
-| A-21 | Hash de API keys | **PENDIENTE** | El mecanismo real guarda texto plano; el hash requiere evolución M6. | Autorización separada. |
+| A-21 | Hash de API keys | **EJECUTADO (parcial)** | `V11.001` aplicada en `origen_codes` el 2026-12-01; credencial de prueba `id=1` rotada a `key_prefix`/`key_hash` con `api_key = NULL`. Quedan claves legacy inactivas sin migrar y no se activó el self-service en producción. | Acta M6 `acta-autorizacion-etapa-m6-api-key-hash.md`. |
 | A-22 | Scopes por credencial | **PENDIENTE** | No existen hoy. No ofrecerlos en la interfaz. | Autorización separada. |
 | A-23 | Revocación y expiración | **PROPUESTA LIMITADA** | Hoy solo `is_active`; fecha de revocación se registra en auditoría del portal. | No agregar columnas sin autorización. |
 | A-24 | Rotación | **PROPUESTA** | Nueva clave, invalida anterior de inmediato; sin periodo de gracia. | Documentar riesgo. |

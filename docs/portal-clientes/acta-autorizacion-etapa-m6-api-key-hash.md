@@ -1,11 +1,11 @@
 # Acta de autorización — Evolución M6: hash de credenciales de la API propia (`V11.001`)
 
-> **Estado (2026-11-30): FIRMADA (D1…D10); EJECUCIÓN EN CURSO CON DESVÍO.**
-> `V11.001 up` se aplicó en `origen_codes` sin que existiera el backup previo
-> exigido por D2: el `pg_dump` falló por `Permission denied` al escribir en
-> `/root`. El responsable autorizó hacer un backup inmediato; se registró como
-> **post-cambio**, no como backup previo. **Falta la rotación de prueba para
-> cerrar M6.**
+> **Estado: CERRADA el 2026-12-01, con dos desvíos documentados.**
+> D1…D10 firmadas; `V11.001 up` aplicada en `origen_codes`; credencial de prueba
+> `id=1` rotada a hash (`nueva=200`, `anterior=401`). Desvíos: (1) el backup
+> previo de D2 falló y solo existe uno **post-cambio**; (2) la rotación se hizo
+> por SQL controlado porque el portal no tenía metadato para `api_client_id=1`.
+> No se imprimieron secretos ni se ejecutó rollback.
 > **Fecha del borrador:** 2026-11-29. **Firma:** 2026-11-30.
 > **Autorizado por:** responsable del proyecto.
 > **Relación:** continuación de la Etapa 8 (`acta-autorizacion-etapa-8.md`),
@@ -33,7 +33,7 @@ Quedan **fuera** de esta propuesta:
 - Scopes, expiración, último uso, medición de consumo ni cola de notificaciones.
 - Commit, push o deploy: el responsable decide cuándo y cómo se registran.
 
-## 2. Estado real del código (preparado, no ejecutado)
+## 2. Estado real de los artefactos (ejecutados el 2026-12-01)
 
 | Artefacto | Estado |
 |---|---|
@@ -44,7 +44,7 @@ Quedan **fuera** de esta propuesta:
 | `portal-clientes/Services/ApiCredentialService.php:61-89,148-177` | Creación y rotación escriben hash cuando hay pepper y columnas. La rotación con hash pone `api_key = NULL`, con lo que la clave anterior deja de autenticar también por la vía legacy. |
 | `.env.example:40` | Documenta `API_KEY_PEPPER=` sin valor real. |
 | `tests/run.php:4471,4550-4567` | Regresiones estáticas de hash, doble lectura, artefactos SQL y documentación del pepper. |
-| `sql/10_portal_clientes/README.md:40-41,52,59` | Marca `V11.001` como preparada, fuera de las dos secuencias de migración y sin autorización. |
+| `sql/10_portal_clientes/README.md:40-41,52,59` | Actualizado tras la ejecución: `V11.001` queda fuera de las dos secuencias de migración y documentada como ejecutada bajo acta M6. |
 
 Verificación local ya ejecutada: `php tests/run.php` → `OK: 4220 comprobaciones`.
 Eso comprueba el código y los artefactos, **no la migración en la base**.
@@ -159,16 +159,100 @@ destruyó datos.
 | Verificación `SELECT`-only | Conforme para columnas, nulabilidad y conteos; privilegios no verificados |
 | Clave legacy autentica `200` | Conforme |
 | Clave inexistente devuelve `401` | Conforme |
-| Rotación de prueba: nueva `200` / anterior `401` | Pendiente |
+| Rotación de prueba: nueva `200` / anterior `401` | Conforme: `nueva=200`, `anterior=401`; fila `1` con `api_key NULL`, `key_prefix` 12 y `key_hash` 64 |
 | Sin secretos en logs ni en el repositorio | Conforme hasta ahora |
-| Suite estática tras el cambio | Pendiente de ejecutar en local |
+| Suite estática tras el cambio | Conforme: `php tests/run.php` → `OK: 4220 comprobaciones` (local, 2026-11-30) |
 | Suite funcional tras el cambio | No ejecutada; no reiniciar `VAL-%` sin ventana separada |
+
+### 6.4 Rotación de prueba (`id=1`) — ejecutada por SQL autorizado
+
+D4 prevé que la clave nueva se entregue **desde el portal**. Para eso hacen falta
+dos condiciones en producción que aún no se verificaron:
+
+1. `PORTAL_CUSTOMER_CREDENTIAL_DB_DSN`, `..._USER` y `..._PASS` configurados
+   (`CredentialDatabase::available()` exige los tres).
+2. Una fila activa en `os_customer.api_credential` con `api_client_id = 1`,
+   propiedad de la organización del usuario que rota
+   (`ApiCredentialRepository::findOwned`).
+
+Si falta cualquiera de las dos, el portal no puede rotar esa credencial. La
+alternativa es un `UPDATE` controlado por SQL con clave generada en el servidor,
+almacenada en archivo `600` y **sin imprimirla**; es una desviación de D4 y
+requiere autorización explícita antes de ejecutarse.
+
+**Decisión del responsable (2026-12-01):** rotar por el **portal** si el
+diagnóstico confirma las dos condiciones. Si no se cumplen, detenerse y volver a
+pedir autorización; no se ejecuta el `UPDATE` por SQL sin un consentimiento
+nuevo.
+
+**Diagnóstico (2026-12-01):** las tres variables
+`PORTAL_CUSTOMER_CREDENTIAL_DB_{DSN,USER,PASS}` están configuradas y existen
+ambas bases. Pero `os_customer.api_credential` **no existe en `origen_codes`** y
+en `origen_codes_portal_clientes` **no hay fila con `api_client_id = 1`**. La
+credencial de prueba no aparece en el portal, por lo que **el portal no puede
+rotarla** y la rotación sigue pendiente. No se ejecutó ningún `UPDATE`.
+
+**Autorización del desvío (2026-12-01):** el responsable autorizó rotar `id=1`
+con un `UPDATE` controlado en `public.api_clients` de `origen_codes`, que es el
+alcance de D1. Condiciones: clave generada en el servidor, `key_prefix` y
+`key_hash` calculados con `ApiKeyHash::of()` (mismo parser `.env` que PHP-FPM),
+`api_key = NULL`, clave guardada en archivo `600` y **nunca impresa**. Se
+conserva la clave anterior en `/root/.origen_api_key.pre-m6.<TS>` para verificar
+`401` y para rollback.
+
+### 6.5 Rotación ejecutada (2026-12-01)
+
+Estado previo: `false|0` (fila `1` activa, `api_key` presente, sin hash). Se usó
+una rotación en dos fases para no perder acceso si el pepper del CLI difería del
+de PHP-FPM:
+
+1. Fase A: `key_prefix`/`key_hash` poblados **conservando** `api_key`; la clave
+   nueva autenticó `200`, lo que confirma que el hash calculado coincide con el
+   pepper de PHP-FPM.
+2. Fase B: `api_key = NULL` en la fila `1`.
+
+Evidencia final:
+
+```text
+faseA_nueva=200
+bytes_archivo=65
+nueva=200
+anterior=401
+fila=1|OFTAR · Verificación Browse/API|t|12|64|t
+conteos=1|0|0
+```
+
+La clave nueva quedó en `/root/.origen_api_key` (una línea, `600`); la anterior
+en `/root/.origen_api_key.pre-m6.20261201_091648` (ahora inválida). El hash se
+calculó con `ApiKeyHash::of()` usando el mismo `.env` que PHP-FPM, y la clave
+nunca se imprimió.
+
+Observaciones de ejecución, sin impacto en datos:
+
+- `psql -Atc` imprime el tag `UPDATE 1` junto al `RETURNING`, por lo que el
+  primer control de filas falló al comparar con `1`. Se corrigió usando `-qAtc`;
+  el `UPDATE` de la fase A ya había aplicado y se verificó antes de seguir.
+- El rollback de `down.sql` queda bloqueado por diseño: existe una fila con
+  `api_key IS NULL`.
 
 ## 7. Condición de cierre
 
-M6 se considerará cerrada solo cuando el responsable autorice las decisiones D1
-a D10, se registren las evidencias de la sección 6 y se confirme que la API
-pública sigue funcionando con claves legacy y con al menos una clave rotada a
-hash. La ejecución de `V11.001` **no implica** despliegue de otros cambios ni
-autoriza operaciones comerciales. Cualquier rotación de credenciales reales sin
-acuerdo previo invalida la prueba y exige reporte inmediato.
+M6 queda **cerrada el 2026-12-01** con D1…D10 firmadas, evidencias registradas,
+lectura legacy verificada antes de rotar y una credencial rotada a hash
+(`nueva=200`, `anterior=401`). La ejecución de `V11.001` **no implica** despliegue
+de otros cambios ni autoriza operaciones comerciales.
+
+Quedan como tareas de higiene, sin bloquear el cierre:
+
+- Verificar y, si corresponde, reubicar con permisos `600` el dump
+  `/tmp/origen_codes.post-m6.20261130_133215.dump`; contiene la clave legacy de
+  `id=1` en texto plano.
+- Borrar `/root/.origen_api_key.pre-m6.*` y los `.new.*` sobrantes una vez
+  confirmado que la clave vigente es la única necesaria.
+- Verificar privilegios de `origen_admin` sobre la tabla y la secuencia (§4.5),
+  aún no comprobados.
+- No ejecutar la suite funcional que reinicia organizaciones `VAL-%` sin ventana
+  separada.
+
+Cualquier rotación de credenciales reales sin acuerdo previo invalida la prueba y
+exige reporte inmediato.

@@ -9,7 +9,7 @@
 
 - **Estado actual comprobado:** ver `auditoria-api.md`.
 - **Propuesta:** gestión desde el portal de clientes sin cambiar la API.
-- **Decisión pendiente:** evolución M6 (hash, scopes, `429`, consola) y cualquier cambio en autenticación.
+- **Decisión resuelta parcialmente:** M6 ejecutó el hash con pepper (`V11.001`) y la doble lectura; scopes, expiración, consumo y consola siguen pendientes.
 - **Riesgo:** exposición o falsa sensación de seguridad.
 - **Dependencia:** etapa 8 y autorización específica.
 - **Requisito de autorización:** cambiar esquema, autenticación o guardia de API.
@@ -179,4 +179,4 @@ Solo después de autorización expresa:
 
 No crear tablas de metadatos, modificar `api_clients`, crear roles, ampliar grants, cambiar autenticación ni publicar gestión self-service sin aprobación explícita del propietario.
 
-**Estado vigente (2026-11-30):** la aprobación de la Etapa 8 autorizó el self-service en entorno de prueba y la excepción de escritura en `public.api_clients` (`origen_codes`). La activación en producción sigue pendiente; la migración V11.001 de hash con pepper quedó autorizada por `acta-autorizacion-etapa-m6-api-key-hash.md` (D1…D10 firmadas) pero **no ejecutada**. El código implementa la doble lectura para no romper credenciales legacy.
+**Estado vigente (2026-12-01):** la aprobación de la Etapa 8 autorizó el self-service en entorno de prueba y la excepción de escritura en `public.api_clients` (`origen_codes`). La activación en producción sigue pendiente. La migración V11.001 de hash con pepper se **ejecutó** el 2026-12-01 bajo `acta-autorizacion-etapa-m6-api-key-hash.md` (D1…D10 firmadas), con dos desvíos registrados: el backup previo falló (solo hay uno post-cambio) y la rotación de `id=1` se hizo por SQL al no existir metadato en el portal. La doble lectura sigue activa para las claves legacy que aún no se roten.

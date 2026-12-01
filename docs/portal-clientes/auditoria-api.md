@@ -4,7 +4,7 @@
 > **Fecha:** 2026-11-24.
 > **Evidencia:** archivos del repositorio. Se marcan como `[REPO]` las afirmaciones verificadas localmente.
 >
-> **Estado vigente (auditoría integral 2026-11-26):** este documento describe el estado de 2026-11-24 y se conserva como registro histórico. Desde la Etapa 8 existe self-service de crear/rotar/revocar credenciales en `/portal-clientes`, **implementado pero deshabilitado por defecto**: requiere `PORTAL_CUSTOMER_CREDENTIAL_DB_DSN` / `USER` / `PASS` y permisos. La migración V8.001 quedó en entorno de prueba; no se desplegó en producción. La evolución M6 (hash con pepper y `429`) está preparada en código; la migración V11.001 no está ejecutada y necesita acta. Ver `docs/audit/informe-final.md`.
+> **Estado vigente (auditoría integral 2026-11-26):** este documento describe el estado de 2026-11-24 y se conserva como registro histórico. Desde la Etapa 8 existe self-service de crear/rotar/revocar credenciales en `/portal-clientes`, **implementado pero deshabilitado por defecto**: requiere `PORTAL_CUSTOMER_CREDENTIAL_DB_DSN` / `USER` / `PASS` y permisos. La migración V8.001 quedó en entorno de prueba; no se desplegó en producción. La evolución M6 (hash con pepper y `429`) está implementada en código; la migración V11.001 se ejecutó el 2026-12-01 bajo acta y la credencial de prueba `id=1` quedó rotada a hash. Ver `docs/portal-clientes/acta-autorizacion-etapa-m6-api-key-hash.md` y `docs/audit/informe-final.md`.
 
 ## 1. Convenciones de estado
 
