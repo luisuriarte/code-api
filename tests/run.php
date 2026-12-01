@@ -3510,6 +3510,10 @@ $check(
     !str_contains($frontController, "header('X-Frame-Options:"),
     'Etapa 7: el front controller no duplica X-Frame-Options; nginx es la fuente única.'
 );
+$check(
+    !str_contains($frontController, "header('X-Content-Type-Options:"),
+    'SEG-10: el front controller no duplica X-Content-Type-Options; nginx es la fuente única.'
+);
 
 foreach ([$s7Up, $s7Down, $s7Verify, $s7Rollback] as $s7Sql) {
     $check(

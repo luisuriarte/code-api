@@ -1,7 +1,7 @@
 # Checklist SEG-10 — Evidencia del proxy y decisión HSTS/CSP
 
-> **Estado: PLANTILLA PENDIENTE. No ejecutada ni verificada por el asistente.**
-> **Fecha:** 2026-11-29.
+> **Estado: FASE 1 EJECUTADA el 2026-11-30; FASE 2 EN BORRADOR (2026-12-01).**
+> **Fecha:** 2026-11-29 (fase 1); 2026-12-01 (fase 2).
 > **Responsable de completarla:** responsable del proyecto, con acceso al VPS.
 > **Origen:** `docs/audit/informe-final.md:46,72,165,182` (SEG-05 / SEG-10) y
 > `docs/audit/problemas-detectados.md:79-85,284-291`.
@@ -317,3 +317,10 @@ El retiro del `.bak` se ejecutó el 2026-11-30 bajo
 salió de `sites-enabled` conservándose fuera del web root, `nginx -t` quedó sin
 los 4 avisos de `server_name` duplicado, el `real_ip` sigue intacto y la
 verificación HTTP dio `401/200/200` y portal `200/200`. Rollback no ejecutado.
+
+## 7. Fase 2 — borrador de 2026-12-01
+
+Las mejoras diferidas (HSTS `86400`, CSP enforce y `nosniff` único) se tramitan
+en `docs/portal-clientes/acta-autorizacion-seg10-fase2-hsts-csp.md`, **todavía
+sin firmar ni ejecutar**. Las decisiones del responsable ya están registradas
+allí; V1…V8 de esta checklist siguen describiendo solo la fase 1.

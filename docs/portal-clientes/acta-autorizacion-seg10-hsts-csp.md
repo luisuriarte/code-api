@@ -161,3 +161,9 @@ sin efecto persistente en navegadores; no se usó `preload`.
 | F5 | Acepto el rollback de la sección 5 si falla alguna comprobación | X |
 
 **No ejecutar ningún comando de la sección 4 mientras F1…F3 estén sin firmar.**
+
+## 8. Fase 2
+
+Las mejoras diferidas de la sección 6 se tramitan en
+`docs/portal-clientes/acta-autorizacion-seg10-fase2-hsts-csp.md` (borrador del
+2026-12-01). Esta acta queda como registro de la fase 1 ejecutada.

@@ -13,10 +13,9 @@ require_once dirname(__DIR__, 2) . '/portal-clientes/bootstrap.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 header('Vary: Accept-Language, Cookie');
-header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-// X-Frame-Options lo emite nginx mediante el map $portal_customer_frame_options.
-// Emitirlo también aquí duplicaría la cabecera en todas las respuestas PHP.
+// X-Frame-Options y X-Content-Type-Options los emite nginx. Emitirlos también
+// aquí duplicaría ambas cabeceras en todas las respuestas PHP del portal.
 header('Cache-Control: private, no-store');
 
 // La opción de configuración debe surtir efecto: sin TLS se deniega el acceso

@@ -156,7 +156,7 @@ destruyó datos.
 | Backup inmediato post-cambio y hash SHA-256 | Conforme; `/tmp/origen_codes.post-m6.20261130_133215.dump`, SHA-256 `08ebcd37…0bc83d0` |
 | `API_KEY_PEPPER` configurado sin valor versionado | Conforme (solo presencia verificada) |
 | `V11.001 up` aplicado en `origen_codes` | Conforme (transacción completada) |
-| Verificación `SELECT`-only | Conforme para columnas, nulabilidad y conteos; privilegios no verificados |
+| Verificación `SELECT`-only | Conforme: columnas, nulabilidad y conteos; ACL `{origen_api=arwdDxtm/origen_api,origen_admin=arw/origen_api}` sin `PUBLIC`, y `origen_admin` con `SELECT/INSERT/UPDATE` + `USAGE` de secuencia (`t|t|t|t`) |
 | Clave legacy autentica `200` | Conforme |
 | Clave inexistente devuelve `401` | Conforme |
 | Rotación de prueba: nueva `200` / anterior `401` | Conforme: `nueva=200`, `anterior=401`; fila `1` con `api_key NULL`, `key_prefix` 12 y `key_hash` 64 |
@@ -249,8 +249,9 @@ Quedan como tareas de higiene, sin bloquear el cierre:
   `id=1` en texto plano.
 - Borrar `/root/.origen_api_key.pre-m6.*` y los `.new.*` sobrantes una vez
   confirmado que la clave vigente es la única necesaria.
-- Verificar privilegios de `origen_admin` sobre la tabla y la secuencia (§4.5),
-  aún no comprobados.
+- ~~Verificar privilegios de `origen_admin` sobre la tabla y la secuencia.~~
+  Comprobado el 2026-12-01: ACL sin `PUBLIC`, `origen_admin=arw` y `USAGE` de
+  secuencia conforme.
 - No ejecutar la suite funcional que reinicia organizaciones `VAL-%` sin ventana
   separada.
 
