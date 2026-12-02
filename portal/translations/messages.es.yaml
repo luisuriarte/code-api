@@ -1032,6 +1032,10 @@ admin:
         info_requested: 'Información pedida'
         info_answer: 'Respuesta del cliente'
         not_available: 'Sin datos'
+        price_on_request: 'Precio a consultar'
+        currency_unspecified: 'Moneda no especificada'
+        pdf_preview: 'Vista previa PDF'
+        pdf_note: 'Generado desde Origen Salud. Los precios y las descripciones provienen de Invoice Ninja; este documento no es una factura.'
     uvr:
         title: 'Gestión UVR'
         lead: 'Valoración relativa: fuentes, revisiones y decisiones. Los valores se derivan, nunca se inventan.'

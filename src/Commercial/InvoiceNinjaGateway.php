@@ -50,6 +50,64 @@ final class InvoiceNinjaGateway
     }
 
     /**
+     * Productos publicados, indexados por product_key (solo lectura).
+     *
+     * Devuelve únicamente atributos que Invoice Ninja informa: descripción,
+     * precio y moneda. Sin consulta posible devuelve una lista vacía: nunca
+     * se completa con valores propios ni se convierte moneda.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function productsByKey(): array
+    {
+        $response = $this->transport->get('/products', ['per_page' => 100]);
+        if (!$response['ok'] || !is_array($response['data'])) {
+            return [];
+        }
+
+        $rows = $response['data']['data'] ?? $response['data'];
+        if (!is_array($rows)) {
+            return [];
+        }
+
+        $products = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $key = trim((string) ($row['product_key'] ?? ''));
+            if ($key === '' || ($row['is_deleted'] ?? false) === true || ($row['is_active'] ?? true) === false) {
+                continue;
+            }
+
+            $currency = trim((string) ($row['currency_code'] ?? $row['currency'] ?? ''));
+            $products[$key] = [
+                'key' => $key,
+                'notes' => trim((string) ($row['notes'] ?? '')),
+                'price' => self::priceValue($row['price'] ?? null),
+                'currency' => preg_match('/^[A-Z]{3}$/', $currency) === 1 ? $currency : null,
+            ];
+        }
+
+        return $products;
+    }
+
+    /** Precio tal como llega de Invoice Ninja; null cuando no está informado. */
+    private static function priceValue(mixed $raw): ?float
+    {
+        if (is_int($raw) || is_float($raw)) {
+            $value = (float) $raw;
+        } elseif (is_string($raw) && is_numeric(trim($raw))) {
+            $value = (float) trim($raw);
+        } else {
+            return null;
+        }
+
+        return $value > 0 ? round($value, 2) : null;
+    }
+
+    /**
      * @param array{tax_id?: string, legal_name?: string, number?: string, email?: list<string>} $criteria
      * @return array{status: string, reason: string, candidates: list<array<string, mixed>>}
      */

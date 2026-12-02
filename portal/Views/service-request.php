@@ -21,27 +21,48 @@ $byId = [];
 foreach ($products as $product) {
     $byId[(string) $product['id']] = $product;
 }
-$total = 0.0;
-$hasPrices = false;
-foreach ($selection as $id => $quantity) {
-    if (!isset($byId[(string) $id])) {
-        continue;
-    }
-    $price = $byId[(string) $id]['price'];
-    if ($price !== null) {
-        $total += (float) $price * (int) $quantity;
-        $hasPrices = true;
-    }
-}
 $errorKey = is_array($flash) && is_string($flash['error'] ?? null) ? (string) $flash['error'] : '';
 $notification = is_array($flash) && is_string($flash['notification'] ?? null)
     ? (string) $flash['notification']
     : '';
-$currencies = array_values(array_unique(array_filter(
-    array_column($products, 'currency'),
-    static fn (mixed $value): bool => is_string($value) && $value !== ''
-)));
-$currency = count($currencies) === 1 ? (string) $currencies[0] : null;
+
+/**
+ * Precio tal como lo informa Invoice Ninja: sin convertir moneda y sin
+ * redondear. Si el producto no tiene precio se usa la modalidad "a consultar";
+ * si no informa moneda se dice explícitamente en lugar de callarlo.
+ */
+$itemPrice = static function (array $product) use ($t, $formatNumber): string {
+    $price = $product['price'];
+    if ($price === null) {
+        return $t('service_request.quote_only');
+    }
+
+    $currency = is_string($product['currency'] ?? null) && $product['currency'] !== ''
+        ? (string) $product['currency']
+        : $t('service_request.currency_unspecified');
+
+    return $formatNumber($price) . ' ' . $currency;
+};
+
+// Un solo total por moneda y nunca un total incompleto: si algún producto
+// seleccionado no tiene precio, se informa "Precios a consultar".
+$missingPrice = false;
+$totalsByCurrency = [];
+foreach ($selection as $selectionId => $selectionQuantity) {
+    if (!isset($byId[(string) $selectionId])) {
+        continue;
+    }
+    $selectedProduct = $byId[(string) $selectionId];
+    if ($selectedProduct['price'] === null) {
+        $missingPrice = true;
+        continue;
+    }
+    $selectedCurrency = is_string($selectedProduct['currency'] ?? null) && $selectedProduct['currency'] !== ''
+        ? (string) $selectedProduct['currency']
+        : '';
+    $totalsByCurrency[$selectedCurrency] = ($totalsByCurrency[$selectedCurrency] ?? 0.0)
+        + (float) $selectedProduct['price'] * (int) $selectionQuantity;
+}
 
 $eyebrow = 'inline-flex items-center gap-2 rounded-full bg-mint px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark';
 $card = 'rounded-3xl border border-line bg-white p-5 shadow-card sm:p-6';
@@ -147,12 +168,17 @@ $labelClass = 'mb-1.5 block text-sm font-semibold text-ink-soft';
                                         <?php if ($product['price'] === null): ?>
                                             <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink-soft"><?= e($t('service_request.quote_only')) ?></span>
                                         <?php else: ?>
-                                            <span class="rounded-full bg-mint px-3 py-1 text-sm font-semibold text-teal-dark"><?= e($formatNumber($product['price']) . ($currency !== null ? ' ' . $currency : '')) ?></span>
+                                            <span class="rounded-full bg-mint px-3 py-1 text-sm font-semibold text-teal-dark"><?= e($itemPrice($product)) ?></span>
                                         <?php endif; ?>
                                     </div>
-                                    <h3 class="mt-4 text-sm font-semibold text-ink"><?= e((string) $product['label']) ?></h3>
-                                    <?php if ((string) $product['key'] !== ''): ?>
-                                        <p class="mt-1 font-mono text-xs text-muted"><?= e((string) $product['key']) ?></p>
+                                    <?php
+                                    $productKey = (string) $product['key'];
+                                    $productNotes = is_string($product['notes'] ?? null) ? (string) $product['notes'] : '';
+                                    $productTitle = $productKey !== '' ? $productKey : (string) $product['label'];
+                                    ?>
+                                    <h3 class="mt-4 text-sm font-semibold text-ink"><?= e($productTitle) ?></h3>
+                                    <?php if ($productNotes !== '' && $productNotes !== $productTitle): ?>
+                                        <p class="mt-1.5 text-xs leading-relaxed text-muted"><?= e($productNotes) ?></p>
                                     <?php endif; ?>
                                     <p class="mt-3 text-xs font-medium uppercase tracking-[0.12em] text-teal"><?= e($t('service_request.modality_' . (string) $product['modality'])) ?></p>
                                     <?php
@@ -207,10 +233,26 @@ $labelClass = 'mb-1.5 block text-sm font-semibold text-ink-soft';
                     <?php else: ?>
                         <ul class="mt-5 grid gap-2">
                             <?php foreach ($selection as $id => $quantity): ?>
-                                <?php $product = $byId[(string) $id] ?? null; ?>
+                                <?php
+                                $product = $byId[(string) $id] ?? null;
+                                $selectedNotes = '';
+                                $selectedTitle = (string) $id;
+                                if (is_array($product)) {
+                                    $selectedKey = (string) $product['key'];
+                                    $selectedNotes = is_string($product['notes'] ?? null) ? (string) $product['notes'] : '';
+                                    $selectedTitle = $selectedKey !== '' ? $selectedKey : (string) $product['label'];
+                                    if ($selectedNotes === $selectedTitle) {
+                                        $selectedNotes = '';
+                                    }
+                                }
+                                ?>
                                 <li class="flex items-center justify-between gap-3 rounded-2xl bg-paper px-3 py-3">
                                     <div class="min-w-0">
-                                        <span class="block truncate text-sm font-semibold text-ink"><?= e($product['label'] ?? (string) $id) ?></span>
+                                        <span class="block truncate text-sm font-semibold text-ink"><?= e($selectedTitle) ?></span>
+                                        <?php if ($selectedNotes !== ''): ?>
+                                            <span class="mt-0.5 block text-xs leading-relaxed text-muted"><?= e($selectedNotes) ?></span>
+                                        <?php endif; ?>
+                                        <span class="mt-0.5 block text-xs font-semibold text-teal"><?= e(is_array($product) ? $itemPrice($product) : $t('service_request.prices_on_request')) ?></span>
                                         <span class="mt-0.5 block font-mono text-xs text-muted"><?= e((string) $quantity) ?></span>
                                     </div>
                                     <div class="flex shrink-0 items-center gap-1.5">
@@ -234,13 +276,20 @@ $labelClass = 'mb-1.5 block text-sm font-semibold text-ink-soft';
                                 </li>
                             <?php endforeach; ?>
                         </ul>
-                        <?php if ($hasPrices): ?>
+                        <?php if ($missingPrice || $totalsByCurrency === []): ?>
                             <div class="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-4 shadow-card">
                                 <span class="text-sm font-semibold text-white/80"><?= e($t('service_request.total_label')) ?></span>
-                                <span class="font-mono text-lg font-semibold text-mint"><?= e($formatNumber($total) . ($currency !== null ? ' ' . $currency : '')) ?></span>
+                                <span class="text-sm font-semibold text-mint"><?= e($t('service_request.prices_on_request')) ?></span>
                             </div>
+                        <?php else: ?>
+                            <?php foreach ($totalsByCurrency as $totalCurrency => $totalAmount): ?>
+                                <div class="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-4 shadow-card">
+                                    <span class="text-sm font-semibold text-white/80"><?= e($t('service_request.total_label')) ?></span>
+                                    <span class="font-mono text-lg font-semibold text-mint"><?= e($formatNumber($totalAmount) . ' ' . ($totalCurrency !== '' ? $totalCurrency : $t('service_request.currency_unspecified'))) ?></span>
+                                </div>
+                            <?php endforeach; ?>
+                            <p class="mt-3 text-xs leading-relaxed text-muted"><?= e($t('service_request.total_hint')) ?></p>
                         <?php endif; ?>
-                        <p class="mt-3 text-xs leading-relaxed text-muted"><?= e($t('service_request.total_hint')) ?></p>
                     <?php endif; ?>
                 </section>
 

@@ -11,13 +11,18 @@ final class ServiceRequestService
 {
     private ServiceRequestRepository $repository;
     private CommercialAudit $audit;
+    private ?InvoiceNinjaGateway $gateway;
 
     public function __construct(
         ?ServiceRequestRepository $repository = null,
-        ?CommercialAudit $audit = null
+        ?CommercialAudit $audit = null,
+        ?InvoiceNinjaGateway $gateway = null
     ) {
         $this->repository = $repository ?? new ServiceRequestRepository();
         $this->audit = $audit ?? new CommercialAudit($this->repository->connection());
+        // Sin gateway inyectado no se consulta Invoice Ninja: las pruebas
+        // construyen el servicio sin variables de entorno ni red.
+        $this->gateway = $gateway;
     }
 
     /** @return array{ok: bool, error: ?string, id: ?int, reference: ?string} */
@@ -84,7 +89,10 @@ final class ServiceRequestService
 
         return [
             'request' => $request,
-            'items' => $this->repository->items($requestId, $organizationId),
+            'items' => self::attachProducts(
+                $this->repository->items($requestId, $organizationId),
+                $this->productsByKey()
+            ),
             'events' => $this->repository->events($requestId, $organizationId, true),
         ];
     }
@@ -206,7 +214,7 @@ final class ServiceRequestService
 
         return [
             'request' => $request,
-            'items' => $this->repository->items($requestId),
+            'items' => self::attachProducts($this->repository->items($requestId), $this->productsByKey()),
             'events' => $this->repository->events($requestId),
         ];
     }
@@ -392,6 +400,53 @@ final class ServiceRequestService
         } catch (Throwable) {
             return $this->error('commercial_operation_failed');
         }
+    }
+
+    /**
+     * Productos de Invoice Ninja indexados por product_key (solo lectura).
+     *
+     * Sin gateway o ante cualquier fallo devuelve una lista vacía: los ítems
+     * quedan sin precio y la vista informa "precio a consultar".
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function productsByKey(): array
+    {
+        if ($this->gateway === null) {
+            return [];
+        }
+
+        try {
+            return $this->gateway->productsByKey();
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Agrega a cada servicio solicitado la descripción y el precio que informa
+     * Invoice Ninja para su product_key, con coincidencia exacta. Lo que no
+     * coincide queda sin datos: nunca se completa con valores propios.
+     *
+     * @param list<array<string, mixed>> $items
+     * @param array<string, array<string, mixed>> $products
+     * @return list<array<string, mixed>>
+     */
+    public static function attachProducts(array $items, array $products): array
+    {
+        foreach ($items as &$item) {
+            $code = trim((string) ($item['code'] ?? ''));
+            $product = $code !== '' && isset($products[$code]) ? $products[$code] : null;
+            $matched = is_array($product);
+
+            $item['product_matched'] = $matched;
+            $item['product_notes'] = $matched ? trim((string) ($product['notes'] ?? '')) : '';
+            $item['product_price'] = $matched ? ($product['price'] ?? null) : null;
+            $item['product_currency'] = $matched ? ($product['currency'] ?? null) : null;
+        }
+        unset($item);
+
+        return $items;
     }
 
     /** @return array<string, mixed> */

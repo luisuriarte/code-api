@@ -353,6 +353,19 @@ $report(
     'Listado por organización devuelve la solicitud creada.'
 );
 
+// Sin gateway inyectado (ninguna prueba tiene red ni variables de entorno),
+// los ítems quedan sin precio: nunca se completa un importe inventado.
+$detail = $requestService->detailForAdmin($requestId);
+$detailItems = is_array($detail['items'] ?? null) ? $detail['items'] : [];
+$report(
+    $detailItems !== []
+        && array_key_exists('product_matched', $detailItems[0])
+        && $detailItems[0]['product_matched'] === false
+        && $detailItems[0]['product_price'] === null
+        && $detailItems[0]['product_currency'] === null,
+    'Sin consulta a Invoice Ninja los ítems quedan sin precio ni moneda.'
+);
+
 $context = (string) $admin->query(
     "SELECT context::text FROM os_customer.service_request_event
       WHERE request_id = " . $requestId . " AND operation = 'created' LIMIT 1"

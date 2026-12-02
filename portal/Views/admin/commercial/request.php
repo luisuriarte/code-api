@@ -11,6 +11,7 @@ declare(strict_types=1);
 /** @var array<string, mixed>|null $current */
 
 require dirname(__DIR__) . '/_flash.php';
+require dirname(__DIR__, 2) . '/partials/format.php';
 $requestId = (int) ($request['id'] ?? 0);
 ?>
 <section class="space-y-6">
@@ -20,7 +21,10 @@ $requestId = (int) ($request['id'] ?? 0);
                 <p class="ui-subtitle"><?= e($t('admin.commercial.requests')) ?></p>
                 <h1 class="ui-title ui-code"><?= e((string) ($request['reference'] ?? ('#' . $requestId))) ?></h1>
             </div>
-            <span class="ui-badge"><?= e((string) $request['status']) ?></span>
+            <div class="flex items-center gap-2">
+                <span class="ui-badge"><?= e((string) $request['status']) ?></span>
+                <a class="ui-btn ui-btn-ghost" href="/admin/commercial/requests/<?= $requestId ?>/pdf" target="_blank" rel="noopener noreferrer"><?= e($t('admin.commercial.pdf_preview')) ?></a>
+            </div>
         </div>
         <dl class="ui-grid mt-5">
             <div><dt class="ui-label"><?= e($t('admin.commercial.col_organization')) ?></dt><dd><?= e((string) ($request['organization_name'] ?? '')) ?></dd></div>
@@ -37,7 +41,24 @@ $requestId = (int) ($request['id'] ?? 0);
         <?php else: ?>
             <ul class="mt-4 grid gap-2 sm:grid-cols-2">
                 <?php foreach ($items as $item): ?>
-                    <li class="rounded-xl border border-line p-3"><span class="ui-code"><?= e((string) $item['code']) ?></span> · <?= e((string) $item['name']) ?></li>
+                    <?php
+                    $productNotes = trim((string) ($item['product_notes'] ?? ''));
+                    $productPrice = $item['product_price'] ?? null;
+                    $productCurrency = trim((string) ($item['product_currency'] ?? ''));
+                    ?>
+                    <li class="rounded-xl border border-line p-3">
+                        <span class="ui-code"><?= e((string) $item['code']) ?></span> · <?= e((string) $item['name']) ?>
+                        <?php if ($productNotes !== ''): ?>
+                            <p class="mt-1.5 text-xs leading-relaxed text-muted"><?= e($productNotes) ?></p>
+                        <?php endif; ?>
+                        <p class="mt-1.5 text-xs font-semibold text-teal">
+                            <?php if (is_int($productPrice) || is_float($productPrice)): ?>
+                                <?= e($formatNumber($productPrice) . ' ' . ($productCurrency !== '' ? $productCurrency : $t('admin.commercial.currency_unspecified'))) ?>
+                            <?php else: ?>
+                                <?= e($t('admin.commercial.price_on_request')) ?>
+                            <?php endif; ?>
+                        </p>
+                    </li>
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>

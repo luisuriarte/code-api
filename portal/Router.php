@@ -375,6 +375,18 @@ final class Router
             return true;
         }
 
+        // Vista previa del PDF: misma sesión y permiso que el detalle.
+        if (preg_match('#^commercial/requests/(\d+)/pdf$#', $section, $matches) === 1) {
+            if ($method !== 'GET') {
+                $this->notFound(I18n::locale(), $path);
+
+                return true;
+            }
+            AdminCommercialController::requestPdf((int) $matches[1]);
+
+            return true;
+        }
+
         $requestActions = [
             'status' => 'requestStatus',
             'information' => 'requestInformation',

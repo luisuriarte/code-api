@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace OrigenSalud\Portal\Controllers;
 
 use OrigenSalud\Commercial\CommercialLinkService;
+use OrigenSalud\Commercial\InvoiceNinjaGateway;
 use OrigenSalud\Commercial\ServiceRequestLifecycle;
 use OrigenSalud\Commercial\ServiceRequestService;
 use OrigenSalud\Portal\Admin\AdminGuard;
 use OrigenSalud\Portal\I18n\I18n;
 use OrigenSalud\Portal\Services\Csrf;
+use OrigenSalud\Portal\Services\ServiceRequestPdf;
 use OrigenSalud\Portal\View;
 
 /**
@@ -262,7 +264,7 @@ final class AdminCommercialController
     public static function request(int $requestId): void
     {
         $current = AdminGuard::require(['permission' => 'commercial.request.review']);
-        $service = self::requestService();
+        $service = self::requestService(new InvoiceNinjaGateway());
         if ($service === null) {
             self::unavailable('/admin/commercial/requests');
         }
@@ -284,6 +286,36 @@ final class AdminCommercialController
             'allowed' => ServiceRequestLifecycle::allowed((string) ($detail['request']['status'] ?? '')),
             'flash' => AdminForm::pull(),
         ], 'admin');
+    }
+
+    /** Vista previa del PDF de la solicitud, detrás de la sesión de /admin. */
+    public static function requestPdf(int $requestId): void
+    {
+        AdminGuard::require(['permission' => 'commercial.request.review']);
+        $service = self::requestService(new InvoiceNinjaGateway());
+        if ($service === null) {
+            self::unavailable('/admin/commercial/requests');
+        }
+
+        $detail = $service->detailForAdmin($requestId);
+        if ($detail === null) {
+            self::notFound();
+        }
+
+        $pdf = ServiceRequestPdf::render($detail, I18n::locale());
+        $reference = preg_replace(
+            '/[^A-Za-z0-9_-]+/',
+            '-',
+            trim((string) ($detail['request']['reference'] ?? ''))
+        );
+        $filename = 'solicitud-' . ($reference !== '' && $reference !== null ? $reference : (string) $requestId);
+
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="' . $filename . '.pdf"');
+        header('Content-Length: ' . (string) strlen($pdf));
+        header('X-Content-Type-Options: nosniff');
+        echo $pdf;
+        exit;
     }
 
     public static function requestStatus(int $requestId): void
@@ -425,10 +457,10 @@ final class AdminCommercialController
             : null;
     }
 
-    private static function requestService(): ?ServiceRequestService
+    private static function requestService(?InvoiceNinjaGateway $gateway = null): ?ServiceRequestService
     {
         return \OrigenSalud\Portal\Config::commercialAdminDatabase()['dsn'] !== ''
-            ? new ServiceRequestService()
+            ? new ServiceRequestService(null, null, $gateway)
             : null;
     }
 

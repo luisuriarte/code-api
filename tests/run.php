@@ -5424,6 +5424,199 @@ $check(
     'I1: sin razón social no se intenta un alta incompleta.'
 );
 
+// Fase 1 de Facturación Electrónica — descripción, precio y moneda de
+// Invoice Ninja en las tres pantallas, más la vista previa PDF del servidor.
+require_once $root . '/src/Commercial/ServiceRequestService.php';
+require_once $root . '/portal/Services/ServiceRequestPdf.php';
+
+$feCatalogSource = $auditRead('portal/Services/InvoiceNinjaCatalogService.php');
+$fePublicView = $auditRead('portal/Views/service-request.php');
+$feAdminRequestView = $auditRead('portal/Views/admin/commercial/request.php');
+$feCustomerRequestView = $auditRead('portal-clientes/Views/service_request.php');
+$feCommercialServiceSource = $auditRead('src/Commercial/ServiceRequestService.php');
+$feAdminCommercialSource = $auditRead('portal/Controllers/AdminCommercialController.php');
+$feCustomerRequestControllerSource = $auditRead('portal-clientes/Controllers/CustomerRequestController.php');
+$feRouterSource = $auditRead('portal/Router.php');
+$fePdfSource = $auditRead('portal/Services/ServiceRequestPdf.php');
+$feCommercialRepositorySource = $auditRead('src/Commercial/ServiceRequestRepository.php');
+
+$check(
+    str_contains($feCatalogSource, "'notes'")
+        && str_contains($fePublicView, 'service_request.prices_on_request')
+        && str_contains($fePublicView, 'service_request.currency_unspecified'),
+    'FE-01: la solicitud pública debe mostrar la descripción real, la moneda explícita y «Precios a consultar».'
+);
+$check(
+    str_contains($fePublicView, '$totalsByCurrency')
+        && str_contains($fePublicView, '$missingPrice')
+        && !str_contains($fePublicView, 'number_format('),
+    'FE-02: el total se informa por moneda y nunca a medias; sin precio se dice «Precios a consultar».'
+);
+$check(
+    str_contains($commercialGatewaySource, 'function productsByKey')
+        && str_contains($commercialGatewaySource, "get('/products'")
+        && !str_contains($commercialGatewaySource, 'post(')
+        && !str_contains($commercialGatewaySource, 'PUT '),
+    'FE-03: la consulta de precios vive en el gateway y sigue siendo de solo lectura.'
+);
+$check(
+    str_contains($mockTransportSource, "'/products'"),
+    'FE-04: el transporte simulado debe servir el catálogo para las pruebas.'
+);
+$check(
+    str_contains($feCommercialServiceSource, '?InvoiceNinjaGateway $gateway = null')
+        && str_contains($feCommercialServiceSource, 'attachProducts(')
+        && str_contains($feCommercialServiceSource, "'product_price'")
+        && str_contains($feCommercialServiceSource, "'product_currency'")
+        && !str_contains($feCommercialRepositorySource, 'price')
+        && !str_contains($feCommercialRepositorySource, 'currency'),
+    'FE-05: el detalle enriquece los ítems al renderizar y el precio nunca se persiste.'
+);
+$check(
+    str_contains($feAdminCommercialSource, 'function requestPdf')
+        && str_contains($feAdminCommercialSource, 'ServiceRequestPdf::render')
+        && str_contains($feAdminCommercialSource, 'new ServiceRequestService(null, null, $gateway)'),
+    'FE-06: el detalle admin genera el PDF en el servidor con el gateway inyectado.'
+);
+$check(
+    str_contains($feRouterSource, 'commercial/requests/(\d+)/pdf')
+        && str_contains($feRouterSource, 'AdminCommercialController::requestPdf'),
+    'FE-07: la ruta del PDF es GET y vive detrás de la sesión de /admin.'
+);
+$check(
+    str_contains($feAdminRequestView, 'product_notes')
+        && str_contains($feAdminRequestView, 'admin.commercial.price_on_request')
+        && str_contains($feAdminRequestView, '/pdf"')
+        && str_contains($feAdminRequestView, "partials/format.php"),
+    'FE-08: el detalle admin muestra descripción, precio y el botón de vista previa PDF.'
+);
+$check(
+    str_contains($feCustomerRequestView, 'product_notes')
+        && str_contains($feCustomerRequestView, 'customer.service.price_on_request')
+        && str_contains($feCustomerRequestView, "portal/Views/partials/format.php")
+        && str_contains($feCustomerRequestControllerSource, '$withCatalog')
+        && str_contains($feCustomerRequestControllerSource, 'InvoiceNinjaGateway'),
+    'FE-09: el detalle del cliente muestra descripción y precio consultando el catálogo solo al abrirlo.'
+);
+$check(
+    str_contains($fePdfSource, 'WinAnsiEncoding')
+        && str_contains($fePdfSource, 'mb_convert_encoding')
+        && !str_contains($fePdfSource, 'require')
+        && !str_contains($fePdfSource, 'Dompdf')
+        && !str_contains($fePdfSource, 'composer'),
+    'FE-10: el PDF se escribe sin dependencias externas y conserva tildes con WinAnsi.'
+);
+
+foreach (['es-AR', 'en', 'pt-BR'] as $feLocale) {
+    $feMessages = Yaml::parseFile($root . '/portal/translations/messages.' . $feLocale . '.yaml');
+    $feSection = is_array($feMessages['service_request'] ?? null) ? $feMessages['service_request'] : [];
+    $feCommercial = is_array($feMessages['admin']['commercial'] ?? null) ? $feMessages['admin']['commercial'] : [];
+    $check(
+        isset($feSection['prices_on_request'], $feSection['currency_unspecified'])
+            && isset(
+                $feCommercial['price_on_request'],
+                $feCommercial['currency_unspecified'],
+                $feCommercial['pdf_preview'],
+                $feCommercial['pdf_note']
+            ),
+        'FE-11: las claves nuevas de precios y PDF deben existir en ' . $feLocale . '.'
+    );
+}
+$feEsMessages = Yaml::parseFile($root . '/portal/translations/messages.es.yaml');
+$feEsCommercial = is_array($feEsMessages['admin']['commercial'] ?? null) ? $feEsMessages['admin']['commercial'] : [];
+$check(
+    isset(
+        $feEsCommercial['price_on_request'],
+        $feEsCommercial['currency_unspecified'],
+        $feEsCommercial['pdf_preview'],
+        $feEsCommercial['pdf_note']
+    ),
+    'FE-12: el locale es debe llevar las mismas claves del panel.'
+);
+foreach (['es-AR', 'en', 'pt-BR'] as $feLocale) {
+    $feCustomerMessages = (string) file_get_contents($root . '/portal-clientes/translations/messages.' . $feLocale . '.yaml');
+    $check(
+        str_contains($feCustomerMessages, 'customer.service.price_on_request:')
+            && str_contains($feCustomerMessages, 'customer.service.currency_unspecified:'),
+        'FE-13: el detalle del cliente debe traducir precio y moneda (' . $feLocale . ').'
+    );
+}
+
+// Comportamiento: coincidencia exacta por product_key y PDF real.
+$feProductsMock = new MockInvoiceNinjaTransport([], [
+    [
+        'id' => '1',
+        'product_key' => 'api.snomed',
+        'notes' => 'Consulta de conceptos SNOMED CT.',
+        'price' => '120.50',
+        'currency_code' => 'USD',
+        'is_active' => true,
+        'is_deleted' => false,
+    ],
+    ['id' => '2', 'product_key' => '', 'notes' => 'Sin clave', 'price' => 10, 'is_active' => true],
+    ['id' => '3', 'product_key' => 'api.borrado', 'notes' => 'Borrado', 'price' => 10, 'is_active' => true, 'is_deleted' => true],
+]);
+$feGatewayInstance = new \OrigenSalud\Commercial\InvoiceNinjaGateway($feProductsMock);
+$feByKey = $feGatewayInstance->productsByKey();
+$check(
+    isset($feByKey['api.snomed'])
+        && $feByKey['api.snomed']['price'] === 120.5
+        && $feByKey['api.snomed']['currency'] === 'USD'
+        && !isset($feByKey[''])
+        && !isset($feByKey['api.borrado'])
+        && $feProductsMock->postCalls() === 0,
+    'FE-14: productsByKey indexa por product_key, descarta borrados y no escribe.'
+);
+
+$feEnriched = \OrigenSalud\Commercial\ServiceRequestService::attachProducts(
+    [
+        ['code' => 'api.snomed', 'name' => 'SNOMED CT'],
+        ['code' => 'sin.vinculo', 'name' => 'Sin vínculo'],
+    ],
+    $feByKey
+);
+$check(
+    ($feEnriched[0]['product_matched'] ?? null) === true
+        && $feEnriched[0]['product_price'] === 120.5
+        && $feEnriched[0]['product_currency'] === 'USD'
+        && ($feEnriched[1]['product_matched'] ?? null) === false
+        && $feEnriched[1]['product_price'] === null
+        && $feEnriched[1]['product_currency'] === null,
+    'FE-15: sin coincidencia exacta el ítem queda sin precio ni moneda.'
+);
+
+$feDetail = [
+    'request' => [
+        'id' => 1,
+        'reference' => 'SR-FE000001',
+        'status' => 'under_review',
+        'organization_name' => 'Clínica Ejemplo SRL',
+        'requested_by_email' => 'compras@ejemplo.ar',
+        'created_at' => '2026-12-02 10:00:00+00',
+        'invoice_ninja_client_id' => '',
+        'note' => 'Necesita integración con SNOMED CT.',
+    ],
+    'items' => $feEnriched,
+    'events' => [],
+];
+$fePdfBytes = \OrigenSalud\Portal\Services\ServiceRequestPdf::render($feDetail, 'es-AR');
+preg_match('/startxref\s+(\d+)/', $fePdfBytes, $feXref);
+$feXrefOffset = (int) ($feXref[1] ?? -1);
+$check(
+    str_starts_with($fePdfBytes, '%PDF-1.4')
+        && str_contains($fePdfBytes, '%%EOF')
+        && $feXrefOffset > 0
+        && substr($fePdfBytes, $feXrefOffset, 4) === 'xref'
+        && str_contains($fePdfBytes, 'SR-FE000001'),
+    'FE-16: el PDF generado tiene estructura válida y la referencia de la solicitud.'
+);
+$check(
+    str_contains($fePdfBytes, '120,50 USD')
+        && str_contains($fePdfBytes, 'Precio a consultar')
+        && str_contains($fePdfBytes, mb_convert_encoding('Clínica', 'Windows-1252', 'UTF-8')),
+    'FE-17: el PDF muestra precio con moneda, «Precio a consultar» y conserva las tildes.'
+);
+
 // Resultado.
 if ($failures !== []) {
     fwrite(STDERR, "FALLOS (" . count($failures) . " de $checks):\n");

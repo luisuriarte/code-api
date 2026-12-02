@@ -10,6 +10,9 @@
 $status = (string) ($request['status'] ?? '');
 $needsInformation = in_array($status, ['additional_information_required', 'needs_info'], true);
 $canCancel = in_array('cancelled', $allowed_status, true);
+
+// Formateador numérico compartido: mismos separadores que en /admin y /solicitud.
+require dirname(__DIR__, 2) . '/portal/Views/partials/format.php';
 ?>
 <div class="grid gap-6">
     <section class="surface-card">
@@ -56,9 +59,24 @@ $canCancel = in_array('cancelled', $allowed_status, true);
         <?php else: ?>
             <ul class="mt-4 grid gap-2 sm:grid-cols-2">
                 <?php foreach ($items as $item): ?>
+                    <?php
+                    $productNotes = trim((string) ($item['product_notes'] ?? ''));
+                    $productPrice = $item['product_price'] ?? null;
+                    $productCurrency = trim((string) ($item['product_currency'] ?? ''));
+                    ?>
                     <li class="rounded-xl border border-line bg-paper px-4 py-3">
                         <span class="block text-xs font-semibold uppercase tracking-wider text-teal"><?= e((string) $item['code']) ?></span>
                         <span class="block text-sm text-ink"><?= e((string) $item['name']) ?></span>
+                        <?php if ($productNotes !== ''): ?>
+                            <span class="mt-1 block text-xs leading-relaxed text-muted"><?= e($productNotes) ?></span>
+                        <?php endif; ?>
+                        <span class="mt-1 block text-xs font-semibold text-teal">
+                            <?php if (is_int($productPrice) || is_float($productPrice)): ?>
+                                <?= e($formatNumber($productPrice) . ' ' . ($productCurrency !== '' ? $productCurrency : $t('customer.service.currency_unspecified'))) ?>
+                            <?php else: ?>
+                                <?= e($t('customer.service.price_on_request')) ?>
+                            <?php endif; ?>
+                        </span>
                     </li>
                 <?php endforeach; ?>
             </ul>

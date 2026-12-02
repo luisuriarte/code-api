@@ -260,11 +260,8 @@ final class ServiceRequestService
         $t = static fn (string $key): string => trans('service_request.email_' . $key, [], $locale);
         $subject = $t('subject') . ' — ' . $reference . ' (' . $locale . ')';
 
-        $currencies = array_values(array_unique(array_filter(
-            array_column($items, 'currency'),
-            static fn (mixed $value): bool => is_string($value) && $value !== ''
-        )));
-        $currency = count($currencies) === 1 ? (string) $currencies[0] : null;
+        $currencyUnspecified = trans('service_request.currency_unspecified', [], $locale);
+        $pricesOnRequest = trans('service_request.prices_on_request', [], $locale);
 
         $lines = [
             $t('reference') . ': ' . $reference,
@@ -276,14 +273,24 @@ final class ServiceRequestService
             '',
             $t('items') . ':',
         ];
-        $total = 0.0;
+        // Nunca se informa un total incompleto: si algún producto no tiene
+        // precio se dice "Precios a consultar" en lugar de sumar a medias, y
+        // cada línea conserva la moneda que informó Invoice Ninja.
+        $missingPrice = false;
+        $totalsByCurrency = [];
         foreach ($items as $item) {
             $price = $item['price'];
-            $priceText = $price === null
-                ? $t('quote_only')
-                : number_format((float) $price, 2, ',', '.') . ($currency !== null ? ' ' . $currency : '');
-            if ($price !== null) {
-                $total += (float) $price * (int) $item['quantity'];
+            $itemCurrency = is_string($item['currency'] ?? null) && $item['currency'] !== ''
+                ? (string) $item['currency']
+                : null;
+            if ($price === null) {
+                $missingPrice = true;
+                $priceText = $t('quote_only');
+            } else {
+                $priceText = number_format((float) $price, 2, ',', '.') . ' '
+                    . ($itemCurrency ?? $currencyUnspecified);
+                $totalsByCurrency[$itemCurrency ?? ''] = ($totalsByCurrency[$itemCurrency ?? ''] ?? 0.0)
+                    + (float) $price * (int) $item['quantity'];
             }
 
             $line = '- ' . (string) $item['quantity'] . ' × ' . (string) $item['label'] . ' — ' . $priceText;
@@ -303,8 +310,14 @@ final class ServiceRequestService
             }
             $lines[] = $line;
         }
-        $lines[] = $t('estimated_total') . ': ' . number_format($total, 2, ',', '.')
-            . ($currency !== null ? ' ' . $currency : '');
+        if ($missingPrice || $totalsByCurrency === []) {
+            $lines[] = $t('estimated_total') . ': ' . $pricesOnRequest;
+        } else {
+            foreach ($totalsByCurrency as $totalCurrency => $totalAmount) {
+                $lines[] = $t('estimated_total') . ': ' . number_format($totalAmount, 2, ',', '.')
+                    . ' ' . ($totalCurrency !== '' ? $totalCurrency : $currencyUnspecified);
+            }
+        }
         $lines[] = $t('total_note');
         $lines[] = '';
         $lines[] = $t('notes') . ': ' . ($note !== '' ? $note : '-');

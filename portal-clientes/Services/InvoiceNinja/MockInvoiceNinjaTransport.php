@@ -17,8 +17,9 @@ final class MockInvoiceNinjaTransport implements InvoiceNinjaTransport
 
     /**
      * @param list<array<string, mixed>> $clients
+     * @param list<array<string, mixed>> $products
      */
-    public function __construct(private array $clients = [])
+    public function __construct(private array $clients = [], private array $products = [])
     {
     }
 
@@ -37,6 +38,11 @@ final class MockInvoiceNinjaTransport implements InvoiceNinjaTransport
     public function get(string $path, array $query = []): array
     {
         $this->getCalls++;
+
+        // Catálogo de productos: se devuelve tal como se cargó en la prueba.
+        if ($path === '/products') {
+            return ['ok' => true, 'status' => 200, 'data' => ['data' => $this->products], 'error' => null];
+        }
 
         if ($path !== '/clients') {
             return ['ok' => false, 'status' => 404, 'data' => null, 'error' => 'mock_unsupported_path'];

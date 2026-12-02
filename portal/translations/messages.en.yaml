@@ -1777,6 +1777,10 @@ admin:
         info_requested: 'Information requested'
         info_answer: 'Customer answer'
         not_available: 'Not available'
+        price_on_request: 'Price on request'
+        currency_unspecified: 'Currency not specified'
+        pdf_preview: 'PDF preview'
+        pdf_note: 'Generated from Origen Salud. Prices and descriptions come from Invoice Ninja; this document is not an invoice.'
     uvr:
         title: 'UVR management'
         lead: 'Relative valuation: sources, reviews and decisions. Values are derived, never invented.'
@@ -2067,6 +2071,8 @@ service_request:
     billing_recurring: "Recurring"
     email_confirmation_subject: "Request confirmation %reference%"
     email_confirmation_text: "We received your Service Request with reference %reference%. We will review it and reply by email. No customers, invoices or payments were created."
+    currency_unspecified: "Currency not specified"
+    prices_on_request: "Prices on request"
 
 errors:
     not_found:

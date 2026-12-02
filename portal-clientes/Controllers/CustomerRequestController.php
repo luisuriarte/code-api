@@ -21,7 +21,7 @@ final class CustomerRequestController
     public static function show(int $requestId): void
     {
         $context = AccessControl::requirePermission('service.read');
-        $service = self::service();
+        $service = self::service(true);
         if ($service === null) {
             Http::abort(503, 'errors/unavailable');
         }
@@ -104,7 +104,12 @@ final class CustomerRequestController
         return $known[$code] ?? 'customer.service.invalid';
     }
 
-    private static function service(): ?CommercialServiceRequestService
+    /**
+     * @param bool $withCatalog Agrega la lectura de productos de Invoice Ninja
+     *                          (solo para el detalle; el resto de las acciones
+     *                          no necesita consultar el catálogo).
+     */
+    private static function service(bool $withCatalog = false): ?CommercialServiceRequestService
     {
         if (!CustomerDatabase::available()) {
             return null;
@@ -113,7 +118,8 @@ final class CustomerRequestController
 
         return new CommercialServiceRequestService(
             new CommercialServiceRequestRepository($connection),
-            new CommercialAudit($connection)
+            new CommercialAudit($connection),
+            $withCatalog ? new \OrigenSalud\Commercial\InvoiceNinjaGateway() : null
         );
     }
 

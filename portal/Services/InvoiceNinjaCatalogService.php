@@ -92,7 +92,8 @@ final class InvoiceNinjaCatalogService
             }
 
             $key = trim((string) ($row['product_key'] ?? ''));
-            $label = trim((string) ($row['notes'] ?? ''));
+            $notes = trim((string) ($row['notes'] ?? ''));
+            $label = $notes;
             if ($label === '') {
                 $label = $key;
             }
@@ -105,6 +106,9 @@ final class InvoiceNinjaCatalogService
                 'id' => $id,
                 'key' => $key,
                 'label' => $label,
+                // Descripción real del producto, tal como la informa Invoice
+                // Ninja. null cuando no hay: nunca se rellena con texto propio.
+                'notes' => $notes !== '' ? $notes : null,
                 'price' => $price,
                 'modality' => $price === null ? 'quote' : 'public',
             ], self::priceDetail($row));
