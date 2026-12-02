@@ -15,8 +15,10 @@ use OrigenSalud\Portal\View;
 /**
  * Administración comercial de Fase 1 y 2.
  *
- * Usa un DSN dedicado y la sesión de /admin. No concede permisos de catálogos,
- * no comparte identidad con /portal-clientes y no modifica Invoice Ninja.
+ * Usa un DSN dedicado y la sesión de /admin. No concede permisos de catálogos
+ * ni comparte identidad con /portal-clientes. El alta de clientes en Invoice
+ * Ninja (I1) es idempotente, ocurre solo tras aprobar una solicitud y queda
+ * apagada por defecto con INVOICE_NINJA_WRITE_ENABLED.
  */
 final class AdminCommercialController
 {
@@ -310,6 +312,14 @@ final class AdminCommercialController
         if (!$result['ok']) {
             AdminForm::fail($back, self::errorKey((string) $result['error']));
         }
+
+        // I1: el alta idempotente en Invoice Ninja solo sigue a una
+        // aprobación explícita. Con INVOICE_NINJA_WRITE_ENABLED apagado no
+        // se escribe nada y la aprobación local no se ve afectada.
+        if (ServiceRequestLifecycle::normalize((string) ($post['status'] ?? '')) === 'approved') {
+            self::ensureInvoiceNinjaClient($requestId, (int) ($current['user']['id'] ?? 0));
+        }
+
         AdminForm::success($back, 'commercial_request_status_changed');
     }
 
@@ -380,6 +390,32 @@ final class AdminCommercialController
     private static function post(): array
     {
         return is_array($_POST) ? $_POST : [];
+    }
+
+    /**
+     * Enganche de I1: el alta externo solo ocurre después de una aprobación
+     * explícita. Cualquier fallo queda auditado sin revertir la aprobación.
+     */
+    private static function ensureInvoiceNinjaClient(int $requestId, int $adminUserId): void
+    {
+        try {
+            $links = self::linkService();
+            $requests = self::requestService();
+            if ($links === null || $requests === null) {
+                return;
+            }
+
+            $detail = $requests->detailForAdmin($requestId);
+            $organizationId = (int) ($detail['request']['organization_id'] ?? 0);
+            if ($organizationId <= 0) {
+                return;
+            }
+
+            $links->ensureClientForOrganization($organizationId, $adminUserId);
+        } catch (\Throwable) {
+            // La aprobación local ya quedó registrada; el alta externo se
+            // audita por separado y puede reintentarse desde el panel.
+        }
     }
 
     private static function linkService(): ?CommercialLinkService

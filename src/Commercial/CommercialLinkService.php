@@ -12,15 +12,18 @@ final class CommercialLinkService
     private CommercialLinkRepository $repository;
     private InvoiceNinjaGateway $gateway;
     private CommercialAudit $audit;
+    private ?InvoiceNinjaClientProvisioner $provisioner;
 
     public function __construct(
         ?CommercialLinkRepository $repository = null,
         ?InvoiceNinjaGateway $gateway = null,
-        ?CommercialAudit $audit = null
+        ?CommercialAudit $audit = null,
+        ?InvoiceNinjaClientProvisioner $provisioner = null
     ) {
         $this->repository = $repository ?? new CommercialLinkRepository();
         $this->gateway = $gateway ?? new InvoiceNinjaGateway();
         $this->audit = $audit ?? new CommercialAudit($this->repository->connection());
+        $this->provisioner = $provisioner;
     }
 
     /** @return list<array<string, mixed>> */
@@ -329,6 +332,108 @@ final class CommercialLinkService
         }
     }
 
+    /**
+     * I1: alta idempotente del cliente comercial en Invoice Ninja después de
+     * aprobar una solicitud de servicios.
+     *
+     * Solo identificadores opacos. Con `INVOICE_NINJA_WRITE_ENABLED` apagado
+     * (valor por defecto) no se escribe nada: ni en Invoice Ninja ni en el
+     * vínculo.
+     *
+     * @return array{ok: bool, error: ?string, action: string, client_id: ?string}
+     */
+    public function ensureClientForOrganization(int $organizationId, int $adminUserId): array
+    {
+        $organization = $this->repository->findOrganization($organizationId);
+        if ($organization === null) {
+            return $this->ensureOutcome(false, 'organization_not_found', 'skipped', null);
+        }
+
+        $existing = $this->repository->findLink($organizationId);
+        if (is_array($existing) && ($existing['status'] ?? '') === 'active') {
+            return $this->ensureOutcome(
+                true,
+                null,
+                'already_linked',
+                (string) ($existing['invoice_ninja_client_id'] ?? '')
+            );
+        }
+
+        $taxId = trim((string) ($organization['tax_id_cuit'] ?? ''));
+        if ($taxId === '') {
+            $taxId = trim((string) ($organization['tax_id_normalized'] ?? ''));
+        }
+        $legalName = trim((string) ($organization['legal_name'] ?? ''));
+        if ($legalName === '') {
+            $legalName = trim((string) ($organization['display_name'] ?? ''));
+        }
+
+        $provisioner = $this->provisioner ??= InvoiceNinjaClientProvisioner::fromConfig();
+        $result = $provisioner->ensureClient(['tax_id' => $taxId, 'legal_name' => $legalName]);
+
+        if ($result['action'] === 'linked' || $result['action'] === 'created') {
+            return $this->persistEnsuredClient($organizationId, $adminUserId, $existing, $result);
+        }
+
+        if ($result['action'] === 'skipped') {
+            return $this->ensureOutcome(false, 'write_disabled', 'skipped', null);
+        }
+
+        if ($result['action'] === 'needs_review') {
+            // Ambigüedad: no se crea ni se vincula; queda registrada para
+            // resolución humana desde el panel comercial.
+            try {
+                $this->transaction(function () use ($organizationId, $adminUserId, $result): void {
+                    $this->repository->recordEvent(
+                        $organizationId,
+                        null,
+                        'conflict',
+                        null,
+                        null,
+                        'admin',
+                        $adminUserId,
+                        'denied',
+                        [
+                            'reason' => (string) $result['reason'],
+                            'action' => 'needs_review',
+                            'source' => 'service_request_approval',
+                        ]
+                    );
+                    $this->audit->record(
+                        $adminUserId,
+                        $organizationId,
+                        'commercial.invoice_ninja_client_ensured',
+                        'invoice_ninja_client',
+                        null,
+                        'denied',
+                        ['reason' => (string) $result['reason'], 'action' => 'needs_review']
+                    );
+                });
+            } catch (Throwable) {
+                return $this->ensureOutcome(false, 'commercial_operation_failed', 'error', null);
+            }
+
+            return $this->ensureOutcome(true, null, 'needs_review', null);
+        }
+
+        // Fallo de transporte u otra anomalía: sin escritura, solo auditoría.
+        try {
+            $this->audit->record(
+                $adminUserId,
+                $organizationId,
+                'commercial.invoice_ninja_client_ensured',
+                'invoice_ninja_client',
+                null,
+                'failure',
+                ['reason' => (string) $result['reason'], 'action' => 'error']
+            );
+        } catch (Throwable) {
+            // La auditoría no debe enmascarar el resultado original.
+        }
+
+        return $this->ensureOutcome(false, (string) $result['reason'], 'error', null);
+    }
+
     /** @return array{ok: bool, error: ?string} */
     public function unlink(int $linkId, int $organizationId, int $adminUserId, string $reason): array
     {
@@ -506,6 +611,86 @@ final class CommercialLinkService
     public function mode(): string
     {
         return $this->gateway->mode();
+    }
+
+    /**
+     * Vincula el cliente devuelto por Invoice Ninja con auditoría de I1.
+     *
+     * @param array<string, mixed>|null $existing
+     * @param array{status: string, reason: string, action: string, client_id: ?string, matched_by: string} $result
+     * @return array{ok: bool, error: ?string, action: string, client_id: ?string}
+     */
+    private function persistEnsuredClient(
+        int $organizationId,
+        int $adminUserId,
+        ?array $existing,
+        array $result
+    ): array {
+        $clientId = (string) ($result['client_id'] ?? '');
+        $matchedBy = in_array((string) ($result['matched_by'] ?? ''), ['tax_id', 'legal_name', 'contact'], true)
+            ? (string) $result['matched_by']
+            : 'legal_name';
+        $action = (string) $result['action'];
+
+        try {
+            return $this->transaction(function () use (
+                $organizationId,
+                $adminUserId,
+                $existing,
+                $result,
+                $clientId,
+                $matchedBy,
+                $action
+            ): array {
+                $link = $this->repository->createLink(
+                    $organizationId,
+                    $clientId,
+                    $matchedBy,
+                    'exact',
+                    $adminUserId,
+                    null,
+                    'Alta automática auditada tras la aprobación de la solicitud.'
+                );
+                $linkId = is_array($link) ? (int) ($link['id'] ?? 0) : 0;
+                $from = is_array($existing) ? trim((string) ($existing['invoice_ninja_client_id'] ?? '')) : '';
+                $this->repository->recordEvent(
+                    $organizationId,
+                    $linkId > 0 ? $linkId : null,
+                    'link_created',
+                    $from !== '' ? $from : null,
+                    $clientId,
+                    'admin',
+                    $adminUserId,
+                    'success',
+                    [
+                        'reason' => 'service_request_approval',
+                        'action' => $action,
+                        'matched_by' => $matchedBy,
+                    ]
+                );
+                $this->audit->record(
+                    $adminUserId,
+                    $organizationId,
+                    'commercial.invoice_ninja_client_ensured',
+                    'invoice_ninja_client_link',
+                    $clientId,
+                    'success',
+                    ['action' => $action, 'matched_by' => $matchedBy]
+                );
+
+                return $this->ensureOutcome(true, null, $action, $clientId);
+            });
+        } catch (Throwable) {
+            return $this->ensureOutcome(false, 'commercial_operation_failed', 'error', null);
+        }
+    }
+
+    /**
+     * @return array{ok: bool, error: ?string, action: string, client_id: ?string}
+     */
+    private function ensureOutcome(bool $ok, ?string $error, string $action, ?string $clientId): array
+    {
+        return ['ok' => $ok, 'error' => $error, 'action' => $action, 'client_id' => $clientId];
     }
 
     /** @return array<string, mixed> */

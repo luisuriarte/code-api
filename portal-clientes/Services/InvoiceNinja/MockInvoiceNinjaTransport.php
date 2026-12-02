@@ -12,15 +12,32 @@ namespace OrigenSalud\CustomerPortal\Services\InvoiceNinja;
  */
 final class MockInvoiceNinjaTransport implements InvoiceNinjaTransport
 {
+    private int $postCalls = 0;
+    private int $getCalls = 0;
+
     /**
      * @param list<array<string, mixed>> $clients
      */
-    public function __construct(private readonly array $clients = [])
+    public function __construct(private array $clients = [])
     {
+    }
+
+    /** Cantidad de lecturas realizadas, para las pruebas. */
+    public function getCalls(): int
+    {
+        return $this->getCalls;
+    }
+
+    /** Cantidad de escrituras realizadas, para las pruebas. */
+    public function postCalls(): int
+    {
+        return $this->postCalls;
     }
 
     public function get(string $path, array $query = []): array
     {
+        $this->getCalls++;
+
         if ($path !== '/clients') {
             return ['ok' => false, 'status' => 404, 'data' => null, 'error' => 'mock_unsupported_path'];
         }
@@ -86,5 +103,56 @@ final class MockInvoiceNinjaTransport implements InvoiceNinjaTransport
             'data' => ['data' => $matches],
             'error' => null,
         ];
+    }
+
+    /**
+     * Alta de cliente simulada: agrega el cliente a la colección para que la
+     * búsqueda posterior lo encuentre y la operación quede idempotente.
+     *
+     * @param array<string, mixed> $body
+     * @return array{ok: bool, status: int, data: ?array<string, mixed>, error: ?string}
+     */
+    public function post(string $path, array $body): array
+    {
+        $this->postCalls++;
+
+        if ($path !== '/clients') {
+            return ['ok' => false, 'status' => 404, 'data' => null, 'error' => 'mock_unsupported_path'];
+        }
+
+        $name = trim((string) ($body['name'] ?? ''));
+        if ($name === '' || mb_strlen($name) > 120) {
+            return ['ok' => false, 'status' => 422, 'data' => null, 'error' => 'mock_invalid_body'];
+        }
+
+        $sequence = $this->postCalls;
+        do {
+            $clientId = 'CLI-MOCK-' . str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
+            $sequence++;
+        } while ($this->findClient($clientId) !== null);
+
+        $client = [
+            'id' => $clientId,
+            'name' => $name,
+            'id_number' => (string) ($body['id_number'] ?? ''),
+            'vat_number' => (string) ($body['vat_number'] ?? ''),
+            'number' => (string) ($body['number'] ?? ''),
+            'contacts' => [],
+        ];
+        $this->clients[] = $client;
+
+        return ['ok' => true, 'status' => 201, 'data' => ['data' => $client], 'error' => null];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function findClient(string $clientId): ?array
+    {
+        foreach ($this->clients as $client) {
+            if (is_array($client) && (string) ($client['id'] ?? '') === $clientId) {
+                return $client;
+            }
+        }
+
+        return null;
     }
 }

@@ -11,7 +11,9 @@ declare(strict_types=1);
 
 use OrigenSalud\Api\Http\ApiException;
 use OrigenSalud\Commercial\Cuit;
+use OrigenSalud\Commercial\InvoiceNinjaClientProvisioner;
 use OrigenSalud\Commercial\ServiceRequestLifecycle;
+use OrigenSalud\CustomerPortal\Services\InvoiceNinja\MockInvoiceNinjaTransport;
 use Symfony\Component\Yaml\Yaml;
 
 $root = dirname(__DIR__);
@@ -19,6 +21,10 @@ require $root . '/vendor/autoload.php';
 require_once $root . '/src/Commercial/Cuit.php';
 require_once $root . '/src/Commercial/ServiceRequestLifecycle.php';
 require_once $root . '/src/Commercial/InvoiceNinjaGateway.php';
+require_once $root . '/src/Commercial/InvoiceNinjaClientProvisioner.php';
+require_once $root . '/portal-clientes/Services/InvoiceNinja/InvoiceNinjaTransport.php';
+require_once $root . '/portal-clientes/Services/InvoiceNinja/HttpInvoiceNinjaTransport.php';
+require_once $root . '/portal-clientes/Services/InvoiceNinja/MockInvoiceNinjaTransport.php';
 
 $failures = [];
 $checks = 0;
@@ -5314,6 +5320,108 @@ foreach (['es-AR', 'en', 'pt-BR', 'es'] as $localeMessages) {
 $check(
     str_contains($auditRead('docs/audit/auditoria-integracion-invoice-ninja.md'), 'No implementada'),
     'La auditoría previa debe conservarse como punto de partida histórico.'
+);
+
+// I1: alta idempotente de clientes en Invoice Ninja, apagada por defecto.
+$provisionerSource = $auditRead('src/Commercial/InvoiceNinjaClientProvisioner.php');
+$transportInterfaceSource = $auditRead('portal-clientes/Services/InvoiceNinja/InvoiceNinjaTransport.php');
+$mockTransportSource = $auditRead('portal-clientes/Services/InvoiceNinja/MockInvoiceNinjaTransport.php');
+$check(
+    str_contains($customerConfigSource, "env('INVOICE_NINJA_WRITE_ENABLED', false)")
+        && str_contains($envExample, 'INVOICE_NINJA_WRITE_ENABLED=false'),
+    'I1: la escritura en Invoice Ninja debe estar apagada por defecto en config y .env.example.'
+);
+$check(
+    str_contains($transportInterfaceSource, 'function post(')
+        && str_contains($mockTransportSource, 'function post(')
+        && str_contains($transportSource, 'function post('),
+    'I1: el transporte debe exponer una escritura real y una simulada.'
+);
+$check(
+    str_contains($provisionerSource, "post('/clients'")
+        && str_contains($provisionerSource, "'write_disabled'")
+        && str_contains($provisionerSource, "'needs_review'")
+        && str_contains($commercialLinkServiceSource, 'ensureClientForOrganization'),
+    'I1: el adaptador falla cerrado, no crea clientes ambiguos y vive detrás del servicio de vínculos.'
+);
+$check(
+    str_contains($commercialAdminControllerSource, 'ensureClientForOrganization')
+        && str_contains(
+            $commercialAdminControllerSource,
+            "ServiceRequestLifecycle::normalize((string) (\$post['status'] ?? '')) === 'approved'"
+        ),
+    'I1: el alta externo solo puede ocurrir después de aprobar la solicitud.'
+);
+$check(
+    str_contains($commercialGatewaySource, "get('/clients'")
+        && !str_contains($provisionerSource, 'InvoiceNinjaGateway::classify('),
+    'I1: la lectura sigue concentrada en el gateway y la escritura en su adaptador.'
+);
+
+$mockDisabled = new MockInvoiceNinjaTransport();
+$disabledProvisioner = new InvoiceNinjaClientProvisioner($mockDisabled, false);
+$disabledResult = $disabledProvisioner->ensureClient([
+    'tax_id' => '30-12345678-1',
+    'legal_name' => 'Empresa Sin Escritura',
+]);
+$check(
+    $disabledResult['action'] === 'skipped'
+        && $disabledResult['client_id'] === null
+        && $mockDisabled->getCalls() === 0
+        && $mockDisabled->postCalls() === 0,
+    'I1: con la escritura apagada no se realiza ninguna llamada.'
+);
+
+$mockCreate = new MockInvoiceNinjaTransport();
+$createProvisioner = new InvoiceNinjaClientProvisioner($mockCreate, true);
+$firstEnsure = $createProvisioner->ensureClient(['tax_id' => '', 'legal_name' => 'Empresa Alta Idempotente']);
+$secondEnsure = $createProvisioner->ensureClient(['tax_id' => '', 'legal_name' => 'Empresa Alta Idempotente']);
+$check(
+    $firstEnsure['action'] === 'created'
+        && preg_match('/^[A-Za-z0-9_-]{1,64}$/', (string) $firstEnsure['client_id']) === 1
+        && $secondEnsure['action'] === 'linked'
+        && $secondEnsure['client_id'] === $firstEnsure['client_id']
+        && $mockCreate->postCalls() === 1,
+    'I1: la segunda aprobación reutiliza el cliente creado y no duplica la escritura.'
+);
+
+$mockExisting = new MockInvoiceNinjaTransport([
+    ['id' => 'CLI-EXIST-1', 'vat_number' => '30123456781', 'name' => 'Empresa Existente'],
+]);
+$existingProvisioner = new InvoiceNinjaClientProvisioner($mockExisting, true);
+$existingEnsure = $existingProvisioner->ensureClient([
+    'tax_id' => '30-12345678-1',
+    'legal_name' => 'Empresa Existente',
+]);
+$check(
+    $existingEnsure['action'] === 'linked'
+        && $existingEnsure['client_id'] === 'CLI-EXIST-1'
+        && $existingEnsure['matched_by'] === 'tax_id'
+        && $mockExisting->postCalls() === 0,
+    'I1: una coincidencia exacta se enlaza sin crear un cliente nuevo.'
+);
+
+$mockAmbiguous = new MockInvoiceNinjaTransport([
+    ['id' => 'CLI-DUP-A', 'name' => 'Empresa Duplicada'],
+    ['id' => 'CLI-DUP-B', 'name' => 'Empresa Duplicada'],
+]);
+$ambiguousProvisioner = new InvoiceNinjaClientProvisioner($mockAmbiguous, true);
+$ambiguousEnsure = $ambiguousProvisioner->ensureClient(['tax_id' => '', 'legal_name' => 'Empresa Duplicada']);
+$check(
+    $ambiguousEnsure['action'] === 'needs_review'
+        && $ambiguousEnsure['client_id'] === null
+        && $mockAmbiguous->postCalls() === 0,
+    'I1: la ambigüedad queda para revisión humana y no crea clientes.'
+);
+
+$mockIncomplete = new MockInvoiceNinjaTransport();
+$incompleteProvisioner = new InvoiceNinjaClientProvisioner($mockIncomplete, true);
+$incompleteEnsure = $incompleteProvisioner->ensureClient(['tax_id' => '', 'legal_name' => '']);
+$check(
+    $incompleteEnsure['action'] === 'error'
+        && $incompleteEnsure['client_id'] === null
+        && $mockIncomplete->postCalls() === 0,
+    'I1: sin razón social no se intenta un alta incompleta.'
 );
 
 // Resultado.

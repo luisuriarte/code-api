@@ -177,7 +177,8 @@ final class CommercialLinkRepository
         string $matchedBy,
         string $confidence,
         int $adminUserId,
-        ?int $reviewId = null
+        ?int $reviewId = null,
+        ?string $notes = null
     ): ?array {
         // La tabla base tiene UNIQUE (organization_id): una desvinculación es
         // lógica, por eso una nueva vinculación reutiliza la misma fila.
@@ -210,7 +211,9 @@ final class CommercialLinkRepository
             ':confidence' => $confidence,
             ':admin' => $adminUserId,
             ':review' => $reviewId,
-            ':notes' => $reviewId === null ? 'Vinculación manual auditada desde /admin.' : 'Coincidencia resuelta desde /admin.',
+            ':notes' => $notes ?? ($reviewId === null
+                ? 'Vinculación manual auditada desde /admin.'
+                : 'Coincidencia resuelta desde /admin.'),
         ]);
         $row = $statement->fetch();
 

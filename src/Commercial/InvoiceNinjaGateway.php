@@ -13,37 +13,40 @@ use OrigenSalud\CustomerPortal\Services\InvoiceNinja\MockInvoiceNinjaTransport;
  * Única puerta de lectura a Invoice Ninja para la capa comercial.
  *
  * Reutiliza el adaptador HTTP/mock existente. No escribe ni crea clientes,
- * productos, cotizaciones, facturas, pagos ni suscripciones. El correo se usa
- * solo como complemento: nunca basta para identificar una organización.
+ * productos, cotizaciones, facturas, pagos ni suscripciones: el alta de
+ * clientes de I1 vive en InvoiceNinjaClientProvisioner, detrás de la bandera
+ * INVOICE_NINJA_WRITE_ENABLED. El correo se usa solo como complemento: nunca
+ * basta para identificar una organización.
  */
 final class InvoiceNinjaGateway
 {
     private InvoiceNinjaTransport $transport;
-    private bool $httpEnabled;
 
     public function __construct(?InvoiceNinjaTransport $transport = null)
     {
-        $config = Config::invoiceNinja();
-        $this->httpEnabled = Config::invoiceNinjaHttpEnabled();
-
+        // Con un transporte inyectado no se lee configuración: las pruebas
+        // construyen el gateway sin variables de entorno.
         if ($transport instanceof InvoiceNinjaTransport) {
             $this->transport = $transport;
-        } elseif ($this->httpEnabled) {
-            $this->transport = new HttpInvoiceNinjaTransport(
+
+            return;
+        }
+
+        $config = Config::invoiceNinja();
+        $this->transport = Config::invoiceNinjaHttpEnabled()
+            ? new HttpInvoiceNinjaTransport(
                 $config['base_url'],
                 $config['api_prefix'],
                 $config['token'],
                 $config['timeout'],
                 $config['retries']
-            );
-        } else {
-            $this->transport = new MockInvoiceNinjaTransport();
-        }
+            )
+            : new MockInvoiceNinjaTransport();
     }
 
     public function mode(): string
     {
-        return $this->httpEnabled ? 'http' : 'mock';
+        return $this->transport instanceof HttpInvoiceNinjaTransport ? 'http' : 'mock';
     }
 
     /**

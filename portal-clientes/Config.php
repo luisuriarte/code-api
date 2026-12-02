@@ -172,6 +172,23 @@ final class Config
     }
 
     /**
+     * Escrituras comerciales hacia Invoice Ninja (I1).
+     *
+     * Fail closed: sin `INVOICE_NINJA_WRITE_ENABLED` no se escribe nada, ni
+     * siquiera se consulta el catálogo. Además requiere las mismas condiciones
+     * de llamada HTTP que la lectura, de modo que el alta de clientes nunca
+     * ocurre en modo mock ni sin token.
+     */
+    public static function invoiceNinjaWriteEnabled(): bool
+    {
+        if (!filter_var(env('INVOICE_NINJA_WRITE_ENABLED', false), FILTER_VALIDATE_BOOL)) {
+            return false;
+        }
+
+        return self::invoiceNinjaHttpEnabled();
+    }
+
+    /**
      * Conexión operativa de la Etapa 8 (Opción A): servicio de servidor que
      * escribe solo en public.api_clients. Vacía por defecto: sin credenciales
      * configuradas el self-service queda deshabilitado. Ningún valor viaja al

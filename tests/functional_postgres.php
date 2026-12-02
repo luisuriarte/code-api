@@ -20,6 +20,7 @@ use OrigenSalud\Commercial\Cuit;
 use OrigenSalud\Commercial\CommercialAudit;
 use OrigenSalud\Commercial\CommercialLinkRepository;
 use OrigenSalud\Commercial\CommercialLinkService;
+use OrigenSalud\Commercial\InvoiceNinjaClientProvisioner;
 use OrigenSalud\Commercial\InvoiceNinjaGateway;
 use OrigenSalud\Commercial\ServiceRequestRepository;
 use OrigenSalud\Commercial\ServiceRequestService;
@@ -397,6 +398,75 @@ $current = $requestRepo->findById($requestId);
 $report(
     $result['ok'] === true && ($current['status'] ?? '') === 'cancelled',
     'La cancelación por cliente usa el estado canónico y la visibilidad correcta.'
+);
+
+// ---------------------------------------------------------------------------
+// 4B. I1: alta idempotente de clientes en Invoice Ninja tras aprobación.
+// ---------------------------------------------------------------------------
+$orgI1 = $insertOrg('VAL-I1-' . $suffix, 'Org I1 Provision ' . $suffix);
+$i1Transport = new MockInvoiceNinjaTransport();
+$i1Service = new CommercialLinkService(
+    $repo,
+    new InvoiceNinjaGateway(new MockInvoiceNinjaTransport()),
+    new CommercialAudit($admin),
+    new InvoiceNinjaClientProvisioner($i1Transport, true)
+);
+
+$result = $i1Service->ensureClientForOrganization($orgI1, $adminUserId);
+$linkRow = $admin->query(
+    'SELECT status, matched_by, match_confidence, invoice_ninja_client_id
+       FROM os_customer.invoice_ninja_client_link WHERE organization_id = ' . $orgI1
+)->fetch();
+$report(
+    $result['ok'] === true && $result['action'] === 'created'
+        && $i1Transport->postCalls() === 1
+        && is_array($linkRow) && $linkRow['status'] === 'active'
+        && $linkRow['matched_by'] === 'legal_name' && $linkRow['match_confidence'] === 'exact'
+        && (string) $linkRow['invoice_ninja_client_id'] === (string) ($result['client_id'] ?? ''),
+    'I1: la aprobación crea el cliente, lo vincula y guarda solo su identificador opaco.'
+);
+
+$event = $admin->query(
+    'SELECT operation, result, context::text FROM os_customer.invoice_ninja_link_event
+      WHERE organization_id = ' . $orgI1 . ' ORDER BY id DESC LIMIT 1'
+)->fetch();
+$report(
+    is_array($event) && $event['operation'] === 'link_created' && $event['result'] === 'success'
+        && str_contains((string) $event['context'], 'service_request_approval'),
+    'I1: el alta queda registrada en invoice_ninja_link_event con su origen.'
+);
+
+$auditRows = (int) $admin->query(
+    "SELECT count(*) FROM os_customer.audit_log
+      WHERE organization_id = " . $orgI1 . "
+        AND action = 'commercial.invoice_ninja_client_ensured' AND result = 'success'"
+)->fetchColumn();
+$report($auditRows >= 1, 'I1: el alta queda en la auditoría técnica visible desde /admin.');
+
+$second = $i1Service->ensureClientForOrganization($orgI1, $adminUserId);
+$report(
+    $second['ok'] === true && $second['action'] === 'already_linked'
+        && $i1Transport->postCalls() === 1,
+    'I1: la segunda aprobación detecta el vínculo activo y no vuelve a escribir.'
+);
+
+$orgI1Off = $insertOrg('VAL-I1O-' . $suffix, 'Org I1 Off ' . $suffix);
+$i1OffTransport = new MockInvoiceNinjaTransport();
+$i1OffService = new CommercialLinkService(
+    $repo,
+    new InvoiceNinjaGateway(new MockInvoiceNinjaTransport()),
+    new CommercialAudit($admin),
+    new InvoiceNinjaClientProvisioner($i1OffTransport, false)
+);
+$offResult = $i1OffService->ensureClientForOrganization($orgI1Off, $adminUserId);
+$offLinks = (int) $admin->query(
+    'SELECT count(*) FROM os_customer.invoice_ninja_client_link WHERE organization_id = ' . $orgI1Off
+)->fetchColumn();
+$report(
+    $offResult['action'] === 'skipped' && $offResult['client_id'] === null
+        && $offLinks === 0
+        && $i1OffTransport->postCalls() === 0 && $i1OffTransport->getCalls() === 0,
+    'I1: con la escritura apagada no hay llamadas ni vínculos nuevos.'
 );
 
 // ---------------------------------------------------------------------------
