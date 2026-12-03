@@ -185,12 +185,13 @@ final class AdminAuthController
         exit;
     }
 
-    /** Evita redirecciones abiertas: solo rutas internas del panel. */
+    /** Evita redirecciones abiertas: solo rutas internas de /admin y /operaciones. */
     private static function nextTarget(): string
     {
         $next = isset($_GET['next']) && is_string($_GET['next']) ? $_GET['next'] : '';
+        $internal = str_starts_with($next, '/admin/') || str_starts_with($next, '/operaciones/');
 
-        if ($next === '' || !str_starts_with($next, '/admin/') || str_contains($next, '\\') || str_contains($next, '//')) {
+        if ($next === '' || !$internal || str_contains($next, '\\') || str_contains($next, '//')) {
             return '/admin';
         }
 

@@ -43,7 +43,9 @@ final class AdminGuard
 
         if ($current === null) {
             $next = (string) ($_SERVER['REQUEST_URI'] ?? '/admin');
-            $next = str_starts_with($next, '/admin') ? $next : '/admin';
+            $next = str_starts_with($next, '/admin') || str_starts_with($next, '/operaciones')
+                ? $next
+                : '/admin';
             header('Location: /admin/login?next=' . rawurlencode($next), true, 302);
             exit;
         }

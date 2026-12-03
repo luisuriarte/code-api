@@ -1396,6 +1396,9 @@ uvr:
 
 admin:
     brand: 'Catalog management'
+    operations:
+        brand: 'Operations'
+        footer: 'Commercial operations · restricted access'
     nav: 'Admin navigation'
     logout: 'Sign out'
     footer: 'Catalog management · restricted access'

@@ -10,7 +10,7 @@ declare(strict_types=1);
 /** @var array<int, list<array<string, mixed>>> $candidates */
 /** @var array<string, mixed>|null $flash */
 
-require dirname(__DIR__) . '/_flash.php';
+require dirname(__DIR__, 2) . '/admin/_flash.php';
 $result = is_array($flash['values']['result'] ?? null) ? $flash['values']['result'] : [];
 ?>
 <section class="space-y-6">
@@ -27,7 +27,7 @@ $result = is_array($flash['values']['result'] ?? null) ? $flash['values']['resul
     <div class="ui-card ui-card-pad">
         <h2 class="ui-title"><?= e($t('admin.commercial.tax_id')) ?></h2>
         <p class="ui-subtitle"><?= e($t('admin.commercial.tax_id_hint')) ?></p>
-        <form method="post" action="/admin/commercial/organizations/<?= (int) $organization['id'] ?>/tax-id" class="ui-stack mt-4">
+        <form method="post" action="/operaciones/commercial/organizations/<?= (int) $organization['id'] ?>/tax-id" class="ui-stack mt-4">
             <input type="hidden" name="_csrf" value="<?= e(\OrigenSalud\Portal\Services\Csrf::token()) ?>">
             <div>
                 <label class="ui-label" for="tax-id"><?= e($t('admin.commercial.tax_id')) ?></label>
@@ -52,7 +52,7 @@ $result = is_array($flash['values']['result'] ?? null) ? $flash['values']['resul
 
     <div class="ui-card ui-card-pad">
         <h2 class="ui-title"><?= e($t('admin.commercial.search')) ?></h2>
-        <form method="post" action="/admin/commercial/organizations/<?= (int) $organization['id'] ?>/search" class="ui-grid mt-4">
+        <form method="post" action="/operaciones/commercial/organizations/<?= (int) $organization['id'] ?>/search" class="ui-grid mt-4">
             <input type="hidden" name="_csrf" value="<?= e(\OrigenSalud\Portal\Services\Csrf::token()) ?>">
             <div>
                 <label class="ui-label" for="search-tax"><?= e($t('admin.commercial.tax_id')) ?></label>
@@ -99,7 +99,7 @@ $result = is_array($flash['values']['result'] ?? null) ? $flash['values']['resul
     <?php if (is_array($link) && ($link['status'] ?? '') === 'active'): ?>
         <div class="ui-card ui-card-pad">
             <h2 class="ui-title"><?= e($t('admin.commercial.unlink_submit')) ?></h2>
-            <form method="post" action="/admin/commercial/organizations/<?= (int) $organization['id'] ?>/unlink" class="ui-stack mt-4">
+            <form method="post" action="/operaciones/commercial/organizations/<?= (int) $organization['id'] ?>/unlink" class="ui-stack mt-4">
                 <input type="hidden" name="_csrf" value="<?= e(\OrigenSalud\Portal\Services\Csrf::token()) ?>">
                 <input type="hidden" name="link_id" value="<?= (int) $link['id'] ?>">
                 <div>
@@ -112,7 +112,7 @@ $result = is_array($flash['values']['result'] ?? null) ? $flash['values']['resul
     <?php else: ?>
         <div class="ui-card ui-card-pad">
             <h2 class="ui-title"><?= e($t('admin.commercial.link_submit')) ?></h2>
-            <form method="post" action="/admin/commercial/organizations/<?= (int) $organization['id'] ?>/link" class="ui-grid mt-4">
+            <form method="post" action="/operaciones/commercial/organizations/<?= (int) $organization['id'] ?>/link" class="ui-grid mt-4">
                 <input type="hidden" name="_csrf" value="<?= e(\OrigenSalud\Portal\Services\Csrf::token()) ?>">
                 <div>
                     <label class="ui-label" for="client-id"><?= e($t('admin.commercial.client_id')) ?></label>
@@ -158,7 +158,7 @@ $result = is_array($flash['values']['result'] ?? null) ? $flash['values']['resul
                             <?php endforeach; ?>
                         </ul>
                     <?php endif; ?>
-                    <form method="post" action="/admin/commercial/reviews/<?= $reviewId ?>/resolve" class="ui-grid mt-4">
+                    <form method="post" action="/operaciones/commercial/reviews/<?= $reviewId ?>/resolve" class="ui-grid mt-4">
                         <input type="hidden" name="_csrf" value="<?= e(\OrigenSalud\Portal\Services\Csrf::token()) ?>">
                         <div>
                             <label class="ui-label" for="decision-<?= $reviewId ?>"><?= e($t('admin.commercial.decision')) ?></label>

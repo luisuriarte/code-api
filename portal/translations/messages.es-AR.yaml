@@ -1396,6 +1396,9 @@ uvr:
 
 admin:
     brand: 'Administración de catálogos'
+    operations:
+        brand: 'Operaciones'
+        footer: 'Operaciones comerciales · acceso restringido'
     nav: 'Navegación del panel'
     logout: 'Cerrar sesión'
     footer: 'Gestión de catálogos · acceso restringido'

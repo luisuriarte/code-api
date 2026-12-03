@@ -62,7 +62,7 @@ final class Config
     }
 
     /**
-     * DSN dedicado para la administración comercial desde /admin.
+     * DSN dedicado para las operaciones comerciales desde /operaciones.
      *
      * Usa el rol operativo existente (origen_customer), pero es una conexión
      * separada y solo se emplea después de AdminGuard. No comparte la sesión

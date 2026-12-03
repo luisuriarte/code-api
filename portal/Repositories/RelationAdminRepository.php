@@ -47,19 +47,22 @@ final class RelationAdminRepository
                 'observation_concept', 'substance_concept',
             ],
             'match_basis' => ['texto_identico_normalizado', 'revision_manual'],
-            'relation_kinds' => self::readRows(
+            // Cada lectura es opcional: si una tabla no está en el GRANT de
+            // origen_med (p. ej. os_relation_kind), no debe vaciar los demás
+            // selectores, sobre todo el de catálogos.
+            'relation_kinds' => self::optionalRows(
                 'SELECT code, description FROM public.os_relation_kind ORDER BY code'
             ),
-            'relation_type_codes' => self::readRows(
+            'relation_type_codes' => self::optionalRows(
                 'SELECT code, source FROM public.os_relation_type ORDER BY code'
             ),
-            'systems' => self::readRows(
+            'systems' => self::optionalRows(
                 'SELECT id, code, name FROM public.os_terminology_system ORDER BY code'
             ),
-            'catalogs' => self::readRows(
+            'catalogs' => self::optionalRows(
                 'SELECT code, short_name FROM public.os_catalog WHERE is_active = TRUE ORDER BY code'
             ),
-            'match_targets' => self::readRows(
+            'match_targets' => self::optionalRows(
                 'SELECT ident.value AS value, item.permanent_code AS permanent_code,
                         COALESCE(latest.preferred_term, item.permanent_code) AS display
                    FROM public.os_catalog_identifier ident
@@ -457,6 +460,21 @@ final class RelationAdminRepository
             }
 
             throw new RepositoryException('relation_write_failed');
+        }
+    }
+
+    /**
+     * Lectura opcional para poblar selectores. Una tabla sin SELECT no debe
+     * tumbar el resto de las opciones de la vista.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function optionalRows(string $sql, array $params = []): array
+    {
+        try {
+            return self::readRows($sql, $params);
+        } catch (RepositoryException) {
+            return [];
         }
     }
 

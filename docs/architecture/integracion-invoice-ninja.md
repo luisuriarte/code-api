@@ -49,11 +49,11 @@ comercial/pago previa.
 | `src/Commercial/CommercialAudit.php` | Escritura append-only en `os_customer.audit_log`. |
 | `portal-clientes/Controllers/ServiceController.php` | Envío del cliente con validación de servicios disponibles y devolución de `reference`. |
 | `portal-clientes/Controllers/CustomerRequestController.php` | Consulta, respuesta y cancelación dentro de la organización activa. |
-| `portal/Controllers/AdminCommercialController.php` | Sección `/admin/commercial` con guardias, CSRF, PRG y permisos específicos. |
+| `portal/Controllers/CommercialOperationsController.php` | Sección `/operaciones/commercial` con guardias, CSRF, PRG y permisos específicos, fuera del panel de catálogos. |
 
 El facade histórico `portal-clientes/Services/InvoiceNinjaService.php` conserva
 su firma, pero solo clasifica candidatos: ya no vincula ni resuelve revisiones.
-La vinculación definitiva es explícita y humana desde `/admin`.
+La vinculación definitiva es explícita y humana desde `/operaciones`.
 
 ## 4. Fase 1 — Identidad y vinculación
 
@@ -120,7 +120,7 @@ No se reescriben filas antiguas.
 
 ### 5.3 Flujo administrativo
 
-`/admin/commercial/requests` permite listar y filtrar por estado u
+`/operaciones/commercial/requests` permite listar y filtrar por estado u
 organización. El detalle muestra organización, solicitante, cliente vinculado,
 servicios, estado, resolución e historial. Las operaciones son:
 

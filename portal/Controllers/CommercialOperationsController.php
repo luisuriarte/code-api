@@ -15,35 +15,35 @@ use OrigenSalud\Portal\Services\ServiceRequestPdf;
 use OrigenSalud\Portal\View;
 
 /**
- * Administración comercial de Fase 1 y 2.
+ * Operaciones comerciales de Fase 1 y 2, fuera del panel de catálogos.
  *
- * Usa un DSN dedicado y la sesión de /admin. No concede permisos de catálogos
- * ni comparte identidad con /portal-clientes. El alta de clientes en Invoice
- * Ninja (I1) es idempotente, ocurre solo tras aprobar una solicitud y queda
- * apagada por defecto con INVOICE_NINJA_WRITE_ENABLED.
+ * Usa un DSN dedicado y la sesión interna compartida. No concede permisos de
+ * catálogos ni comparte identidad con /portal-clientes. El alta de clientes en
+ * Invoice Ninja (I1) es idempotente, ocurre solo tras aprobar una solicitud y
+ * queda apagada por defecto con INVOICE_NINJA_WRITE_ENABLED.
  */
-final class AdminCommercialController
+final class CommercialOperationsController
 {
     public static function index(): void
     {
         $current = AdminGuard::require(['permission' => 'commercial.link.read']);
         $service = self::linkService();
         if ($service === null) {
-            self::unavailable('/admin/commercial');
+            self::unavailable('/operaciones/commercial');
         }
 
         $query = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
-        View::render('admin/commercial/index', self::viewData(
+        View::render('operaciones/commercial/index', self::viewData(
             $current,
             I18n::trans('admin.commercial.title'),
-            '/admin/commercial'
+            '/operaciones/commercial'
         ) + [
             'query' => $query,
             'organizations' => $service->searchOrganizations($query),
             'reviews' => $service->pendingReviews(),
             'mode' => $service->mode(),
             'flash' => AdminForm::pull(),
-        ], 'admin');
+        ], 'operaciones');
     }
 
     public static function organization(int $organizationId): void
@@ -51,7 +51,7 @@ final class AdminCommercialController
         $current = AdminGuard::require(['permission' => 'commercial.link.read']);
         $service = self::linkService();
         if ($service === null) {
-            self::unavailable('/admin/commercial');
+            self::unavailable('/operaciones/commercial');
         }
 
         $organization = $service->organization($organizationId);
@@ -70,10 +70,10 @@ final class AdminCommercialController
             $candidates[(int) $review['id']] = $service->reviewCandidates((int) $review['id']);
         }
 
-        View::render('admin/commercial/organization', self::viewData(
+        View::render('operaciones/commercial/organization', self::viewData(
             $current,
             I18n::trans('admin.commercial.organization'),
-            '/admin/commercial/organizations/' . $organizationId
+            '/operaciones/commercial/organizations/' . $organizationId
         ) + [
             'organization' => $organization,
             'link' => (new \OrigenSalud\Commercial\CommercialLinkRepository())->findLink($organizationId),
@@ -82,7 +82,7 @@ final class AdminCommercialController
             'reviews' => $reviews,
             'candidates' => $candidates,
             'flash' => AdminForm::pull(),
-        ], 'admin');
+        ], 'operaciones');
     }
 
     public static function taxId(int $organizationId): void
@@ -90,11 +90,11 @@ final class AdminCommercialController
         $current = AdminGuard::require(['permission' => 'commercial.link.manage']);
         AdminForm::requirePost();
         if (!AdminForm::validCsrf()) {
-            AdminForm::fail('/admin/commercial/organizations/' . $organizationId, 'csrf');
+            AdminForm::fail('/operaciones/commercial/organizations/' . $organizationId, 'csrf');
         }
         $service = self::linkService();
         if ($service === null) {
-            self::unavailable('/admin/commercial/organizations/' . $organizationId);
+            self::unavailable('/operaciones/commercial/organizations/' . $organizationId);
         }
 
         $post = self::post();
@@ -105,7 +105,7 @@ final class AdminCommercialController
             (int) ($current['user']['id'] ?? 0),
             (string) ($post['reason'] ?? '')
         );
-        $back = '/admin/commercial/organizations/' . $organizationId;
+        $back = '/operaciones/commercial/organizations/' . $organizationId;
         if (!$result['ok']) {
             AdminForm::fail($back, self::errorKey((string) $result['error']));
         }
@@ -117,11 +117,11 @@ final class AdminCommercialController
         $current = AdminGuard::require(['permission' => 'commercial.link.read']);
         AdminForm::requirePost();
         if (!AdminForm::validCsrf()) {
-            AdminForm::fail('/admin/commercial/organizations/' . $organizationId, 'csrf');
+            AdminForm::fail('/operaciones/commercial/organizations/' . $organizationId, 'csrf');
         }
         $service = self::linkService();
         if ($service === null) {
-            self::unavailable('/admin/commercial/organizations/' . $organizationId);
+            self::unavailable('/operaciones/commercial/organizations/' . $organizationId);
         }
 
         $post = self::post();
@@ -140,7 +140,7 @@ final class AdminCommercialController
             ],
             (int) ($current['user']['id'] ?? 0)
         );
-        $back = '/admin/commercial/organizations/' . $organizationId;
+        $back = '/operaciones/commercial/organizations/' . $organizationId;
         if (!$result['ok']) {
             AdminForm::fail($back, self::errorKey((string) $result['error']), [
                 'result' => $result,
@@ -156,11 +156,11 @@ final class AdminCommercialController
         $current = AdminGuard::require(['permission' => 'commercial.link.manage']);
         AdminForm::requirePost();
         if (!AdminForm::validCsrf()) {
-            AdminForm::fail('/admin/commercial/organizations/' . $organizationId, 'csrf');
+            AdminForm::fail('/operaciones/commercial/organizations/' . $organizationId, 'csrf');
         }
         $service = self::linkService();
         if ($service === null) {
-            self::unavailable('/admin/commercial/organizations/' . $organizationId);
+            self::unavailable('/operaciones/commercial/organizations/' . $organizationId);
         }
 
         $post = self::post();
@@ -172,7 +172,7 @@ final class AdminCommercialController
             (int) ($current['user']['id'] ?? 0),
             (string) ($post['reason'] ?? '')
         );
-        $back = '/admin/commercial/organizations/' . $organizationId;
+        $back = '/operaciones/commercial/organizations/' . $organizationId;
         if (!$result['ok']) {
             AdminForm::fail($back, self::errorKey((string) $result['error']));
         }
@@ -184,11 +184,11 @@ final class AdminCommercialController
         $current = AdminGuard::require(['permission' => 'commercial.link.manage']);
         AdminForm::requirePost();
         if (!AdminForm::validCsrf()) {
-            AdminForm::fail('/admin/commercial/organizations/' . $organizationId, 'csrf');
+            AdminForm::fail('/operaciones/commercial/organizations/' . $organizationId, 'csrf');
         }
         $service = self::linkService();
         if ($service === null) {
-            self::unavailable('/admin/commercial/organizations/' . $organizationId);
+            self::unavailable('/operaciones/commercial/organizations/' . $organizationId);
         }
 
         $post = self::post();
@@ -198,7 +198,7 @@ final class AdminCommercialController
             (int) ($current['user']['id'] ?? 0),
             (string) ($post['reason'] ?? '')
         );
-        $back = '/admin/commercial/organizations/' . $organizationId;
+        $back = '/operaciones/commercial/organizations/' . $organizationId;
         if (!$result['ok']) {
             AdminForm::fail($back, self::errorKey((string) $result['error']));
         }
@@ -210,11 +210,11 @@ final class AdminCommercialController
         $current = AdminGuard::require(['permission' => 'commercial.link.manage']);
         AdminForm::requirePost();
         if (!AdminForm::validCsrf()) {
-            AdminForm::fail('/admin/commercial', 'csrf');
+            AdminForm::fail('/operaciones/commercial', 'csrf');
         }
         $service = self::linkService();
         if ($service === null) {
-            self::unavailable('/admin/commercial');
+            self::unavailable('/operaciones/commercial');
         }
 
         $review = $service->review($reviewId);
@@ -229,7 +229,7 @@ final class AdminCommercialController
             (int) ($current['user']['id'] ?? 0),
             (string) ($post['note'] ?? '')
         );
-        $back = '/admin/commercial/organizations/' . (int) ($review['organization_id'] ?? 0);
+        $back = '/operaciones/commercial/organizations/' . (int) ($review['organization_id'] ?? 0);
         if (!$result['ok']) {
             AdminForm::fail($back, self::errorKey((string) $result['error']));
         }
@@ -241,24 +241,24 @@ final class AdminCommercialController
         $current = AdminGuard::require(['permission' => 'commercial.request.review']);
         $service = self::requestService();
         if ($service === null) {
-            self::unavailable('/admin/commercial');
+            self::unavailable('/operaciones/commercial');
         }
 
         $status = isset($_GET['status']) && is_string($_GET['status']) ? $_GET['status'] : null;
         $organizationId = isset($_GET['organization_id']) && ctype_digit((string) $_GET['organization_id'])
             ? (int) $_GET['organization_id']
             : null;
-        View::render('admin/commercial/requests', self::viewData(
+        View::render('operaciones/commercial/requests', self::viewData(
             $current,
             I18n::trans('admin.commercial.requests'),
-            '/admin/commercial/requests'
+            '/operaciones/commercial/requests'
         ) + [
             'requests' => $service->listForAdmin($status, $organizationId),
             'statuses' => ServiceRequestLifecycle::STATUSES,
             'status' => $status,
             'organization_id' => $organizationId,
             'flash' => AdminForm::pull(),
-        ], 'admin');
+        ], 'operaciones');
     }
 
     public static function request(int $requestId): void
@@ -266,7 +266,7 @@ final class AdminCommercialController
         $current = AdminGuard::require(['permission' => 'commercial.request.review']);
         $service = self::requestService(new InvoiceNinjaGateway());
         if ($service === null) {
-            self::unavailable('/admin/commercial/requests');
+            self::unavailable('/operaciones/commercial/requests');
         }
 
         $detail = $service->detailForAdmin($requestId);
@@ -274,10 +274,10 @@ final class AdminCommercialController
             self::notFound();
         }
 
-        View::render('admin/commercial/request', self::viewData(
+        View::render('operaciones/commercial/request', self::viewData(
             $current,
             I18n::trans('admin.commercial.request_detail'),
-            '/admin/commercial/requests/' . $requestId
+            '/operaciones/commercial/requests/' . $requestId
         ) + [
             'request' => $detail['request'],
             'items' => $detail['items'],
@@ -285,7 +285,7 @@ final class AdminCommercialController
             'statuses' => ServiceRequestLifecycle::STATUSES,
             'allowed' => ServiceRequestLifecycle::allowed((string) ($detail['request']['status'] ?? '')),
             'flash' => AdminForm::pull(),
-        ], 'admin');
+        ], 'operaciones');
     }
 
     /** Vista previa del PDF de la solicitud, detrás de la sesión de /admin. */
@@ -294,7 +294,7 @@ final class AdminCommercialController
         AdminGuard::require(['permission' => 'commercial.request.review']);
         $service = self::requestService(new InvoiceNinjaGateway());
         if ($service === null) {
-            self::unavailable('/admin/commercial/requests');
+            self::unavailable('/operaciones/commercial/requests');
         }
 
         $detail = $service->detailForAdmin($requestId);
@@ -323,11 +323,11 @@ final class AdminCommercialController
         $current = AdminGuard::require(['permission' => 'commercial.request.review']);
         AdminForm::requirePost();
         if (!AdminForm::validCsrf()) {
-            AdminForm::fail('/admin/commercial/requests/' . $requestId, 'csrf');
+            AdminForm::fail('/operaciones/commercial/requests/' . $requestId, 'csrf');
         }
         $service = self::requestService();
         if ($service === null) {
-            self::unavailable('/admin/commercial/requests');
+            self::unavailable('/operaciones/commercial/requests');
         }
 
         $post = self::post();
@@ -340,7 +340,7 @@ final class AdminCommercialController
             isset($post['resolution_note']) ? (string) $post['resolution_note'] : null,
             (string) ($post['visibility'] ?? 'internal')
         );
-        $back = '/admin/commercial/requests/' . $requestId;
+        $back = '/operaciones/commercial/requests/' . $requestId;
         if (!$result['ok']) {
             AdminForm::fail($back, self::errorKey((string) $result['error']));
         }
@@ -360,11 +360,11 @@ final class AdminCommercialController
         $current = AdminGuard::require(['permission' => 'commercial.request.review']);
         AdminForm::requirePost();
         if (!AdminForm::validCsrf()) {
-            AdminForm::fail('/admin/commercial/requests/' . $requestId, 'csrf');
+            AdminForm::fail('/operaciones/commercial/requests/' . $requestId, 'csrf');
         }
         $service = self::requestService();
         if ($service === null) {
-            self::unavailable('/admin/commercial/requests');
+            self::unavailable('/operaciones/commercial/requests');
         }
 
         $result = $service->requestInformation(
@@ -372,7 +372,7 @@ final class AdminCommercialController
             (string) (self::post()['message'] ?? ''),
             (int) ($current['user']['id'] ?? 0)
         );
-        $back = '/admin/commercial/requests/' . $requestId;
+        $back = '/operaciones/commercial/requests/' . $requestId;
         if (!$result['ok']) {
             AdminForm::fail($back, self::errorKey((string) $result['error']));
         }
@@ -384,11 +384,11 @@ final class AdminCommercialController
         $current = AdminGuard::require(['permission' => 'commercial.request.review']);
         AdminForm::requirePost();
         if (!AdminForm::validCsrf()) {
-            AdminForm::fail('/admin/commercial/requests/' . $requestId, 'csrf');
+            AdminForm::fail('/operaciones/commercial/requests/' . $requestId, 'csrf');
         }
         $service = self::requestService();
         if ($service === null) {
-            self::unavailable('/admin/commercial/requests');
+            self::unavailable('/operaciones/commercial/requests');
         }
 
         $result = $service->addInternalNote(
@@ -396,7 +396,7 @@ final class AdminCommercialController
             (string) (self::post()['note'] ?? ''),
             (int) ($current['user']['id'] ?? 0)
         );
-        $back = '/admin/commercial/requests/' . $requestId;
+        $back = '/operaciones/commercial/requests/' . $requestId;
         if (!$result['ok']) {
             AdminForm::fail($back, self::errorKey((string) $result['error']));
         }

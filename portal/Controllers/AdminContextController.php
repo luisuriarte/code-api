@@ -32,12 +32,13 @@ final class AdminContextController
         AdminForm::success(self::nextTarget(), 'context_switched');
     }
 
-    /** Evita redirecciones abiertas: solo rutas internas del panel. */
+    /** Evita redirecciones abiertas: solo rutas internas de /admin y /operaciones. */
     private static function nextTarget(): string
     {
         $next = isset($_POST['next']) && is_string($_POST['next']) ? $_POST['next'] : '';
+        $internal = str_starts_with($next, '/admin/') || str_starts_with($next, '/operaciones/');
 
-        if ($next === '' || !str_starts_with($next, '/admin/')
+        if ($next === '' || !$internal
             || str_contains($next, '\\') || str_contains($next, '//')
         ) {
             return '/admin';

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use OrigenSalud\CustomerPortal\Config;
 use OrigenSalud\CustomerPortal\I18n\CustomerI18n;
 use OrigenSalud\CustomerPortal\Services\AccessControl;
 use OrigenSalud\CustomerPortal\Services\CustomerSession;
@@ -82,6 +83,24 @@ if (!$canCredentials) {
         static fn (array $item): bool => $item['key'] !== 'customer.nav.credentials'
     ));
 }
+
+// Facturación y soporte abren su sistema especializado cuando el servidor
+// tiene la URL configurada; si no, se conserva la página informativa interna.
+$supportUrl = Config::supportPortalUrl();
+$billingUrl = Config::billingPortalUrl();
+$navItems = array_map(static function (array $item) use ($supportUrl, $billingUrl): array {
+    $external = match ($item['key']) {
+        'customer.nav.support' => $supportUrl,
+        'customer.nav.billing' => $billingUrl,
+        default => null,
+    };
+    $item['external'] = $external !== null;
+    if ($external !== null) {
+        $item['href'] = $external;
+    }
+
+    return $item;
+}, $navItems);
 ?>
 <!doctype html>
 <html lang="<?= e($locale) ?>">
@@ -116,7 +135,7 @@ if (!$canCredentials) {
                 <div class="flex items-center gap-0.5 rounded-full border border-line bg-paper/70 p-1">
                     <?php foreach ($navItems as $item): ?>
                         <a class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:bg-white hover:text-teal-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15"
-                           href="<?= e($item['href']) ?>">
+                           href="<?= e($item['href']) ?>"<?= $item['external'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>>
                             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $item['icon'] ?></svg>
                             <?= e($t($item['key'])) ?>
                         </a>
@@ -181,7 +200,7 @@ if (!$canCredentials) {
                         <nav class="flex flex-col" aria-label="<?= e($t('customer.nav.label')) ?>">
                             <?php foreach ($navItems as $item): ?>
                                 <a class="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-ink-soft transition hover:bg-mint hover:text-teal-dark"
-                                   href="<?= e($item['href']) ?>">
+                                   href="<?= e($item['href']) ?>"<?= $item['external'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>>
                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $item['icon'] ?></svg>
                                     <?= e($t($item['key'])) ?>
                                 </a>
@@ -221,8 +240,8 @@ if (!$canCredentials) {
                 <a class="transition hover:text-white" href="<?= e($baseUrl . '/' . $locale . '/credentials') ?>"><?= e($t('customer.nav.credentials')) ?></a>
             <?php endif; ?>
             <a class="transition hover:text-white" href="<?= e($baseUrl . '/' . $locale . '/documentation') ?>"><?= e($t('customer.nav.documentation')) ?></a>
-            <a class="transition hover:text-white" href="<?= e($baseUrl . '/' . $locale . '/support') ?>"><?= e($t('customer.nav.support')) ?></a>
-            <a class="transition hover:text-white" href="<?= e($baseUrl . '/' . $locale . '/billing') ?>"><?= e($t('customer.nav.billing')) ?></a>
+            <a class="transition hover:text-white" href="<?= e($supportUrl ?? ($baseUrl . '/' . $locale . '/support')) ?>"<?= $supportUrl !== null ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= e($t('customer.nav.support')) ?></a>
+            <a class="transition hover:text-white" href="<?= e($billingUrl ?? ($baseUrl . '/' . $locale . '/billing')) ?>"<?= $billingUrl !== null ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= e($t('customer.nav.billing')) ?></a>
             <a class="transition hover:text-white" href="/<?= e($locale) ?>/"><?= e($t('customer.footer.public_site')) ?></a>
         </div>
         <span><?= e($t('customer.footer.note')) ?></span>

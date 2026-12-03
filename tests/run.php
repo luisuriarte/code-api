@@ -3908,9 +3908,13 @@ $check(
 $s9Config = (string) file_get_contents($root . '/portal-clientes/Config.php');
 $check(
     str_contains($s9Config, 'PORTAL_CUSTOMER_BILLING_URL')
+        && str_contains($s9Config, 'PORTAL_CUSTOMER_SUPPORT_URL')
+        && str_contains($s9Config, 'PORTAL_CUSTOMER_SUPPORT_END_USER_PORTAL')
         && str_contains($s9Config, 'function billingPortalUrl')
+        && str_contains($s9Config, 'function supportPortalUrl')
+        && str_contains($s9Config, 'function supportEndUserPortalEnabled')
         && str_contains($s9Config, 'function publicUrl'),
-    'Etapa 9: Config debe exponer la URL de facturación y la URL pública validada.'
+    'Etapa 9: Config debe exponer las URLs externas de facturación y soporte, más la URL pública validada.'
 );
 $s9BillingView = (string) file_get_contents($root . '/portal-clientes/Views/billing.php');
 $check(
@@ -3920,6 +3924,16 @@ $check(
 $check(
     !str_contains($s9BillingView, 'gestion.uriarte') && !str_contains($s9BillingView, 'Invoice Ninja'),
     'Etapa 9: la vista de facturación no debe fijar hosts ni marcas en el código.'
+);
+$s9SupportView = (string) file_get_contents($root . '/portal-clientes/Views/support.php');
+$s9SupportController = (string) file_get_contents($root . '/portal-clientes/Controllers/SupportController.php');
+$check(
+    str_contains($s9SupportView, 'support_end_user_portal')
+        && str_contains($s9SupportView, 'customer.support.portal_unavailable')
+        && str_contains($s9SupportView, 'target="_blank"')
+        && str_contains($s9SupportView, 'rel="noopener noreferrer"')
+        && str_contains($s9SupportController, 'Config::supportEndUserPortalEnabled()'),
+    'El centro de soporte solo se publica cuando el módulo End-User Portal está habilitado explícitamente.'
 );
 $s9ServicesView = (string) file_get_contents($root . '/portal-clientes/Views/services.php');
 foreach ([
@@ -3962,11 +3976,22 @@ $s9Keys = [
     'customer.docs.title', 'customer.docs.intro', 'customer.docs.api_reference',
     'customer.docs.api_reference_hint', 'customer.docs.credentials', 'customer.docs.credentials_hint',
     'customer.support.title', 'customer.support.intro', 'customer.support.contact_link',
-    'customer.support.contact_hint',
+    'customer.support.contact_hint', 'customer.support.portal_link', 'customer.support.portal_hint',
+    'customer.support.portal_unavailable', 'customer.support.steps_title',
+    'customer.support.step_1_title', 'customer.support.step_1_text',
+    'customer.support.step_2_title', 'customer.support.step_2_text',
+    'customer.support.step_3_title', 'customer.support.step_3_text',
+    'customer.support.step_4_title', 'customer.support.step_4_text',
+    'customer.support.topics_title', 'customer.support.topic_auth',
+    'customer.support.topic_keys', 'customer.support.topic_errors',
+    'customer.support.topic_limits', 'customer.support.topic_catalogs',
+    'customer.support.topic_integration', 'customer.support.followup_title',
+    'customer.support.followup_email', 'customer.support.followup_portal',
+    'customer.support.warning',
     'customer.billing.title', 'customer.billing.intro', 'customer.billing.open_portal',
     'customer.billing.open_portal_hint', 'customer.billing.unavailable', 'customer.billing.no_prices',
 ];
-$check(count($s9Keys) === 39, 'Etapa 9: el bloque i18n debe tener 39 claves nuevas.');
+$check(count($s9Keys) === 62, 'Etapa 9: el bloque i18n debe tener 62 claves nuevas.');
 foreach (['es-AR', 'en', 'pt-BR'] as $s9Locale) {
     $s9Messages = \Symfony\Component\Yaml\Yaml::parseFile(
         $root . '/portal-clientes/translations/messages.' . $s9Locale . '.yaml'
@@ -3980,8 +4005,16 @@ foreach (['es-AR', 'en', 'pt-BR'] as $s9Locale) {
 }
 $s9EnvExample = (string) file_get_contents($root . '/.env.example');
 $check(
-    str_contains($s9EnvExample, 'PORTAL_CUSTOMER_BILLING_URL='),
-    'Etapa 9: .env.example debe documentar la URL de facturación sin valor real.'
+    str_contains($s9EnvExample, 'PORTAL_CUSTOMER_BILLING_URL=')
+        && str_contains($s9EnvExample, 'PORTAL_CUSTOMER_SUPPORT_URL=')
+        && str_contains($s9EnvExample, 'PORTAL_CUSTOMER_SUPPORT_END_USER_PORTAL=false'),
+    'Etapa 9: .env.example debe documentar las URLs externas y el módulo de soporte, sin valores reales.'
+);
+$check(
+    str_contains($s9Layout, 'Config::billingPortalUrl()')
+        && str_contains($s9Layout, 'Config::supportPortalUrl()')
+        && str_contains($s9Layout, 'target="_blank" rel="noopener noreferrer"'),
+    'El menú del cliente debe abrir facturación y soporte externos en pestaña nueva cuando estén configurados.'
 );
 $s9Readme = (string) file_get_contents($root . '/portal-clientes/README.md');
 $check(
@@ -5057,6 +5090,14 @@ $check(
     'El repositorio de relaciones debe permitir localizar un ítem y ver todas sus relaciones en ambos sentidos.'
 );
 $check(
+    str_contains($relationRepoSource, 'private static function optionalRows(string $sql, array $params = []): array')
+        && str_contains($relationRepoSource, "'catalogs' => self::optionalRows(")
+        && str_contains($relationRepoSource, "'systems' => self::optionalRows(")
+        && str_contains($relationRepoSource, "'match_targets' => self::optionalRows(")
+        && !str_contains($relationRepoSource, "'catalogs' => self::readRows("),
+    'Una tabla sin GRANT (os_relation_kind/os_relation_type) no debe vaciar el selector de catálogos.'
+);
+$check(
     str_contains($relationControllerSource, "'itemId' => \$itemId")
         && str_contains($relationControllerSource, "'candidates' => \$candidates")
         && str_contains($relationControllerSource, "'codeHints' => \$codeHints")
@@ -5149,7 +5190,7 @@ $check(
 
 $commercialLinkServiceSource = $auditRead('src/Commercial/CommercialLinkService.php');
 $commercialLinkRepositorySource = $auditRead('src/Commercial/CommercialLinkRepository.php');
-$commercialAdminControllerSource = $auditRead('portal/Controllers/AdminCommercialController.php');
+$commercialAdminControllerSource = $auditRead('portal/Controllers/CommercialOperationsController.php');
 $commercialAdminControllerNormalized = str_replace("\r\n", "\n", $commercialAdminControllerSource);
 $check(
     str_contains($commercialAdminControllerSource, 'use OrigenSalud\Web\I18n;')
@@ -5249,10 +5290,25 @@ $check(
     'Fase 2: el cliente debe poder consultar, responder y cancelar sus solicitudes.'
 );
 $check(
-    str_contains($auditRead('portal/Router.php'), 'AdminCommercialController::requests')
+    str_contains($auditRead('portal/Router.php'), 'CommercialOperationsController::requests')
+        && str_contains($auditRead('portal/Router.php'), 'private function operations')
+        && str_contains($auditRead('portal/Router.php'), "'/operaciones'")
         && str_contains($auditRead('portal/Router.php'), "'status' => 'requestStatus'")
         && str_contains($commercialAdminControllerSource, "'commercial.request.review'"),
-    'Fase 2: la revisión administrativa debe vivir en /admin con su propio permiso.'
+    'Fase 2: la revisión comercial debe vivir en /operaciones con su propio permiso.'
+);
+$check(
+    !str_contains($auditRead('portal/Views/layouts/admin.php'), "'/admin/commercial'")
+        && str_contains($auditRead('portal/Views/layouts/operaciones.php'), "'/operaciones/commercial'")
+        && str_contains($commercialAdminControllerSource, "'/operaciones/commercial'")
+        && !str_contains($commercialAdminControllerSource, "'/admin/commercial'"),
+    'La administración de catálogos no debe ofrecer el área comercial; su lugar es /operaciones.'
+);
+$check(
+    str_contains($auditRead('portal/Admin/AdminGuard.php'), "'/operaciones'")
+        && str_contains($auditRead('portal/Controllers/AdminAuthController.php'), "'/operaciones/'")
+        && str_contains($auditRead('portal/Controllers/AdminContextController.php'), "'/operaciones/'"),
+    'La sesión interna debe conservar el destino /operaciones al entrar y al cambiar de contexto.'
 );
 $check(
     \OrigenSalud\Portal\Admin\Rbac::hasPermission(['*'], 'commercial.link.manage')
@@ -5451,10 +5507,10 @@ require_once $root . '/portal/Services/ServiceRequestPdf.php';
 
 $feCatalogSource = $auditRead('portal/Services/InvoiceNinjaCatalogService.php');
 $fePublicView = $auditRead('portal/Views/service-request.php');
-$feAdminRequestView = $auditRead('portal/Views/admin/commercial/request.php');
+$feAdminRequestView = $auditRead('portal/Views/operaciones/commercial/request.php');
 $feCustomerRequestView = $auditRead('portal-clientes/Views/service_request.php');
 $feCommercialServiceSource = $auditRead('src/Commercial/ServiceRequestService.php');
-$feAdminCommercialSource = $auditRead('portal/Controllers/AdminCommercialController.php');
+$feAdminCommercialSource = $auditRead('portal/Controllers/CommercialOperationsController.php');
 $feCustomerRequestControllerSource = $auditRead('portal-clientes/Controllers/CustomerRequestController.php');
 $feRouterSource = $auditRead('portal/Router.php');
 $fePdfSource = $auditRead('portal/Services/ServiceRequestPdf.php');
@@ -5500,8 +5556,9 @@ $check(
 );
 $check(
     str_contains($feRouterSource, 'commercial/requests/(\d+)/pdf')
-        && str_contains($feRouterSource, 'AdminCommercialController::requestPdf'),
-    'FE-07: la ruta del PDF es GET y vive detrás de la sesión de /admin.'
+        && str_contains($feRouterSource, 'CommercialOperationsController::requestPdf')
+        && str_contains($feRouterSource, 'private function operations'),
+    'FE-07: la ruta del PDF es GET y vive detrás de la sesión interna de /operaciones.'
 );
 $check(
     str_contains($feAdminRequestView, 'product_notes')

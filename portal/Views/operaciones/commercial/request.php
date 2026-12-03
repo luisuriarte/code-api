@@ -10,7 +10,7 @@ declare(strict_types=1);
 /** @var array<string, mixed>|null $flash */
 /** @var array<string, mixed>|null $current */
 
-require dirname(__DIR__) . '/_flash.php';
+require dirname(__DIR__, 2) . '/admin/_flash.php';
 require dirname(__DIR__, 2) . '/partials/format.php';
 $requestId = (int) ($request['id'] ?? 0);
 ?>
@@ -23,7 +23,7 @@ $requestId = (int) ($request['id'] ?? 0);
             </div>
             <div class="flex items-center gap-2">
                 <span class="ui-badge"><?= e((string) $request['status']) ?></span>
-                <a class="ui-btn ui-btn-ghost" href="/admin/commercial/requests/<?= $requestId ?>/pdf" target="_blank" rel="noopener noreferrer"><?= e($t('admin.commercial.pdf_preview')) ?></a>
+                <a class="ui-btn ui-btn-ghost" href="/operaciones/commercial/requests/<?= $requestId ?>/pdf" target="_blank" rel="noopener noreferrer"><?= e($t('admin.commercial.pdf_preview')) ?></a>
             </div>
         </div>
         <dl class="ui-grid mt-5">
@@ -66,7 +66,7 @@ $requestId = (int) ($request['id'] ?? 0);
 
     <div class="ui-card ui-card-pad">
         <h2 class="ui-title"><?= e($t('admin.commercial.change_status')) ?></h2>
-        <form method="post" action="/admin/commercial/requests/<?= $requestId ?>/status" class="ui-grid mt-4">
+        <form method="post" action="/operaciones/commercial/requests/<?= $requestId ?>/status" class="ui-grid mt-4">
             <input type="hidden" name="_csrf" value="<?= e(\OrigenSalud\Portal\Services\Csrf::token()) ?>">
             <div>
                 <label class="ui-label" for="new-status"><?= e($t('admin.commercial.request_status_filter')) ?></label>
@@ -98,7 +98,7 @@ $requestId = (int) ($request['id'] ?? 0);
     <div class="ui-grid">
         <div class="ui-card ui-card-pad">
             <h2 class="ui-title"><?= e($t('admin.commercial.request_information')) ?></h2>
-            <form method="post" action="/admin/commercial/requests/<?= $requestId ?>/information" class="ui-stack mt-4">
+            <form method="post" action="/operaciones/commercial/requests/<?= $requestId ?>/information" class="ui-stack mt-4">
                 <input type="hidden" name="_csrf" value="<?= e(\OrigenSalud\Portal\Services\Csrf::token()) ?>">
                 <label class="ui-label" for="info-message"><?= e($t('admin.commercial.info_requested')) ?></label>
                 <textarea class="ui-input" id="info-message" name="message" rows="3" maxlength="2000" required></textarea>
@@ -107,7 +107,7 @@ $requestId = (int) ($request['id'] ?? 0);
         </div>
         <div class="ui-card ui-card-pad">
             <h2 class="ui-title"><?= e($t('admin.commercial.internal_note')) ?></h2>
-            <form method="post" action="/admin/commercial/requests/<?= $requestId ?>/note" class="ui-stack mt-4">
+            <form method="post" action="/operaciones/commercial/requests/<?= $requestId ?>/note" class="ui-stack mt-4">
                 <input type="hidden" name="_csrf" value="<?= e(\OrigenSalud\Portal\Services\Csrf::token()) ?>">
                 <label class="ui-label" for="internal-note"><?= e($t('admin.commercial.note')) ?></label>
                 <textarea class="ui-input" id="internal-note" name="note" rows="3" maxlength="2000" required></textarea>

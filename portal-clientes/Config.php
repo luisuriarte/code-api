@@ -212,7 +212,32 @@ final class Config
      */
     public static function billingPortalUrl(): ?string
     {
-        $raw = trim((string) env('PORTAL_CUSTOMER_BILLING_URL', ''));
+        return self::externalPortalUrl('PORTAL_CUSTOMER_BILLING_URL');
+    }
+
+    /**
+     * URL del portal de soporte para clientes (módulo End-User Portal de
+     * FreeScout). Vacía o deshabilitada por defecto: sin el módulo instalado
+     * no se publica un enlace que solo abre el acceso del personal. Solo https.
+     */
+    public static function supportPortalUrl(): ?string
+    {
+        if (!self::supportEndUserPortalEnabled()) {
+            return null;
+        }
+
+        return self::externalPortalUrl('PORTAL_CUSTOMER_SUPPORT_URL');
+    }
+
+    /** El módulo End-User Portal de FreeScout debe habilitarse explícitamente. */
+    public static function supportEndUserPortalEnabled(): bool
+    {
+        return filter_var(env('PORTAL_CUSTOMER_SUPPORT_END_USER_PORTAL', false), FILTER_VALIDATE_BOOL);
+    }
+
+    private static function externalPortalUrl(string $variable): ?string
+    {
+        $raw = trim((string) env($variable, ''));
 
         if ($raw === '' || preg_match('#^https://[^\s]+$#', $raw) !== 1) {
             return null;

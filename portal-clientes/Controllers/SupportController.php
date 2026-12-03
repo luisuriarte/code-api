@@ -22,6 +22,8 @@ final class SupportController
             'user' => $user,
             'contact_url' => Config::publicUrl($locale, 'contact'),
             'docs_url' => Config::baseUrl() . '/' . $locale . '/documentation',
+            'support_url' => Config::supportPortalUrl(),
+            'support_end_user_portal' => Config::supportEndUserPortalEnabled(),
         ]);
     }
 }

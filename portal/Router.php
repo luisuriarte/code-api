@@ -8,7 +8,6 @@ use OrigenSalud\Portal\Admin\AdminGuard;
 use OrigenSalud\Portal\Controllers\AboutController;
 use OrigenSalud\Portal\Controllers\AdminAuthController;
 use OrigenSalud\Portal\Controllers\AdminCatalogController;
-use OrigenSalud\Portal\Controllers\AdminCommercialController;
 use OrigenSalud\Portal\Controllers\AdminContextController;
 use OrigenSalud\Portal\Controllers\AdminHomeController;
 use OrigenSalud\Portal\Controllers\AdminInvitationController;
@@ -17,6 +16,7 @@ use OrigenSalud\Portal\Controllers\AdminOrganizationController;
 use OrigenSalud\Portal\Controllers\AdminRelationController;
 use OrigenSalud\Portal\Controllers\AdminUvrController;
 use OrigenSalud\Portal\Controllers\BrowseController;
+use OrigenSalud\Portal\Controllers\CommercialOperationsController;
 use OrigenSalud\Portal\Controllers\ContactController;
 use OrigenSalud\Portal\Controllers\DentarController;
 use OrigenSalud\Portal\Controllers\HomeController;
@@ -43,6 +43,14 @@ final class Router
                 require $standalone;
                 exit;
             }
+        }
+
+        // Operaciones comerciales: área interna separada del gobierno de
+        // catálogos. Comparte la sesión interna, no el menú de /admin.
+        if ($path === '/operaciones' || str_starts_with($path, '/operaciones/')) {
+            $this->operations($path);
+
+            return;
         }
 
         // Panel de administración (Fase 1). Va antes del router localized:
@@ -279,8 +287,11 @@ final class Router
             return;
         }
 
-        // Administración comercial (Fase 1/2), con DSN y permisos propios.
-        if ($this->commercial($section, $method, $path)) {
+        // La antigua ruta comercial ya no vive en /admin: se conserva solo
+        // como redirección a su nueva área de operaciones.
+        if ($section === 'commercial' || str_starts_with($section, 'commercial/')) {
+            $this->redirect('/operaciones/' . $section);
+
             return;
         }
 
@@ -299,7 +310,29 @@ final class Router
         $this->notFound(I18n::locale(), $path);
     }
 
-    /** Rutas de administración comercial: vínculos y solicitudes. */
+    /** Área interna de operaciones comerciales: vínculos y solicitudes. */
+    private function operations(string $path): void
+    {
+        AdminGuard::requireSecure();
+        I18n::boot();
+
+        $section = trim(substr($path, strlen('/operaciones')), '/');
+        $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+
+        if ($section === '') {
+            $this->redirect('/operaciones/commercial');
+
+            return;
+        }
+
+        if ($this->commercial($section, $method, $path)) {
+            return;
+        }
+
+        $this->notFound(I18n::locale(), $path);
+    }
+
+    /** Rutas de operaciones comerciales: vínculos y solicitudes. */
     private function commercial(string $section, string $method, string $path): bool
     {
         if ($section === 'commercial') {
@@ -308,7 +341,7 @@ final class Router
 
                 return true;
             }
-            AdminCommercialController::index();
+            CommercialOperationsController::index();
 
             return true;
         }
@@ -319,7 +352,7 @@ final class Router
 
                 return true;
             }
-            AdminCommercialController::requests();
+            CommercialOperationsController::requests();
 
             return true;
         }
@@ -330,7 +363,7 @@ final class Router
 
                 return true;
             }
-            AdminCommercialController::organization((int) $matches[1]);
+            CommercialOperationsController::organization((int) $matches[1]);
 
             return true;
         }
@@ -348,7 +381,7 @@ final class Router
 
                 return true;
             }
-            AdminCommercialController::{$action}((int) $matches[1]);
+            CommercialOperationsController::{$action}((int) $matches[1]);
 
             return true;
         }
@@ -359,7 +392,7 @@ final class Router
 
                 return true;
             }
-            AdminCommercialController::review((int) $matches[1]);
+            CommercialOperationsController::review((int) $matches[1]);
 
             return true;
         }
@@ -370,7 +403,7 @@ final class Router
 
                 return true;
             }
-            AdminCommercialController::request((int) $matches[1]);
+            CommercialOperationsController::request((int) $matches[1]);
 
             return true;
         }
@@ -382,7 +415,7 @@ final class Router
 
                 return true;
             }
-            AdminCommercialController::requestPdf((int) $matches[1]);
+            CommercialOperationsController::requestPdf((int) $matches[1]);
 
             return true;
         }
@@ -399,7 +432,7 @@ final class Router
 
                 return true;
             }
-            AdminCommercialController::{$action}((int) $matches[1]);
+            CommercialOperationsController::{$action}((int) $matches[1]);
 
             return true;
         }

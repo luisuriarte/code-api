@@ -22,6 +22,10 @@ $adminIsActive = static function (string $href) use ($adminPath): bool {
         return $adminPath === '/admin';
     }
 
+    if ($href === '/operaciones/commercial') {
+        return $adminPath === $href || str_starts_with($adminPath, $href . '/organizations');
+    }
+
     return $adminPath === $href || str_starts_with($adminPath, $href . '/');
 };
 
@@ -58,16 +62,24 @@ $adminFlag = static fn (string $code): string => '<span class="inline-flex h-4 w
     . ($adminFlags[$code] ?? '')
     . '</span>';
 
-$adminNav = [
+$adminNav = $adminNav ?? [
     ['/admin', 'admin.home.title', 'layout-dashboard', null],
     ['/admin/uvr', 'admin.uvr.title', 'scale', 'catalog.view'],
     ['/admin/catalogs', 'admin.catalogs.title', 'library', 'catalog.view'],
     ['/admin/relations', 'admin.relations.nav', 'git-fork', 'catalog.view'],
     ['/admin/organizations', 'admin.orgs.title', 'building-2', 'admin.orgs.manage'],
     ['/admin/invitations', 'admin.invites.title', 'mail', 'admin.invites.manage'],
-    ['/admin/commercial', 'admin.commercial.nav', 'link', 'commercial.link.read'],
     ['/admin/audit', 'admin.audit.title', 'scroll-text', 'audit.view'],
 ];
+$adminBrandKey = isset($adminBrandKey) && is_string($adminBrandKey) && $adminBrandKey !== ''
+    ? $adminBrandKey
+    : 'admin.brand';
+$adminHomeHref = isset($adminHomeHref) && is_string($adminHomeHref) && $adminHomeHref !== ''
+    ? $adminHomeHref
+    : '/admin';
+$adminFooterKey = isset($adminFooterKey) && is_string($adminFooterKey) && $adminFooterKey !== ''
+    ? $adminFooterKey
+    : 'admin.footer';
 ?>
 <!doctype html>
 <html lang="<?= e($locale) ?>">
@@ -98,14 +110,14 @@ $adminNav = [
        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
        aria-label="<?= e($t('admin.nav')) ?>">
     <div class="flex h-16 items-center justify-between border-b border-white/10 px-6">
-        <a href="/admin" class="flex items-center gap-3 text-white no-underline" aria-label="Origen Salud">
+        <a href="<?= e($adminHomeHref) ?>" class="flex items-center gap-3 text-white no-underline" aria-label="Origen Salud">
             <svg class="h-9 w-9 shrink-0 text-teal" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
                 <rect width="40" height="40" rx="12" fill="currentColor"/>
                 <path d="M20 11v18M11 20h18" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
             </svg>
             <span class="leading-tight">
                 <span class="block text-sm font-semibold tracking-wide">Origen Salud</span>
-                <span class="block text-[11px] uppercase tracking-[0.18em] text-white/50"><?= e($t('admin.brand')) ?></span>
+                <span class="block text-[11px] uppercase tracking-[0.18em] text-white/50"><?= e($t($adminBrandKey)) ?></span>
             </span>
         </a>
         <button type="button" @click="sidebarOpen = false"
@@ -157,7 +169,7 @@ $adminNav = [
             <?php endif; ?>
 
             <div class="min-w-0 flex-1">
-                <p class="truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-muted"><?= e($t('admin.brand')) ?></p>
+                <p class="truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-muted"><?= e($t($adminBrandKey)) ?></p>
                 <h1 class="truncate text-base font-semibold text-ink sm:text-lg"><?= e($pageTitle) ?></h1>
             </div>
 
@@ -250,7 +262,7 @@ $adminNav = [
     </main>
 
     <footer class="border-t border-line px-4 py-6 text-center text-xs text-muted sm:px-6">
-        Origen Salud — <?= e($t('admin.footer')) ?>
+        Origen Salud — <?= e($t($adminFooterKey)) ?>
     </footer>
 </div>
 

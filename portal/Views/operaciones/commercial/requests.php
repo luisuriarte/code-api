@@ -8,7 +8,7 @@ declare(strict_types=1);
 /** @var int|null $organization_id */
 /** @var array<string, mixed>|null $flash */
 
-require dirname(__DIR__) . '/_flash.php';
+require dirname(__DIR__, 2) . '/admin/_flash.php';
 ?>
 <section class="space-y-6">
     <div class="ui-card ui-card-pad">
@@ -17,10 +17,10 @@ require dirname(__DIR__) . '/_flash.php';
                 <h1 class="ui-title"><?= e($t('admin.commercial.requests')) ?></h1>
                 <p class="ui-subtitle"><?= e($t('admin.commercial.lead')) ?></p>
             </div>
-            <a class="ui-btn ui-btn-ghost" href="/admin/commercial"><?= e($t('admin.commercial.nav')) ?></a>
+            <a class="ui-btn ui-btn-ghost" href="/operaciones/commercial"><?= e($t('admin.commercial.nav')) ?></a>
         </div>
 
-        <form method="get" action="/admin/commercial/requests" class="ui-grid mt-6">
+        <form method="get" action="/operaciones/commercial/requests" class="ui-grid mt-6">
             <div>
                 <label class="ui-label" for="request-status"><?= e($t('admin.commercial.request_status_filter')) ?></label>
                 <select class="ui-input" id="request-status" name="status">
@@ -60,7 +60,7 @@ require dirname(__DIR__) . '/_flash.php';
                             <td class="ui-td"><?= e((string) $request['status']) ?></td>
                             <td class="ui-td"><?= (int) ($request['service_count'] ?? 0) ?></td>
                             <td class="ui-td"><?= e((string) $request['created_at']) ?></td>
-                            <td class="ui-td"><a class="underline" href="/admin/commercial/requests/<?= (int) $request['id'] ?>"><?= e($t('admin.commercial.details')) ?></a></td>
+                            <td class="ui-td"><a class="underline" href="/operaciones/commercial/requests/<?= (int) $request['id'] ?>"><?= e($t('admin.commercial.details')) ?></a></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
