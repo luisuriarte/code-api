@@ -56,14 +56,17 @@ final class AdminRelationController
             }
         }
 
-        if ($focus === null && $candidates === null) {
+        if ($candidates !== null) {
+            $codeHints = $candidates;
+        } elseif ($focus === null && ($catalog !== '' || $query !== '')) {
+            // Sin catálogo ni búsqueda no se ofrecen códigos: listar los
+            // primeros ítems de todos los catálogos llenaba el datalist con
+            // decenas de valores sin contexto.
             try {
-                $codeHints = $repo->items($catalog, '');
+                $codeHints = $repo->items($catalog, $query);
             } catch (RepositoryException) {
                 $codeHints = [];
             }
-        } else {
-            $codeHints = $candidates ?? [];
         }
 
         try {

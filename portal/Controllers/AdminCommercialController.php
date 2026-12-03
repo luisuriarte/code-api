@@ -9,7 +9,7 @@ use OrigenSalud\Commercial\InvoiceNinjaGateway;
 use OrigenSalud\Commercial\ServiceRequestLifecycle;
 use OrigenSalud\Commercial\ServiceRequestService;
 use OrigenSalud\Portal\Admin\AdminGuard;
-use OrigenSalud\Portal\I18n\I18n;
+use OrigenSalud\Web\I18n;
 use OrigenSalud\Portal\Services\Csrf;
 use OrigenSalud\Portal\Services\ServiceRequestPdf;
 use OrigenSalud\Portal\View;
@@ -35,7 +35,7 @@ final class AdminCommercialController
         $query = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
         View::render('admin/commercial/index', self::viewData(
             $current,
-            I18n::t('admin.commercial.title'),
+            I18n::trans('admin.commercial.title'),
             '/admin/commercial'
         ) + [
             'query' => $query,
@@ -72,7 +72,7 @@ final class AdminCommercialController
 
         View::render('admin/commercial/organization', self::viewData(
             $current,
-            I18n::t('admin.commercial.organization'),
+            I18n::trans('admin.commercial.organization'),
             '/admin/commercial/organizations/' . $organizationId
         ) + [
             'organization' => $organization,
@@ -250,7 +250,7 @@ final class AdminCommercialController
             : null;
         View::render('admin/commercial/requests', self::viewData(
             $current,
-            I18n::t('admin.commercial.requests'),
+            I18n::trans('admin.commercial.requests'),
             '/admin/commercial/requests'
         ) + [
             'requests' => $service->listForAdmin($status, $organizationId),
@@ -276,7 +276,7 @@ final class AdminCommercialController
 
         View::render('admin/commercial/request', self::viewData(
             $current,
-            I18n::t('admin.commercial.request_detail'),
+            I18n::trans('admin.commercial.request_detail'),
             '/admin/commercial/requests/' . $requestId
         ) + [
             'request' => $detail['request'],
@@ -411,7 +411,7 @@ final class AdminCommercialController
     {
         return [
             'pageTitle' => $title,
-            'pageDescription' => I18n::t('admin.commercial.lead'),
+            'pageDescription' => I18n::trans('admin.commercial.lead'),
             'currentPath' => $path,
             'current' => $current,
             'adminUser' => $current['user'] ?? null,

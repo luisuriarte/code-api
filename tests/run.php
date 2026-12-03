@@ -5007,6 +5007,7 @@ foreach (['es-AR', 'es', 'en', 'pt-BR'] as $locale) {
             && isset($messages['admin']['relations']['candidate_view'])
             && isset($messages['admin']['relations']['lookup_list_hint'])
             && isset($messages['admin']['relations']['lookup_codes_title'])
+            && isset($messages['admin']['relations']['col_catalog'])
             && isset($messages['admin']['relations']['col_direction']),
         'Las traducciones de ' . $locale . ' deben incluir la búsqueda por identificador y el foco por código.'
     );
@@ -5049,6 +5050,7 @@ $check(
 $check(
     str_contains($relationRepoSource, 'public function items(string $catalog, string $query): array')
         && str_contains($relationRepoSource, 'pv.preferred_term ILIKE :q')
+        && str_contains($relationRepoSource, "AND ver.preferred_term IS NOT NULL AND btrim(ver.preferred_term) <> ''")
         && str_contains($relationRepoSource, 'public function itemRelations(int $itemId): array')
         && str_contains($relationRepoSource, 'public function itemMappings(int $itemId): array')
         && str_contains($relationRepoSource, 'public function itemMatches(int $itemId): array'),
@@ -5061,6 +5063,18 @@ $check(
         && str_contains($relationControllerSource, 'return_catalog')
         && str_contains($relationControllerSource, 'return_item'),
     'El controlador debe preservar el catálogo y el ítem al filtrar, editar y volver de una escritura.'
+);
+$check(
+    !str_contains($relationControllerSource, "items(\$catalog, '')")
+        && str_contains($relationControllerSource, "\$catalog !== '' || \$query !== ''")
+        && str_contains($relationControllerSource, '$codeHints = $repo->items($catalog, $query);'),
+    'El datalist de códigos no debe volcar los primeros ítems de todos los catálogos sin contexto.'
+);
+$check(
+    str_contains($relationViewSource, "t('admin.relations.col_catalog')")
+        && str_contains($relationViewSource, "\$hintLabel = \$hintDisplay")
+        && !str_contains($relationViewSource, "<label for=\"relation-catalog\" class=\"ui-label\"><?= e(\$t('admin.uvr.col_catalog')) ?>"),
+    'El selector debe rotularse Catálogo y el datalist debe mostrar término o catálogo, no solo el código.'
 );
 $check(
     str_contains($relationViewSource, 'name="lookup" value="1"')
@@ -5137,6 +5151,12 @@ $commercialLinkServiceSource = $auditRead('src/Commercial/CommercialLinkService.
 $commercialLinkRepositorySource = $auditRead('src/Commercial/CommercialLinkRepository.php');
 $commercialAdminControllerSource = $auditRead('portal/Controllers/AdminCommercialController.php');
 $commercialAdminControllerNormalized = str_replace("\r\n", "\n", $commercialAdminControllerSource);
+$check(
+    str_contains($commercialAdminControllerSource, 'use OrigenSalud\Web\I18n;')
+        && !str_contains($commercialAdminControllerSource, 'I18n::t(')
+        && str_contains($commercialAdminControllerSource, "I18n::trans('admin.commercial.title')"),
+    'El panel comercial debe usar la clase I18n real del portal (OrigenSalud\\Web\\I18n) y su método trans().'
+);
 $check(
     str_contains($commercialLinkServiceSource, 'organization_already_linked')
         && str_contains($commercialLinkServiceSource, 'client_already_linked')

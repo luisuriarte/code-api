@@ -1943,6 +1943,7 @@ admin:
             concept_mapping: 'Mapeos terminológicos'
             nomenclador_match: 'Pares nomenclador ↔ OFT-PR'
         col_entity: 'Tipo de registro'
+        col_catalog: 'Catálogo'
         search: 'Buscar'
         search_submit: 'Filtrar'
         lookup_title: 'Ver y editar relaciones de un código'

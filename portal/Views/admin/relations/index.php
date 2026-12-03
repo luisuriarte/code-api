@@ -113,7 +113,7 @@ $namedCode = static function (array $row, string $nameKey, string $codeKey): str
         <form method="get" action="/admin/relations" class="ui-grid items-end">
             <input type="hidden" name="lookup" value="1">
             <div>
-                <label for="relation-catalog" class="ui-label"><?= e($t('admin.uvr.col_catalog')) ?></label>
+                <label for="relation-catalog" class="ui-label"><?= e($t('admin.relations.col_catalog')) ?></label>
                 <select id="relation-catalog" name="catalog" class="ui-input" onchange="this.form.submit()">
                     <option value=""><?= e($t('admin.select')) ?></option>
                     <?php foreach ($catalogs as $catalogRow): ?>
@@ -140,7 +140,16 @@ $namedCode = static function (array $row, string $nameKey, string $codeKey): str
             <?php foreach ($codeHints as $hint): ?>
                 <?php $hintCode = (string) ($hint['permanent_code'] ?? ''); ?>
                 <?php if ($hintCode === '') { continue; } ?>
-                <option value="<?= e($hintCode) ?>"><?= e((string) ($hint['display'] ?? '')) ?></option>
+                <?php
+                $hintDisplay = trim((string) ($hint['display'] ?? ''));
+                $hintCatalog = trim((string) ($hint['catalog_code'] ?? ''));
+                // Si el ítem no tiene término propio, el catálogo da contexto
+                // en lugar de repetir el código sin descripción.
+                $hintLabel = $hintDisplay !== '' && strcasecmp($hintDisplay, $hintCode) !== 0
+                    ? $hintDisplay
+                    : $hintCatalog;
+                ?>
+                <option value="<?= e($hintCode) ?>"><?= e($hintLabel) ?></option>
             <?php endforeach; ?>
         </datalist>
 

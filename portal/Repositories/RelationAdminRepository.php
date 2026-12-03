@@ -294,6 +294,7 @@ final class RelationAdminRepository
             . ' LEFT JOIN LATERAL ('
             . ' SELECT ver.preferred_term FROM public.os_catalog_item_version ver'
             . ' WHERE ver.item_id = i.id'
+            . " AND ver.preferred_term IS NOT NULL AND btrim(ver.preferred_term) <> ''"
             . " ORDER BY (ver.language_code = 'es-AR') DESC, ver.id DESC"
             . ' LIMIT 1'
             . ' ) latest ON TRUE'
