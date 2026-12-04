@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 1070 336"
+   width="1070"
+   height="336"
+   version="1.1"
+   id="svg9"
+   sodipodi:docname="origen_salud_logo.svg"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview9"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="0.4425"
+     inkscape:cx="610.16949"
+     inkscape:cy="222.59887"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg9" />
+  <!-- Definición de colores y estilos -->
+  <defs
+     id="defs1">
+    <style
+       id="style1">
+      .azul-oscuro { fill: #003B6F; }
+      .turquesa { fill: #009B95; }
+      .celeste { fill: #7ACCCD; }
+      .texto-azul { fill: #003B6F; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: bold; }
+      .texto-turquesa { fill: #009B95; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: bold; }
+      .texto-pequeno { fill: #003B6F; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 600; letter-spacing: 3px; }
+    </style>
+  </defs>
+  <!-- SÍMBOLO IZQUIERDO -->
+  <!-- TEXTOS DERECHA -->
+  <g
+     id="g23"
+     transform="translate(-38.937933,-70.71024)"
+     style="fill:#001c74;fill-opacity:1"
+     inkscape:label="Anillo">
+    <circle
+       style="display:none;fill:none;fill-opacity:1;stroke:#803000;stroke-width:4.27114;stroke-opacity:1"
+       id="path23"
+       cx="208.39796"
+       cy="235.84633"
+       r="85.209846" />
+    <circle
+       style="display:none;fill:none;fill-opacity:1;stroke:#803000;stroke-width:3.09394;stroke-linejoin:bevel;stroke-opacity:1"
+       id="path24"
+       cx="234.24104"
+       cy="225.13091"
+       r="151.69641"
+       transform="translate(-26.553672,12.99435)" />
+    <path
+       id="path18"
+       style="fill:#001c74;fill-opacity:1;stroke:#000080;stroke-width:4.3835;stroke-linejoin:bevel"
+       d="m 165.35885,382.98981 c -23.95276,-22.82269 -14.28956,-59.31202 11.67566,-67.87362 -38.92311,-13.73631 -64.34352,-55.91331 -49.99334,-106.62325 -29.752758,11.6303 -52.612316,-7.196 -58.954005,-28.01867 -13.311124,41.26367 -11.547649,50.72501 -9.750152,76.94481 9.987082,74.40181 65.683387,114.89927 107.021837,125.57073 z"
+       sodipodi:nodetypes="cccccc" />
+    <path
+       id="path22"
+       style="fill:#001c74;fill-opacity:1;stroke:#000080;stroke-width:4.3835;stroke-linejoin:bevel"
+       d="m 357.00837,215.24727 c -4.26958,21.17595 -36.18535,34.47972 -63.44969,17.88797 1.34438,74.7868 -68.55414,85.99021 -69.83588,86.11956 28.99277,20.65955 20.7411,57.56324 0.10461,69.02026 126.99932,-21.81814 143.5092,-126.82591 133.18096,-173.02779 z"
+       sodipodi:nodetypes="ccccc" />
+    <path
+       id="path21"
+       style="fill:#001c74;fill-opacity:1;stroke:#000080;stroke-width:4.3835;stroke-linejoin:bevel"
+       d="m 209.48189,86.900956 c -51.18903,2.933361 -70.92103,14.984924 -100.53315,35.884324 29.58037,2.21401 44.80941,17.16026 47.32552,45.54336 19.68554,-12.47289 24.48272,-16.29391 52.12371,-17.69215 33.2324,0.20035 51.94546,13.6751 70.00417,36.00588 0.8581,-28.67208 31.9505,-42.98521 55.37989,-32.28625 C 308.72474,119.76843 268.00702,88.699288 209.48189,86.900956 Z"
+       sodipodi:nodetypes="ccccccc" />
+  </g>
+  <g
+     id="simbolo"
+     transform="translate(-65.350362,-59.693291)"
+     style="fill:#001c74;fill-opacity:1">
+    <!-- Anillo exterior azul oscuro (creado con una máscara para hacer el hueco perfecto) -->
+    <!-- Definimos el hueco del anillo usando un path combinado -->
+    <mask
+       id="hueco">
+      <rect
+         width="100%"
+         height="100%"
+         fill="#ffffff"
+         id="rect1"
+         x="0"
+         y="0" />
+      <!-- Restamos el círculo interior -->
+      <circle
+         cx="230"
+         cy="205"
+         r="65"
+         fill="#000000"
+         id="circle1" />
+      <!-- Restamos las aperturas donde entran las líneas -->
+      <rect
+         x="220"
+         y="80"
+         width="30"
+         height="50"
+         fill="#000000"
+         transform="rotate(40,235,105)"
+         id="rect2" />
+      <rect
+         x="220"
+         y="280"
+         width="30"
+         height="50"
+         fill="#000000"
+         transform="rotate(-40,235,305)"
+         id="rect3" />
+      <rect
+         x="90"
+         y="190"
+         width="50"
+         height="30"
+         fill="#000000"
+         id="rect4" />
+    </mask>
+    <!-- Línea superior derecha -->
+    <line
+       x1="231.54456"
+       y1="226.13657"
+       x2="325.46689"
+       y2="188.33978"
+       stroke="#7acccd"
+       stroke-width="12"
+       stroke-linecap="round"
+       id="line4"
+       style="fill:#009b95;fill-opacity:1;stroke:#009b95;stroke-opacity:1" />
+    <!-- Círculo superior derecho -->
+    <!-- Línea inferior derecha -->
+    <line
+       x1="232.88316"
+       y1="231.31821"
+       x2="221.1541"
+       y2="331.87875"
+       stroke="#009b95"
+       stroke-width="12"
+       stroke-linecap="round"
+       id="line5" />
+    <!-- Círculo inferior derecho -->
+    <!-- Línea izquierda -->
+    <line
+       x1="230.79898"
+       y1="230.4433"
+       x2="150.799"
+       y2="165.13449"
+       stroke="#009b95"
+       stroke-width="12"
+       stroke-linecap="round"
+       id="line6" />
+    <ellipse
+       cx="279.60971"
+       cy="124.45939"
+       class="celeste"
+       id="circle6-1"
+       style="fill:#009b95;fill-opacity:1;stroke-width:1.43543"
+       rx="37.297276"
+       ry="37.346008"
+       transform="translate(65.350362,59.693291)" />
+    <ellipse
+       cx="72.195068"
+       cy="96.21801"
+       class="celeste"
+       id="circle6-2"
+       style="fill:#009b95;fill-opacity:1;stroke-width:1.43543"
+       rx="37.297276"
+       ry="37.346008"
+       transform="translate(65.350362,59.693291)" />
+    <!-- Círculo izquierdo -->
+    <ellipse
+       cx="222.99159"
+       cy="342.45966"
+       class="celeste"
+       id="circle6"
+       style="fill:#009b95;fill-opacity:1;stroke-width:1.43543"
+       rx="37.297276"
+       ry="37.346008" />
+    <!-- Círculo central -->
+    <circle
+       cx="235.19344"
+       cy="227.39697"
+       r="36"
+       class="turquesa"
+       id="circle7" />
+  </g>
+  <g
+     id="g24"
+     inkscape:label="Texto">
+    <text
+       x="438.95877"
+       y="226.67133"
+       font-size="45.5674px"
+       class="texto-pequeno"
+       id="text9"
+       transform="scale(0.86088347,1.1615974)"
+       style="stroke-width:1.34022">INTEROPERABILIDAD CLÍNICA</text>
+    <text
+       x="347.79071"
+       y="172.50615"
+       font-size="120px"
+       class="texto azul-oscuro"
+       id="text5"
+       style="font-weight:bold;font-family:Arial, sans-serif;fill:#003366">Origen</text>
+    <text
+       x="737.79077"
+       y="172.50615"
+       font-size="120px"
+       class="texto verde-turquesa"
+       id="text6"
+       style="font-weight:bold;font-family:Arial, sans-serif;fill:#00a99d">Salud</text>
+  </g>
+</svg>
