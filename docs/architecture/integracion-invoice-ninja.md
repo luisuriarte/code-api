@@ -1,9 +1,8 @@
 # Integración con Invoice Ninja — Fases 1 y 2
 
-> **Estado: IMPLEMENTADO EN CÓDIGO; MIGRACIONES PREPARADAS, NO EJECUTADAS.**
+> **Estado: IMPLEMENTADO EN CÓDIGO; MIGRACIONES `V12.001` Y `V12.002` APLICADAS Y VERIFICADAS EN `origen_codes_portal_clientes` (2026-12-04).**
 >
-> No se aplicaron cambios en producción, Invoice Ninja ni bases de datos reales.
-> No se hizo commit, push ni deploy. La auditoría de partida es
+> La auditoría de partida es
 > [`docs/audit/auditoria-integracion-invoice-ninja.md`](../audit/auditoria-integracion-invoice-ninja.md).
 
 ## 1. Principio de separación

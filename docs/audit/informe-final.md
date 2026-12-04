@@ -65,7 +65,7 @@ Leyenda: **Corregido** = change aplicado y verificado localmente. **Condicionado
 
 | ID | Pri. | Estado | Evidencia / nota |
 |---|---|---|---|
-| SEG-06 | P2 | Condicionado | `blocked` aplicado a reset y a los flujos de token en `AuthService.php:134-243`; **la invitación no tiene throttle** (`MemberController.php:40-92`), solo CSRF, permiso y SMTP. |
+| SEG-06 | P2 | Corregido | `blocked` aplicado a reset y flujos de token en `AuthService.php:134-243`, y throttle `member_invite` en `MemberController::inviteSubmit()` (`AuthThrottleRepository::hit()` por organización + email con `Token::fingerprint`). |
 | SEG-07 | P2 | Condicionado | Throttle persistente por hash de correo/token (`AuthThrottleRepository` + `Token::fingerprint`) en login, reset y aceptación; IP/UA hasheados en auditoría. **No se agregó timestamp firmado en formularios ni límite por IP** como pedía la decisión §4.4. |
 | SEG-08 | P2 | Corregido | Invitaciones por SMTP real con `CustomerNotification::invitation`; el fallo invalida la invitación y se audita (`MemberController.php:81-92`). Sin enlaces de prueba en textos activos. |
 | SEG-09 | P2 | Corregido | `api/http/Cors.php` rechaza `*` y emite cabeceras solo si `API_CORS_ORIGINS` está configurado; `Vary: Origin` se conserva. |
