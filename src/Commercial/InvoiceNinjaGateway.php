@@ -93,6 +93,94 @@ final class InvoiceNinjaGateway
         return $products;
     }
 
+    /**
+     * Obtiene la URL de acceso directo (magic link por contact_key) al portal
+     * de clientes de Invoice Ninja para un cliente vinculado (solo GET).
+     */
+    public function clientPortalUrl(
+        string $clientId,
+        ?string $preferredEmail = null,
+        ?string $baseUrl = null
+    ): ?string {
+        $clientId = trim($clientId);
+        if ($clientId === '' || preg_match('/^[A-Za-z0-9_-]{1,64}$/', $clientId) !== 1) {
+            return null;
+        }
+
+        if ($this->mode() !== 'http') {
+            return null;
+        }
+
+        $response = $this->transport->get('/clients/' . rawurlencode($clientId));
+        if (!$response['ok'] || !is_array($response['data'])) {
+            return null;
+        }
+
+        $client = $response['data']['data'] ?? $response['data'];
+        if (!is_array($client) || ($client['is_deleted'] ?? false) === true) {
+            return null;
+        }
+
+        $contacts = $client['contacts'] ?? [];
+        if (!is_array($contacts) || $contacts === []) {
+            return null;
+        }
+
+        $preferredEmail = $preferredEmail !== null ? mb_strtolower(trim($preferredEmail)) : '';
+        $fallbackPrimary = null;
+        $fallbackAny = null;
+        $selected = null;
+
+        foreach ($contacts as $contact) {
+            if (!is_array($contact) || ($contact['is_deleted'] ?? false) === true) {
+                continue;
+            }
+            $hasKeyOrLink = trim((string) ($contact['contact_key'] ?? '')) !== ''
+                || trim((string) ($contact['link'] ?? '')) !== '';
+            if (!$hasKeyOrLink) {
+                continue;
+            }
+
+            $contactEmail = mb_strtolower(trim((string) ($contact['email'] ?? '')));
+            if ($preferredEmail !== '' && $contactEmail === $preferredEmail) {
+                $selected = $contact;
+                break;
+            }
+            if ($fallbackPrimary === null && ($contact['is_primary'] ?? false) === true) {
+                $fallbackPrimary = $contact;
+            }
+            if ($fallbackAny === null) {
+                $fallbackAny = $contact;
+            }
+        }
+
+        $chosen = $selected ?? $fallbackPrimary ?? $fallbackAny;
+        if ($chosen === null) {
+            return null;
+        }
+
+        $baseUrl = $baseUrl !== null && trim($baseUrl) !== ''
+            ? rtrim(trim($baseUrl), '/')
+            : rtrim((string) Config::invoiceNinja()['base_url'], '/');
+
+        $directLink = trim((string) ($chosen['link'] ?? ''));
+        if ($directLink !== '' && filter_var($directLink, FILTER_VALIDATE_URL) !== false) {
+            $baseHost = parse_url($baseUrl, PHP_URL_HOST);
+            $linkHost = parse_url($directLink, PHP_URL_HOST);
+            $linkScheme = parse_url($directLink, PHP_URL_SCHEME);
+            if ($linkScheme === 'https' && is_string($baseHost) && $linkHost === $baseHost) {
+                return $directLink;
+            }
+        }
+
+        $contactKey = trim((string) ($chosen['contact_key'] ?? ''));
+        if ($contactKey !== '' && preg_match('/^[A-Za-z0-9_-]{8,128}$/', $contactKey) === 1 && $baseUrl !== '') {
+            return $baseUrl . '/client/key/' . rawurlencode($contactKey);
+        }
+
+        return null;
+    }
+
     /** Precio tal como llega de Invoice Ninja; null cuando no está informado. */
     private static function priceValue(mixed $raw): ?float
     {

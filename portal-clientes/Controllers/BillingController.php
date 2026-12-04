@@ -4,28 +4,54 @@ declare(strict_types=1);
 
 namespace OrigenSalud\CustomerPortal\Controllers;
 
+use OrigenSalud\Commercial\InvoiceNinjaGateway;
 use OrigenSalud\CustomerPortal\Config;
 use OrigenSalud\CustomerPortal\I18n\CustomerI18n;
+use OrigenSalud\CustomerPortal\Repositories\InvoiceNinjaLinkRepository;
 use OrigenSalud\CustomerPortal\Services\AccessControl;
 use OrigenSalud\CustomerPortal\View;
 
 /**
  * Etapa 9: enlace al portal nativo de facturación.
  *
- * No consulta ni crea facturas, productos, precios ni pagos. La URL se lee
- * del entorno del servidor; si no está configurada, la vista lo comunica.
+ * Si la organización está vinculada a Invoice Ninja, obtiene el enlace directo
+ * (magic link por contact_key) mediante GET /clients/{id}. Si no está vinculada
+ * o no responde, usa la URL general del entorno.
  */
 final class BillingController
 {
     public static function index(): void
     {
         $context = AccessControl::requireOrganization();
+        $billingUrl = Config::billingPortalUrl();
+
+        if ($billingUrl !== null) {
+            try {
+                $link = InvoiceNinjaLinkRepository::findLink((int) ($context['organization']['id'] ?? 0));
+                if (is_array($link)
+                    && ($link['status'] ?? '') === 'active'
+                    && is_string($link['invoice_ninja_client_id'] ?? null)
+                    && $link['invoice_ninja_client_id'] !== ''
+                ) {
+                    $magicUrl = (new InvoiceNinjaGateway())->clientPortalUrl(
+                        (string) $link['invoice_ninja_client_id'],
+                        isset($context['user']['email']) ? (string) $context['user']['email'] : null,
+                        (string) Config::invoiceNinja()['base_url']
+                    );
+                    if ($magicUrl !== null) {
+                        $billingUrl = $magicUrl;
+                    }
+                }
+            } catch (\Throwable) {
+                // Fallback seguro a la URL general configurada.
+            }
+        }
 
         View::render('billing', [
             'title' => CustomerI18n::t('customer.billing.title'),
             'user' => $context['user'],
             'organization' => $context['organization'],
-            'billing_url' => Config::billingPortalUrl(),
+            'billing_url' => $billingUrl,
         ]);
     }
 }
