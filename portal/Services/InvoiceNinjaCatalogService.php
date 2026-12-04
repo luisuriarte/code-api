@@ -20,9 +20,46 @@ use OrigenSalud\Portal\Config;
 final class InvoiceNinjaCatalogService
 {
     private const CACHE_TTL = 300;
+    private const EXCHANGE_RATE_TTL = 43200; // 12 horas (~60 req/mes en Open Exchange Rates)
 
     /** @var array{at: int, products: array<string, array<string, mixed>>, truncated: bool}|null */
     private static ?array $cache = null;
+
+    /** @var array{at: int, base_currency: ?string, currencies: array<string, array{code: string, symbol: string, name: string, exchange_rate: ?float, precision: int}>}|null */
+    private static ?array $currencyCache = null;
+
+    /** Monedas principales ordenadas para mostrar primero en el selector. */
+    private const PRIORITY_CURRENCIES = ['ARS', 'USD', 'EUR', 'BRL', 'CLP', 'UYU', 'MXN', 'COP', 'PEN', 'PYG', 'BOB', 'GBP'];
+
+    /** Mapeo de tags de idioma del navegador/SO a código ISO de moneda. */
+    private const LOCALE_TO_CURRENCY = [
+        'es-ar' => 'ARS',
+        'pt-br' => 'BRL',
+        'en-us' => 'USD',
+        'en-gb' => 'GBP',
+        'es-cl' => 'CLP',
+        'es-uy' => 'UYU',
+        'es-mx' => 'MXN',
+        'es-co' => 'COP',
+        'es-pe' => 'PEN',
+        'es-py' => 'PYG',
+        'es-bo' => 'BOB',
+        'es-cr' => 'CRC',
+        'es-do' => 'DOP',
+        'es-gt' => 'GTQ',
+        'es-hn' => 'HNL',
+        'es-ni' => 'NIO',
+        'es-es' => 'EUR',
+        'de-de' => 'EUR',
+        'fr-fr' => 'EUR',
+        'it-it' => 'EUR',
+        'es' => 'ARS',
+        'pt' => 'BRL',
+        'en' => 'USD',
+        'de' => 'EUR',
+        'fr' => 'EUR',
+        'it' => 'EUR',
+    ];
 
     /** @var array<string, mixed> */
     private array $config;
@@ -80,6 +117,9 @@ final class InvoiceNinjaCatalogService
             return [];
         }
 
+        $currencyMeta = $this->currencyInfo();
+        $baseCurrency = $currencyMeta['base_currency'];
+
         $products = [];
         foreach ($rows as $row) {
             if (!is_array($row)) {
@@ -102,6 +142,11 @@ final class InvoiceNinjaCatalogService
             }
 
             $price = $this->price($row['price'] ?? null);
+            $detail = self::priceDetail($row);
+            if (!isset($detail['currency']) && $baseCurrency !== null) {
+                $detail['currency'] = $baseCurrency;
+            }
+
             $products[$id] = array_merge([
                 'id' => $id,
                 'key' => $key,
@@ -111,7 +156,7 @@ final class InvoiceNinjaCatalogService
                 'notes' => $notes !== '' ? $notes : null,
                 'price' => $price,
                 'modality' => $price === null ? 'quote' : 'public',
-            ], self::priceDetail($row));
+            ], $detail);
         }
 
         self::$cache = [
@@ -121,6 +166,314 @@ final class InvoiceNinjaCatalogService
         ];
 
         return $products;
+    }
+
+    /**
+     * Obtiene la moneda base global de la empresa (GET /companies) y el
+     * catálogo de monedas con sus tasas exchange_rate (GET /statics).
+     *
+     * @return array{base_currency: ?string, currencies: array<string, array{code: string, symbol: string, name: string, exchange_rate: ?float, precision: int}>}
+     */
+    public function currencyInfo(): array
+    {
+        if (!$this->enabled) {
+            return ['base_currency' => null, 'currencies' => []];
+        }
+
+        $now = time();
+        if (is_array(self::$currencyCache) && $now - self::$currencyCache['at'] < self::CACHE_TTL) {
+            return [
+                'base_currency' => self::$currencyCache['base_currency'],
+                'currencies' => self::$currencyCache['currencies'],
+            ];
+        }
+
+        $baseCurrencyId = null;
+        $compResp = $this->get('/companies', ['per_page' => 1]);
+        if ($compResp['ok'] && is_array($compResp['data'])) {
+            $compRows = $compResp['data']['data'] ?? $compResp['data'];
+            if (is_array($compRows) && isset($compRows[0]) && is_array($compRows[0])) {
+                $cid = trim((string) ($compRows[0]['settings']['currency_id'] ?? ''));
+                if ($cid !== '') {
+                    $baseCurrencyId = $cid;
+                }
+            }
+        }
+
+        $currencies = [];
+        $baseCurrencyCode = null;
+        $openExchangeRates = $this->openExchangeRates();
+
+        $staticsResp = $this->get('/statics');
+        if ($staticsResp['ok'] && is_array($staticsResp['data'])) {
+            $rawCurrencies = $staticsResp['data']['currencies']
+                ?? $staticsResp['data']['data']['currencies']
+                ?? [];
+            if (is_array($rawCurrencies)) {
+                foreach ($rawCurrencies as $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $code = strtoupper(trim((string) ($row['code'] ?? '')));
+                    if (preg_match('/^[A-Z]{3}$/', $code) !== 1) {
+                        continue;
+                    }
+                    $idStr = trim((string) ($row['id'] ?? ''));
+
+                    $rate = null;
+                    if (isset($openExchangeRates[$code]) && $openExchangeRates[$code] > 0.0) {
+                        $rate = $openExchangeRates[$code];
+                    } elseif (isset($row['exchange_rate']) && is_numeric($row['exchange_rate'])) {
+                        $inRate = (float) $row['exchange_rate'];
+                        // Invoice Ninja pone exchange_rate=1 como placeholder en monedas sin tasa real;
+                        // solo aceptar 1.0 si la moneda es USD.
+                        if ($inRate > 0.0 && ($code === 'USD' || abs($inRate - 1.0) > 0.000001)) {
+                            $rate = $inRate;
+                        }
+                    }
+
+                    $precision = isset($row['precision']) && is_numeric($row['precision'])
+                        ? max(0, min(4, (int) $row['precision']))
+                        : 2;
+
+                    $currencies[$code] = [
+                        'code' => $code,
+                        'symbol' => trim((string) ($row['symbol'] ?? $code)),
+                        'name' => trim((string) ($row['name'] ?? $code)),
+                        'exchange_rate' => $rate,
+                        'precision' => $precision,
+                    ];
+
+                    if ($baseCurrencyId !== null && $idStr === $baseCurrencyId) {
+                        $baseCurrencyCode = $code;
+                    }
+                }
+            }
+        }
+
+        self::$currencyCache = [
+            'at' => $now,
+            'base_currency' => $baseCurrencyCode,
+            'currencies' => $currencies,
+        ];
+
+        return [
+            'base_currency' => $baseCurrencyCode,
+            'currencies' => $currencies,
+        ];
+    }
+
+    /**
+     * Lista de monedas disponibles para mostrar en el selector (la moneda base
+     * y aquellas que tienen tasa exchange_rate > 0 en Invoice Ninja).
+     *
+     * @return list<array{code: string, symbol: string, name: string, exchange_rate: ?float, precision: int}>
+     */
+    public function availableDisplayCurrencies(): array
+    {
+        $info = $this->currencyInfo();
+        $base = $info['base_currency'];
+        $all = $info['currencies'];
+        $baseHasRate = $base !== null && isset($all[$base]) && $all[$base]['exchange_rate'] !== null;
+
+        $eligible = [];
+        foreach ($all as $code => $item) {
+            if ($code === $base || ($baseHasRate && $item['exchange_rate'] !== null)) {
+                $eligible[$code] = $item;
+            }
+        }
+
+        $ordered = [];
+        foreach (self::PRIORITY_CURRENCIES as $code) {
+            if (isset($eligible[$code])) {
+                $ordered[] = $eligible[$code];
+                unset($eligible[$code]);
+            }
+        }
+        ksort($eligible);
+        foreach ($eligible as $item) {
+            $ordered[] = $item;
+        }
+
+        return $ordered;
+    }
+
+    /**
+     * Resuelve la moneda a mostrar:
+     * 1) Selección manual explícita (?currency= o cookie),
+     * 2) Navegador / SO (Accept-Language),
+     * 3) Locale del portal,
+     * 4) Moneda base de Invoice Ninja.
+     */
+    public function resolvePreferredCurrency(?string $requestedCode, string $locale, ?string $acceptLanguage): ?string
+    {
+        $info = $this->currencyInfo();
+        $base = $info['base_currency'];
+        $available = [];
+        foreach ($this->availableDisplayCurrencies() as $item) {
+            $available[$item['code']] = true;
+        }
+
+        if ($available === []) {
+            return $base;
+        }
+
+        if ($requestedCode !== null) {
+            $candidate = strtoupper(trim($requestedCode));
+            if (isset($available[$candidate])) {
+                return $candidate;
+            }
+        }
+
+        foreach (self::parseAcceptLanguageTags($acceptLanguage) as $tag) {
+            $mapped = self::LOCALE_TO_CURRENCY[$tag] ?? null;
+            if ($mapped !== null && isset($available[$mapped])) {
+                return $mapped;
+            }
+        }
+
+        $localeMapped = self::LOCALE_TO_CURRENCY[strtolower(trim($locale))] ?? null;
+        if ($localeMapped !== null && isset($available[$localeMapped])) {
+            return $localeMapped;
+        }
+
+        return $base;
+    }
+
+    /**
+     * Convierte un importe usando las tasas exchange_rate (respecto a USD) de
+     * Invoice Ninja. Devuelve null si falta alguna tasa.
+     */
+    public function convertAmount(float $amount, string $fromCode, string $toCode): ?float
+    {
+        $fromCode = strtoupper(trim($fromCode));
+        $toCode = strtoupper(trim($toCode));
+        if ($fromCode === $toCode) {
+            return $amount;
+        }
+
+        $currencies = $this->currencyInfo()['currencies'];
+        $fromRate = $currencies[$fromCode]['exchange_rate'] ?? null;
+        $toRate = $currencies[$toCode]['exchange_rate'] ?? null;
+        if ($fromRate === null || $toRate === null || $fromRate <= 0.0 || $toRate <= 0.0) {
+            return null;
+        }
+
+        $precision = $currencies[$toCode]['precision'] ?? 2;
+
+        return round(($amount / $fromRate) * $toRate, $precision);
+    }
+
+    /**
+     * Consulta Open Exchange Rates (base USD) usando OPENEXCHANGE_APP_ID del .env,
+     * con caché en disco de 12 horas en var/openexchange_rates.json.
+     *
+     * @return array<string, float>
+     */
+    private function openExchangeRates(): array
+    {
+        $appId = trim((string) env('OPENEXCHANGE_APP_ID', ''));
+        if ($appId === '') {
+            return [];
+        }
+
+        $cacheFile = dirname(__DIR__, 2) . '/var/openexchange_rates.json';
+        $now = time();
+
+        if (is_file($cacheFile) && is_readable($cacheFile)) {
+            $raw = @file_get_contents($cacheFile);
+            if (is_string($raw) && $raw !== '') {
+                $cached = json_decode($raw, true);
+                if (is_array($cached)
+                    && isset($cached['fetched_at'], $cached['rates'])
+                    && is_int($cached['fetched_at'])
+                    && ($now - $cached['fetched_at']) < self::EXCHANGE_RATE_TTL
+                    && is_array($cached['rates'])
+                ) {
+                    $rates = [];
+                    foreach ($cached['rates'] as $code => $val) {
+                        if (is_string($code) && is_numeric($val) && (float) $val > 0.0) {
+                            $rates[strtoupper($code)] = (float) $val;
+                        }
+                    }
+                    if ($rates !== []) {
+                        return $rates;
+                    }
+                }
+            }
+        }
+
+        $url = 'https://openexchangerates.org/api/latest.json?app_id=' . rawurlencode($appId);
+        $response = HttpClient::request('GET', $url, ['Accept: application/json'], null, 5);
+        if (!$response['ok'] || !str_contains(strtolower($response['content_type']), 'json')) {
+            return [];
+        }
+
+        try {
+            $decoded = json_decode($response['body'], true, 16, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return [];
+        }
+
+        if (!is_array($decoded) || !isset($decoded['rates']) || !is_array($decoded['rates'])) {
+            return [];
+        }
+
+        $rates = ['USD' => 1.0];
+        foreach ($decoded['rates'] as $code => $val) {
+            if (is_string($code) && preg_match('/^[A-Z]{3}$/', strtoupper($code)) === 1 && is_numeric($val) && (float) $val > 0.0) {
+                $rates[strtoupper($code)] = (float) $val;
+            }
+        }
+
+        $varDir = dirname($cacheFile);
+        if ((is_dir($varDir) && is_writable($varDir)) || (!is_dir($varDir) && @mkdir($varDir, 0775, true))) {
+            @file_put_contents(
+                $cacheFile,
+                json_encode(['fetched_at' => $now, 'base' => 'USD', 'rates' => $rates], JSON_UNESCAPED_SLASHES),
+                LOCK_EX
+            );
+        }
+
+        return $rates;
+    }
+
+    /** @return list<string> */
+    private static function parseAcceptLanguageTags(?string $header): array
+    {
+        if (!is_string($header) || trim($header) === '') {
+            return [];
+        }
+
+        $ranked = [];
+        foreach (explode(',', $header) as $idx => $part) {
+            $segments = explode(';', trim($part));
+            $tag = strtolower(str_replace('_', '-', trim($segments[0])));
+            if ($tag === '' || $tag === '*') {
+                continue;
+            }
+            $q = 1.0;
+            for ($i = 1, $n = count($segments); $i < $n; $i++) {
+                if (preg_match('/^\s*q\s*=\s*([0-9.]+)\s*$/i', $segments[$i], $m) === 1) {
+                    $q = (float) $m[1];
+                }
+            }
+            if ($q > 0.0) {
+                $ranked[] = ['tag' => $tag, 'q' => $q, 'idx' => $idx];
+            }
+        }
+
+        usort($ranked, static fn (array $a, array $b): int => ($b['q'] <=> $a['q']) ?: ($a['idx'] <=> $b['idx']));
+
+        $tags = [];
+        foreach ($ranked as $item) {
+            $tags[] = $item['tag'];
+            if (str_contains($item['tag'], '-')) {
+                $tags[] = explode('-', $item['tag'], 2)[0];
+            }
+        }
+
+        return array_values(array_unique($tags));
     }
 
     /**

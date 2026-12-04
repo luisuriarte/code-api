@@ -10,6 +10,9 @@ use OrigenSalud\Web\I18n;
 /** @var array<string, int> $selection */
 /** @var bool $catalogAvailable */
 /** @var bool $catalogTruncated */
+/** @var ?string $activeCurrency */
+/** @var ?string $baseCurrency */
+/** @var list<array<string, mixed>> $displayCurrencies */
 /** @var array<string, string> $form */
 /** @var array<string, mixed>|null $flash */
 /** @var string $csrfToken */
@@ -27,18 +30,19 @@ $notification = is_array($flash) && is_string($flash['notification'] ?? null)
     : '';
 
 /**
- * Precio tal como lo informa Invoice Ninja: sin convertir moneda y sin
- * redondear. Si el producto no tiene precio se usa la modalidad "a consultar";
- * si no informa moneda se dice explícitamente en lugar de callarlo.
+ * Precio en la moneda activa (detectada del navegador/SO o elegida manualmente),
+ * o en la moneda informada por Invoice Ninja. Si no hay precio se usa
+ * "a consultar"; si no informa moneda se dice explícitamente en lugar de callarlo.
  */
 $itemPrice = static function (array $product) use ($t, $formatNumber): string {
-    $price = $product['price'];
+    $price = $product['display_price'] ?? $product['price'];
     if ($price === null) {
         return $t('service_request.quote_only');
     }
 
-    $currency = is_string($product['currency'] ?? null) && $product['currency'] !== ''
-        ? (string) $product['currency']
+    $rawCurrency = $product['display_currency'] ?? $product['currency'] ?? null;
+    $currency = is_string($rawCurrency) && $rawCurrency !== ''
+        ? (string) $rawCurrency
         : $t('service_request.currency_unspecified');
 
     return $formatNumber($price) . ' ' . $currency;
@@ -53,15 +57,17 @@ foreach ($selection as $selectionId => $selectionQuantity) {
         continue;
     }
     $selectedProduct = $byId[(string) $selectionId];
-    if ($selectedProduct['price'] === null) {
+    $selPrice = $selectedProduct['display_price'] ?? $selectedProduct['price'];
+    if ($selPrice === null) {
         $missingPrice = true;
         continue;
     }
-    $selectedCurrency = is_string($selectedProduct['currency'] ?? null) && $selectedProduct['currency'] !== ''
-        ? (string) $selectedProduct['currency']
+    $selRawCurrency = $selectedProduct['display_currency'] ?? $selectedProduct['currency'] ?? null;
+    $selectedCurrency = is_string($selRawCurrency) && $selRawCurrency !== ''
+        ? (string) $selRawCurrency
         : '';
     $totalsByCurrency[$selectedCurrency] = ($totalsByCurrency[$selectedCurrency] ?? 0.0)
-        + (float) $selectedProduct['price'] * (int) $selectionQuantity;
+        + (float) $selPrice * (int) $selectionQuantity;
 }
 
 $eyebrow = 'inline-flex items-center gap-2 rounded-full bg-mint px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark';
@@ -132,7 +138,22 @@ $labelClass = 'mb-1.5 block text-sm font-semibold text-ink-soft';
                             <p class="mt-1 text-sm text-muted"><?= e($t('service_request.catalog_hint')) ?></p>
                         </div>
                     </div>
-                    <span class="rounded-full bg-mint px-3 py-1 text-xs font-semibold text-teal-dark"><?= e($t('service_request.catalog_source')) ?></span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <?php if (!empty($displayCurrencies)): ?>
+                            <form method="get" action="<?= e($currentPath) ?>" class="flex items-center gap-1.5">
+                                <label for="currency-selector" class="sr-only">Moneda</label>
+                                <select id="currency-selector" name="currency" onchange="this.form.submit()" class="rounded-full border border-line bg-paper px-3 py-1 text-xs font-semibold text-ink-soft focus:border-teal focus:outline-none">
+                                    <?php foreach ($displayCurrencies as $cur): ?>
+                                        <?php $cCode = (string) $cur['code']; ?>
+                                        <option value="<?= e($cCode) ?>" <?= ($activeCurrency === $cCode) ? 'selected' : '' ?>>
+                                            <?= e($cCode . ($cur['symbol'] !== '' && $cur['symbol'] !== $cCode ? ' (' . $cur['symbol'] . ')' : '')) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </form>
+                        <?php endif; ?>
+                        <span class="rounded-full bg-mint px-3 py-1 text-xs font-semibold text-teal-dark"><?= e($t('service_request.catalog_source')) ?></span>
+                    </div>
                 </div>
 
                 <?php if ($catalogTruncated): ?>
@@ -168,7 +189,12 @@ $labelClass = 'mb-1.5 block text-sm font-semibold text-ink-soft';
                                         <?php if ($product['price'] === null): ?>
                                             <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink-soft"><?= e($t('service_request.quote_only')) ?></span>
                                         <?php else: ?>
-                                            <span class="rounded-full bg-mint px-3 py-1 text-sm font-semibold text-teal-dark"><?= e($itemPrice($product)) ?></span>
+                                            <div class="text-right">
+                                                <span class="rounded-full bg-mint px-3 py-1 text-sm font-semibold text-teal-dark"><?= e($itemPrice($product)) ?></span>
+                                                <?php if (isset($product['display_currency'], $product['currency']) && $product['display_currency'] !== $product['currency']): ?>
+                                                    <span class="mt-1 block text-[11px] font-mono text-muted"><?= e($formatNumber($product['price']) . ' ' . (string) $product['currency']) ?></span>
+                                                <?php endif; ?>
+                                            </div>
                                         <?php endif; ?>
                                     </div>
                                     <?php

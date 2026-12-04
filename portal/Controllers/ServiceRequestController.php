@@ -23,6 +23,53 @@ final class ServiceRequestController
         $flash = Session::pull('service_request.flash');
         $catalogService = new InvoiceNinjaCatalogService();
         $products = $catalogService->products();
+        $currencyInfo = $catalogService->currencyInfo();
+        $baseCurrency = $currencyInfo['base_currency'];
+        $displayCurrencies = $catalogService->availableDisplayCurrencies();
+
+        $explicitCurrency = isset($_GET['currency']) && is_string($_GET['currency'])
+            ? strtoupper(trim($_GET['currency']))
+            : null;
+        $cookieCurrency = isset($_COOKIE['origen_currency']) && is_string($_COOKIE['origen_currency'])
+            ? strtoupper(trim($_COOKIE['origen_currency']))
+            : null;
+
+        $activeCurrency = $catalogService->resolvePreferredCurrency(
+            $explicitCurrency ?? $cookieCurrency,
+            $locale,
+            isset($_SERVER['HTTP_ACCEPT_LANGUAGE']) && is_string($_SERVER['HTTP_ACCEPT_LANGUAGE'])
+                ? $_SERVER['HTTP_ACCEPT_LANGUAGE']
+                : null
+        );
+
+        if ($explicitCurrency !== null && $activeCurrency === $explicitCurrency && !headers_sent()) {
+            setcookie('origen_currency', $activeCurrency, [
+                'expires' => time() + 86400 * 30,
+                'path' => '/',
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
+
+        $displayProducts = [];
+        foreach ($products as $product) {
+            $price = $product['price'];
+            $currency = is_string($product['currency'] ?? null) ? (string) $product['currency'] : null;
+            $displayPrice = $price;
+            $displayCurrency = $currency;
+
+            if ($price !== null && $currency !== null && $activeCurrency !== null && $currency !== $activeCurrency) {
+                $converted = $catalogService->convertAmount((float) $price, $currency, $activeCurrency);
+                if ($converted !== null) {
+                    $displayPrice = $converted;
+                    $displayCurrency = $activeCurrency;
+                }
+            }
+
+            $product['display_price'] = $displayPrice;
+            $product['display_currency'] = $displayCurrency;
+            $displayProducts[] = $product;
+        }
 
         View::render('service-request', [
             'pageTitle' => $t('service_request.title') . ' | Origen Salud',
@@ -30,9 +77,12 @@ final class ServiceRequestController
             'locale' => $locale,
             'currentPath' => $currentPath,
             'csrfToken' => Csrf::token(),
-            'products' => array_values($products),
+            'products' => $displayProducts,
             'catalogAvailable' => $catalogService->available() && $products !== [],
             'catalogTruncated' => $catalogService->catalogTruncated(),
+            'activeCurrency' => $activeCurrency,
+            'baseCurrency' => $baseCurrency,
+            'displayCurrencies' => $displayCurrencies,
             'selection' => ServiceRequestService::selection(),
             'form' => is_array($flash) && isset($flash['fields']) && is_array($flash['fields'])
                 ? $flash['fields']
