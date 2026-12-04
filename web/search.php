@@ -105,6 +105,9 @@ foreach ($fields as $field) {
     <meta property="og:title" content="<?= e($t('search.title')) ?>">
     <meta property="og:description" content="<?= e($t('search.lead')) ?>">
     <meta property="og:locale" content="<?= e(I18n::metadata($locale)['og_locale']) ?>">
+    <link rel="icon" type="image/svg+xml" href="/assets/logos/origen_salud_logo-image.svg">
+    <link rel="icon" type="image/png" href="/assets/logos/origen_salud_logo-image.png">
+    <link rel="apple-touch-icon" href="/assets/logos/origen_salud_logo-image.png">
     <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body>
@@ -113,11 +116,7 @@ foreach ($fields as $field) {
 <header class="site-header">
     <div class="container header-inner">
         <a class="brand" href="/" aria-label="Origen Salud">
-            <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-                <rect width="40" height="40" rx="12" fill="currentColor"/>
-                <path d="M20 11v18M11 20h18" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
-            </svg>
-            <span class="brand-name">Origen<span>Salud</span></span>
+            <img class="brand-logo" src="/assets/logos/origen_salud_logo.svg" alt="Origen Salud" width="1070" height="336" decoding="async">
         </a>
 
         <nav class="site-nav" aria-label="<?= e($t('nav.label')) ?>">

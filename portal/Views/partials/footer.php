@@ -30,14 +30,9 @@ $footerLink = 'inline-flex text-sm text-muted transition hover:text-teal-dark ho
     <div class="mx-auto w-full max-w-[1500px] px-4 py-14 sm:px-6">
         <div class="grid gap-10 lg:grid-cols-[1.4fr_repeat(3,1fr)] lg:gap-8">
             <div>
-                <a class="group inline-flex items-center gap-2.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15"
+                <a class="group inline-flex items-center focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15"
                    href="<?= e(I18n::localizedPath($locale, '/')) ?>" aria-label="Origen Salud">
-                    <span class="flex size-9 items-center justify-center rounded-xl bg-teal text-white shadow-card transition group-hover:bg-teal-dark">
-                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false">
-                            <path d="M12 5v14M5 12h14"/>
-                        </svg>
-                    </span>
-                    <span class="text-[15px] font-semibold tracking-tight text-ink">Origen<span class="text-teal">Salud</span></span>
+                    <img src="/assets/logos/origen_salud_logo.svg" alt="Origen Salud" class="h-10 w-auto" width="1070" height="336" loading="lazy" decoding="async">
                 </a>
                 <p class="mt-4 max-w-sm text-sm leading-relaxed text-muted"><?= e($t('footer.tagline')) ?></p>
             </div>

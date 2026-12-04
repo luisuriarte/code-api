@@ -41,9 +41,9 @@ if (!isset($activeNav) || !is_string($activeNav) || $activeNav === '') {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" href="/favicon.png">
-    <link rel="apple-touch-icon" href="/favicon.png">
+    <link rel="icon" type="image/svg+xml" href="/assets/logos/origen_salud_logo-image.svg">
+    <link rel="icon" type="image/png" href="/assets/logos/origen_salud_logo-image.png">
+    <link rel="apple-touch-icon" href="/assets/logos/origen_salud_logo-image.png">
     <title><?= e($pageTitle) ?></title>
     <meta name="description" content="<?= e($pageDescription) ?>">
     <link rel="canonical" href="<?= e($baseUrl . $currentPath) ?>">

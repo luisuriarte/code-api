@@ -87,9 +87,9 @@ $adminFooterKey = isset($adminFooterKey) && is_string($adminFooterKey) && $admin
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" href="/favicon.png">
-    <link rel="apple-touch-icon" href="/favicon.png">
+    <link rel="icon" type="image/svg+xml" href="/assets/logos/origen_salud_logo-image.svg">
+    <link rel="icon" type="image/png" href="/assets/logos/origen_salud_logo-image.png">
+    <link rel="apple-touch-icon" href="/assets/logos/origen_salud_logo-image.png">
     <title><?= e($pageTitle) ?></title>
     <meta name="description" content="<?= e($pageDescription) ?>">
     <link rel="stylesheet" href="<?= e($adminAsset('/assets/css/admin.css')) ?>">
@@ -111,10 +111,7 @@ $adminFooterKey = isset($adminFooterKey) && is_string($adminFooterKey) && $admin
        aria-label="<?= e($t('admin.nav')) ?>">
     <div class="flex h-16 items-center justify-between border-b border-white/10 px-6">
         <a href="<?= e($adminHomeHref) ?>" class="flex items-center gap-3 text-white no-underline" aria-label="Origen Salud">
-            <svg class="h-9 w-9 shrink-0 text-teal" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-                <rect width="40" height="40" rx="12" fill="currentColor"/>
-                <path d="M20 11v18M11 20h18" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
-            </svg>
+            <img src="/assets/logos/origen_salud_logo-image.svg" alt="" class="h-9 w-9 shrink-0 rounded-xl bg-white p-1" width="344" height="335" aria-hidden="true">
             <span class="leading-tight">
                 <span class="block text-sm font-semibold tracking-wide">Origen Salud</span>
                 <span class="block text-[11px] uppercase tracking-[0.18em] text-white/50"><?= e($t($adminBrandKey)) ?></span>

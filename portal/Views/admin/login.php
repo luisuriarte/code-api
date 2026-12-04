@@ -9,12 +9,9 @@ $error = is_array($flash) && is_string($flash['error'] ?? null) ? (string) $flas
 ?>
 <section class="mx-auto flex min-h-[72vh] max-w-md flex-col justify-center py-6">
     <div class="mb-6 text-center">
-        <span class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-teal">
-            <svg class="h-8 w-8" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-                <rect width="40" height="40" rx="12" fill="currentColor"/>
-                <path d="M20 11v18M11 20h18" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
-            </svg>
-        </span>
+        <a href="<?= e(I18n::localizedPath($locale, '/')) ?>" class="mx-auto mb-4 inline-flex" aria-label="Origen Salud">
+            <img src="/assets/logos/origen_salud_logo.svg" alt="Origen Salud" class="h-16 w-auto" width="1070" height="336" decoding="async">
+        </a>
         <h1 class="ui-title"><?= e($t('admin.login.title')) ?></h1>
         <p class="ui-subtitle"><?= e($t('admin.login.lead')) ?></p>
     </div>

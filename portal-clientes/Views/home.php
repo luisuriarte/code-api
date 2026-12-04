@@ -12,11 +12,8 @@
 <div class="mb-8 overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-white via-mint to-paper shadow-card">
     <div class="grid gap-6 p-6 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
-            <span class="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-teal-dark ring-1 ring-teal/15">
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                    <path d="M12 5v14M5 12h14"/>
-                </svg>
-                Origen Salud
+            <span class="inline-flex items-center rounded-full bg-white/90 px-3 py-2 ring-1 ring-teal/10">
+                <img src="/assets/logos/origen_salud_logo.svg" alt="Origen Salud" class="h-8 w-auto" width="1070" height="336" decoding="async">
             </span>
             <h1 class="mt-4 text-3xl font-semibold tracking-tight text-ink sm:text-4xl"><?= e($t('customer.home.title')) ?></h1>
             <p class="mt-2 text-base text-ink-soft"><?= e($t('customer.home.welcome', ['%name%' => (string) ($user['full_name'] ?? '')])) ?></p>

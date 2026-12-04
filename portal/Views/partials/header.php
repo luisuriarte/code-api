@@ -8,14 +8,9 @@ require __DIR__ . '/customer-portal-href.php';
 ?>
 <header class="sticky top-0 z-40 border-b border-line/80 bg-white/85 backdrop-blur-xl">
     <div class="mx-auto flex h-16 w-full max-w-[1500px] items-center gap-3 px-4 sm:px-6 lg:gap-6">
-        <a class="group flex shrink-0 items-center gap-2.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15"
+        <a class="group flex shrink-0 items-center focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15"
            href="<?= e(I18n::localizedPath($locale, '/')) ?>" aria-label="Origen Salud">
-            <span class="flex size-9 items-center justify-center rounded-xl bg-teal text-white shadow-card transition group-hover:bg-teal-dark">
-                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false">
-                    <path d="M12 5v14M5 12h14"/>
-                </svg>
-            </span>
-            <span class="text-[15px] font-semibold tracking-tight text-ink">Origen<span class="text-teal">Salud</span></span>
+            <img src="/assets/logos/origen_salud_logo.svg" alt="Origen Salud" class="h-10 w-auto" width="1070" height="336" decoding="async">
         </a>
 
         <nav class="hidden flex-1 lg:flex lg:items-center lg:justify-center" aria-label="<?= e($t('nav.label')) ?>">

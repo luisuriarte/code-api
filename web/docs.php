@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__) . '/bootstrap.php';
+require_once dirname(__DIR__) . '/portal/Config.php';
 require_once dirname(__DIR__) . '/portal/i18n/I18n.php';
 
 use OrigenSalud\Web\I18n;
@@ -515,6 +516,9 @@ JSON;
         <link rel="alternate" hreflang="<?= $esc($alternate['hreflang']) ?>" href="<?= $esc($alternate['href']) ?>">
     <?php endforeach; ?>
     <link rel="alternate" hreflang="x-default" href="<?= $esc($xDefault) ?>">
+    <link rel="icon" type="image/svg+xml" href="/assets/logos/origen_salud_logo-image.svg">
+    <link rel="icon" type="image/png" href="/assets/logos/origen_salud_logo-image.png">
+    <link rel="apple-touch-icon" href="/assets/logos/origen_salud_logo-image.png">
     <link rel="stylesheet" href="/assets/css/public.css?v=docs-v3">
     <style>
         .docs-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr) 190px; gap: 32px; align-items: start; padding: 32px 0 72px; }
@@ -604,14 +608,9 @@ JSON;
 
 <header class="site-header sticky top-0 z-40 border-b border-line/80 bg-white/85 backdrop-blur-xl">
     <div class="mx-auto flex h-16 w-full max-w-[1500px] items-center gap-3 px-4 sm:px-6 lg:gap-6">
-        <a class="group flex shrink-0 items-center gap-2.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15"
+        <a class="group flex shrink-0 items-center focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15"
            href="<?= $esc($homePath) ?>" aria-label="Origen Salud">
-            <span class="flex size-9 items-center justify-center rounded-xl bg-teal text-white shadow-card transition group-hover:bg-teal-dark">
-                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false">
-                    <path d="M12 5v14M5 12h14"/>
-                </svg>
-            </span>
-            <span class="text-[15px] font-semibold tracking-tight text-ink">Origen<span class="text-teal">Salud</span></span>
+            <img src="/assets/logos/origen_salud_logo.svg" alt="Origen Salud" class="h-10 w-auto" width="1070" height="336" decoding="async">
         </a>
 
         <nav class="hidden flex-1 lg:flex lg:items-center lg:justify-center" aria-label="<?= $esc($t('nav.label')) ?>">

@@ -1494,6 +1494,52 @@ $check(
     && str_contains($navSource, 'aria-current="page"'),
     'La navegación debe adaptarse al menu móvil sin perder aria-current.'
 );
+foreach ([
+    'portal/Views/partials/header.php',
+    'portal/Views/partials/footer.php',
+    'portal-clientes/Views/layouts/customer.php',
+    'portal-clientes/Views/home.php',
+    'portal/Views/admin/login.php',
+    'portal/Views/admin/invite.php',
+    'web/docs.php',
+    'web/uvr.php',
+    'web/search.php',
+] as $logoView) {
+    $logoViewSource = (string) file_get_contents($root . '/' . $logoView);
+    $check(
+        str_contains($logoViewSource, 'origen_salud_logo.svg'),
+        $logoView . ' debe usar el logo horizontal real de Origen Salud.'
+    );
+}
+foreach ([
+    'portal/Views/layouts/admin.php',
+    'portal/Views/layouts/main.php',
+    'portal-clientes/Views/layouts/customer.php',
+    'web/docs.php',
+    'web/uvr.php',
+    'web/search.php',
+] as $iconView) {
+    $iconViewSource = (string) file_get_contents($root . '/' . $iconView);
+    $check(
+        str_contains($iconViewSource, 'origen_salud_logo-image.svg'),
+        $iconView . ' debe usar el icono cuadrado real como favicon o marca.'
+    );
+}
+$check(
+    str_contains((string) file_get_contents($root . '/portal/Views/layouts/admin.php'), 'bg-white p-1'),
+    'El icono de Origen Salud en el sidebar oscuro debe apoyarse en una base blanca.'
+);
+foreach ([
+    'origen_salud_logo.svg',
+    'origen_salud_logo.png',
+    'origen_salud_logo-image.svg',
+    'origen_salud_logo-image.png',
+] as $logoFile) {
+    $check(
+        is_file($root . '/web/assets/logos/' . $logoFile),
+        'Falta el logo servido ' . $logoFile . ' en el DocumentRoot.'
+    );
+}
 foreach (['es-AR', 'en', 'pt-BR'] as $homeLocale) {
     $homeMessages = Yaml::parseFile($root . '/portal/translations/messages.' . $homeLocale . '.yaml');
     foreach ([
