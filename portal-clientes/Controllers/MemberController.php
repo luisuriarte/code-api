@@ -6,6 +6,7 @@ namespace OrigenSalud\CustomerPortal\Controllers;
 
 use OrigenSalud\CustomerPortal\I18n\CustomerI18n;
 use OrigenSalud\CustomerPortal\Repositories\AuditRepository;
+use OrigenSalud\CustomerPortal\Repositories\AuthThrottleRepository;
 use OrigenSalud\CustomerPortal\Repositories\InvitationRepository;
 use OrigenSalud\CustomerPortal\Repositories\MembershipRepository;
 use OrigenSalud\CustomerPortal\Repositories\RoleRepository;
@@ -54,8 +55,33 @@ final class MemberController
             Http::redirect(CustomerI18n::locale() . '/members');
         }
 
+        $authConfig = Config::auth();
+        $throttleSubject = Token::fingerprint(
+            $context['organization_id'] . ':' . mb_strtolower($email),
+            $authConfig['token_pepper']
+        );
+        $throttle = AuthThrottleRepository::hit(
+            'member_invite',
+            $throttleSubject,
+            $authConfig['login_window'],
+            $authConfig['login_limit'],
+            $authConfig['lock_minutes']
+        );
+        if (!empty($throttle['blocked'])) {
+            AuditRepository::record(
+                (int) $context['user']['user_id'],
+                $context['organization_id'],
+                'invitation.throttled',
+                'invitation',
+                null,
+                'denied'
+            );
+            CustomerSession::set('flash', ['key' => 'customer.member.invite_error', 'params' => []]);
+            Http::redirect(CustomerI18n::locale() . '/members');
+        }
+
         $raw = Token::random();
-        $ttl = Config::auth()['invite_ttl'];
+        $ttl = $authConfig['invite_ttl'];
         $expiresAt = gmdate('Y-m-d H:i:s', time() + max(3600, $ttl)) . '+00';
 
         $invitationId = InvitationRepository::create(
