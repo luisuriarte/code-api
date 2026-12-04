@@ -6,13 +6,11 @@
 /** @var string|null $error */
 ?>
 <div class="mx-auto w-full max-w-md">
-    <div class="mb-6 flex flex-col items-center text-center">
-        <span class="flex size-12 items-center justify-center rounded-2xl bg-teal/10 text-teal">
-            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                <rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
-            </svg>
-        </span>
-        <h1 class="mt-4 text-2xl font-semibold tracking-tight text-ink"><?= e($t('customer.login.title')) ?></h1>
+    <div class="mb-6 text-center">
+        <a href="<?= e($baseUrl . '/' . $locale . '/') ?>" class="mx-auto mb-4 inline-flex" aria-label="Origen Salud">
+            <img src="/assets/logos/origen_salud_logo.svg" alt="Origen Salud" class="h-16 w-auto" width="1070" height="336" decoding="async">
+        </a>
+        <h1 class="text-2xl font-semibold tracking-tight text-ink"><?= e($t('customer.login.title')) ?></h1>
     </div>
 
     <div class="surface-card">

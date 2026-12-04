@@ -1499,6 +1499,9 @@ foreach ([
     'portal/Views/partials/footer.php',
     'portal-clientes/Views/layouts/customer.php',
     'portal-clientes/Views/home.php',
+    'portal-clientes/Views/auth/login.php',
+    'portal-clientes/Views/auth/forgot.php',
+    'portal-clientes/Views/auth/reset.php',
     'portal/Views/admin/login.php',
     'portal/Views/admin/invite.php',
     'web/docs.php',
@@ -1529,6 +1532,15 @@ $check(
     str_contains((string) file_get_contents($root . '/portal/Views/layouts/admin.php'), 'bg-white p-1'),
     'El icono de Origen Salud en el sidebar oscuro debe apoyarse en una base blanca.'
 );
+foreach ([
+    'web/assets/css/public.css',
+    'web/assets/css/admin.css',
+] as $logoCss) {
+    $check(
+        str_contains((string) file_get_contents($root . '/' . $logoCss), '.w-auto{width:auto}'),
+        $logoCss . ' debe incluir la utilidad w-auto para que el logo no se estire a su ancho intrínseco.'
+    );
+}
 foreach ([
     'origen_salud_logo.svg',
     'origen_salud_logo.png',
