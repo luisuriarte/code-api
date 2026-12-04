@@ -468,7 +468,7 @@ final class CatalogGovernanceService
             $value = $this->text($row['source_value'] ?? null, 20);
             $provenance = $this->text($row['provenance'] ?? null, 2000);
 
-            if ($target === null && $type === '' && $value === '' && $provenance === '') {
+            if ($target === null && $value === '' && $provenance === '') {
                 continue;
             }
 

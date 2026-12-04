@@ -290,6 +290,7 @@ $clinicalCategoryLabel = static function (string $code, string $fallback = '') u
                         <div>
                             <label for="catalog-rel-type" class="ui-label"><?= e($t('admin.catalogs.col_relation')) ?></label>
                             <select id="catalog-rel-type" name="relations[0][relation_type]" class="ui-input">
+                                <option value="">—</option>
                                 <?php foreach (['refer_to_details', 'used_in_combination_with', 'not_paid_separately', 'interchangeable_with'] as $type): ?>
                                     <option value="<?= e($type) ?>"><?= e($type) ?></option>
                                 <?php endforeach; ?>
@@ -298,6 +299,7 @@ $clinicalCategoryLabel = static function (string $code, string $fallback = '') u
                         <div>
                             <label for="catalog-rel-field" class="ui-label"><?= e($t('admin.catalogs.col_source_field')) ?></label>
                             <select id="catalog-rel-field" name="relations[0][source_field]" class="ui-input">
+                                <option value="">—</option>
                                 <?php foreach (['description', 'procedure', 'notes', 'req'] as $field): ?>
                                     <option value="<?= e($field) ?>"><?= e($field) ?></option>
                                 <?php endforeach; ?>

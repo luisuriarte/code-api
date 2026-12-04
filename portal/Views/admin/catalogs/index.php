@@ -371,6 +371,7 @@ $editLanguageOptions = ['es-AR', 'es', 'en', 'pt-BR'];
                             <div>
                                 <label for="edit-rel-type" class="ui-label"><?= e($t('admin.catalogs.col_relation')) ?></label>
                                 <select id="edit-rel-type" name="relations[0][relation_type]" class="ui-input">
+                                    <option value="">—</option>
                                     <?php foreach ($editRelationTypes as $type): ?>
                                         <option value="<?= e($type) ?>"
                                             <?= (string) ($editRelation['relation_type'] ?? '') === $type ? 'selected' : '' ?>>
@@ -382,6 +383,7 @@ $editLanguageOptions = ['es-AR', 'es', 'en', 'pt-BR'];
                             <div>
                                 <label for="edit-rel-field" class="ui-label"><?= e($t('admin.catalogs.col_source_field')) ?></label>
                                 <select id="edit-rel-field" name="relations[0][source_field]" class="ui-input">
+                                    <option value="">—</option>
                                     <?php foreach ($editSourceFields as $field): ?>
                                         <option value="<?= e($field) ?>"
                                             <?= (string) ($editRelation['source_field'] ?? '') === $field ? 'selected' : '' ?>>
