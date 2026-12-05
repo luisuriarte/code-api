@@ -12,6 +12,7 @@ use OrigenSalud\CustomerPortal\Services\CustomerCsrf;
 use OrigenSalud\CustomerPortal\Services\CustomerSession;
 use OrigenSalud\CustomerPortal\Services\FreeScoutService;
 use OrigenSalud\CustomerPortal\Services\Http;
+use OrigenSalud\CustomerPortal\Services\SsoService;
 use OrigenSalud\CustomerPortal\View;
 
 /** Etapa 9 + API FreeScout: canal de soporte y tickets embebidos por cliente. */
@@ -54,6 +55,7 @@ final class SupportController
             'docs_url' => Config::baseUrl() . '/' . $locale . '/documentation',
             'support_url' => Config::supportPortalUrl(),
             'support_end_user_portal' => Config::supportEndUserPortalEnabled(),
+            'sso_enabled' => Config::freeScoutSso()['enabled'],
             'freescout_enabled' => $freescoutEnabled,
             'tickets' => $tickets,
             'tickets_error' => $ticketsError,
@@ -140,5 +142,62 @@ final class SupportController
         AuditRepository::record((int) $user['user_id'], $orgId, 'support.ticket_replied', 'support', (string) $ticketId, 'success');
         CustomerSession::set('support_flash', ['ok' => true, 'message' => 'Respuesta enviada correctamente.']);
         Http::redirect($locale . '/support?ticket=' . $ticketId);
+    }
+
+    /** Emite ticket SSO de un solo uso y lo entrega por POST navegador -> FreeScout. */
+    public static function ssoSubmit(): void
+    {
+        if (!Http::isPost() || !CustomerCsrf::valid(Http::post()['_csrf'] ?? null)) {
+            Http::abort(400, 'errors/denied');
+        }
+
+        $context = AccessControl::requireOrganization();
+        $locale = CustomerI18n::locale();
+
+        $issued = SsoService::issueTicket($context['user'], $context['organization']);
+        if (!$issued['ok']) {
+            CustomerSession::set('support_flash', [
+                'ok' => false,
+                'message' => 'No pudimos iniciar sesión única en Soporte en este momento.',
+            ]);
+            Http::redirect($locale . '/support');
+        }
+
+        $target_url = (string) $issued['target_url'];
+        $ticket = (string) $issued['ticket'];
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        header('Pragma: no-cache');
+        require dirname(__DIR__) . '/Views/support_sso_post.php';
+        exit;
+    }
+
+    /** Endpoint servidor-a-servidor (FreeScout -> Origen Salud) para consumir ticket SSO. */
+    public static function consumeSso(): void
+    {
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store');
+
+        $headers = [];
+        foreach ($_SERVER as $key => $val) {
+            if (str_starts_with($key, 'HTTP_') && is_string($val)) {
+                $name = strtolower(str_replace('_', '-', substr($key, 5)));
+                $headers[$name] = $val;
+            }
+        }
+
+        $rawBody = (string) file_get_contents('php://input');
+        $remoteIp = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])
+            ? $_SERVER['REMOTE_ADDR']
+            : null;
+
+        $result = SsoService::consumeSignedRequest($headers, $rawBody, $remoteIp);
+        http_response_code((int) ($result['status'] ?? 500));
+
+        if ($result['ok']) {
+            echo json_encode(['ok' => true, 'data' => $result['data']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            return;
+        }
+
+        echo json_encode(['ok' => false, 'error' => $result['error'] ?? 'unauthorized'], JSON_UNESCAPED_UNICODE);
     }
 }

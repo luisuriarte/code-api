@@ -6,6 +6,7 @@
 /** @var string $docs_url */
 /** @var string|null $support_url */
 /** @var bool $support_end_user_portal */
+/** @var bool $sso_enabled */
 /** @var bool $freescout_enabled */
 /** @var list<array<string, mixed>> $tickets */
 /** @var ?string $tickets_error */
@@ -28,6 +29,21 @@
     <div class="mb-6 rounded-xl border px-4 py-3 text-sm <?= !empty($support_flash['ok']) ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800' ?>" role="status">
         <?= e((string) $support_flash['message']) ?>
     </div>
+<?php endif; ?>
+
+<?php if (!empty($sso_enabled)): ?>
+<section class="surface-card mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h2 class="text-lg font-semibold tracking-tight text-ink">Portal de Soporte (Acceso directo SSO)</h2>
+            <p class="mt-1 text-sm text-muted">Ingresá automáticamente a tus tickets en FreeScout con tu organización activa, sin volver a escribir contraseña.</p>
+        </div>
+        <form method="post" action="<?= e($baseUrl . '/' . $locale . '/support/sso') ?>">
+            <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+            <button type="submit" class="btn-primary !mt-0">Abrir Soporte</button>
+        </form>
+    </div>
+</section>
 <?php endif; ?>
 
 <?php if (!empty($freescout_enabled)): ?>

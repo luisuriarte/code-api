@@ -273,6 +273,26 @@ En FreeScout el portal del cliente no es la raíz del dominio (esa raíz es el a
 
 El centro de soporte depende del módulo **End-User Portal** de FreeScout, que es adicional y debe verificarse en el servidor antes de publicar el enlace. Con `PORTAL_CUSTOMER_SUPPORT_END_USER_PORTAL=false` la página muestra el procedimiento por correo y el formulario de contacto, sin ofrecer un acceso que solo abriría la sesión del personal.
 
+### SSO propio hacia FreeScout (opcional, apagado por defecto)
+
+El portal puede iniciar una sesión de cliente en el módulo `tools/freescout/modules/OrigenSaludSso` sin compartir contraseñas ni tokens permanentes. El flujo es:
+
+1. `POST /portal-clientes/{locale}/support/sso` valida CSRF, sesión, organización activa y `support.create`, y emite un ticket aleatorio de un solo uso (TTL <= 60 s) guardado solo como hash.
+2. El navegador transporta únicamente ese ticket por `POST` a `/origen-sso/callback` de FreeScout.
+3. FreeScout consume el ticket con una llamada S2S firmada (HMAC-SHA256, timestamp, nonce, audiencia y emisor) a `POST /portal-clientes/api/sso/consume`; el ticket se consume de forma atómica y se revalidan usuario, organización, membresía y permisos.
+
+Variables en `code-api/.env`:
+
+```dotenv
+FREESCOUT_SSO_ENABLED=false
+FREESCOUT_SSO_BASE_URL=
+FREESCOUT_SSO_AUDIENCE=freescout-soporte
+FREESCOUT_SSO_SHARED_SECRET=
+FREESCOUT_SSO_TICKET_TTL=60
+```
+
+La migración aditiva es `sql/10_portal_clientes/V13.001__sso_tickets.*.sql` y su rollback no toca datos de negocio. El módulo tiene su propia documentación en `tools/freescout/modules/OrigenSaludSso/`.
+
 ### Verificación local
 
 - `php -l` en todos los archivos PHP del portal de clientes: sin errores.

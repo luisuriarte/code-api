@@ -254,6 +254,29 @@ final class Config
         ];
     }
 
+    /**
+     * Configuración del puente SSO hacia el módulo OrigenSaludSso de FreeScout.
+     *
+     * @return array{enabled: bool, base_url: string, audience: string, shared_secret: string, ticket_ttl: int}
+     */
+    public static function freeScoutSso(): array
+    {
+        $enabledFlag = filter_var(env('FREESCOUT_SSO_ENABLED', false), FILTER_VALIDATE_BOOL);
+        $baseUrl = self::externalPortalUrl('FREESCOUT_SSO_BASE_URL') ?? '';
+        $audience = trim((string) env('FREESCOUT_SSO_AUDIENCE', 'freescout-soporte'));
+        $secret = trim((string) env('FREESCOUT_SSO_SHARED_SECRET', ''));
+        $ttl = (int) env('FREESCOUT_SSO_TICKET_TTL', 60);
+        $ttl = max(15, min(60, $ttl));
+
+        return [
+            'enabled' => $enabledFlag && $baseUrl !== '' && $audience !== '' && strlen($secret) >= 32,
+            'base_url' => $baseUrl,
+            'audience' => $audience,
+            'shared_secret' => $secret,
+            'ticket_ttl' => $ttl,
+        ];
+    }
+
     private static function externalPortalUrl(string $variable): ?string
     {
         $raw = trim((string) env($variable, ''));

@@ -44,6 +44,21 @@ final class Router
 
         $relative = '/' . trim(substr($path, strlen(self::PREFIX)), '/');
 
+        if ($relative === '/api/sso/consume') {
+            $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+            if ($method !== 'POST') {
+                http_response_code(405);
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['ok' => false, 'error' => 'method_not_allowed']);
+
+                return;
+            }
+
+            SupportController::consumeSso();
+
+            return;
+        }
+
         if (preg_match('#^/([^/]+)(/.*)?$#', $relative, $matches) !== 1) {
             Http::abort(404, 'errors/404');
 
@@ -291,7 +306,7 @@ final class Router
             return;
         }
 
-        if ($section === 'support/create' || $section === 'support/reply') {
+        if ($section === 'support/create' || $section === 'support/reply' || $section === 'support/sso') {
             if ($method !== 'POST') {
                 Http::abort(404, 'errors/404');
 
@@ -300,6 +315,8 @@ final class Router
 
             if ($section === 'support/create') {
                 SupportController::createSubmit();
+            } elseif ($section === 'support/sso') {
+                SupportController::ssoSubmit();
             } else {
                 SupportController::replySubmit();
             }

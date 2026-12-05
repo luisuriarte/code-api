@@ -25,6 +25,18 @@ require_once $root . '/src/Commercial/InvoiceNinjaClientProvisioner.php';
 require_once $root . '/portal-clientes/Services/InvoiceNinja/InvoiceNinjaTransport.php';
 require_once $root . '/portal-clientes/Services/InvoiceNinja/HttpInvoiceNinjaTransport.php';
 require_once $root . '/portal-clientes/Services/InvoiceNinja/MockInvoiceNinjaTransport.php';
+require_once $root . '/portal-clientes/Config.php';
+require_once $root . '/portal-clientes/Services/Token.php';
+require_once $root . '/portal-clientes/Services/SsoService.php';
+
+if (!function_exists('env')) {
+    function env(string $key, mixed $default = null): mixed
+    {
+        $value = $_ENV[$key] ?? $_SERVER[$key] ?? getenv($key);
+
+        return $value === false || $value === null ? $default : $value;
+    }
+}
 
 $failures = [];
 $checks = 0;
@@ -5750,6 +5762,274 @@ $check(
         && str_contains($fePdfBytes, 'Precio a consultar')
         && str_contains($fePdfBytes, mb_convert_encoding('Clínica', 'Windows-1252', 'UTF-8')),
     'FE-17: el PDF muestra precio con moneda, «Precio a consultar» y conserva las tildes.'
+);
+
+// ---------------------------------------------------------------------------
+// SSO propio Origen Salud <-> FreeScout (módulo OrigenSaludSso).
+// ---------------------------------------------------------------------------
+
+$ssoSecret = str_repeat('k', 64);
+$ssoAudience = 'freescout-soporte';
+$ssoTicket = str_repeat('a', 64);
+$ssoBody = (string) json_encode(['ticket' => $ssoTicket], JSON_UNESCAPED_SLASHES);
+$ssoTimestamp = (string) time();
+$ssoNonce = bin2hex(random_bytes(16));
+$ssoSignature = \OrigenSalud\CustomerPortal\Services\SsoService::signPayload(
+    $ssoTimestamp,
+    $ssoNonce,
+    $ssoAudience,
+    $ssoBody,
+    $ssoSecret
+);
+$ssoHeaders = [
+    'x-origen-timestamp' => $ssoTimestamp,
+    'x-origen-nonce' => $ssoNonce,
+    'x-origen-audience' => $ssoAudience,
+    'x-origen-signature' => $ssoSignature,
+];
+$ssoConfig = [
+    'enabled' => true,
+    'shared_secret' => $ssoSecret,
+    'audience' => $ssoAudience,
+    'ticket_ttl' => 60,
+];
+$ssoIdentity = [
+    'user_id' => 7,
+    'email' => 'cliente@ejemplo.ar',
+    'full_name' => 'Cliente Ejemplo',
+    'user_status' => 'active',
+    'email_verified_at' => '2026-01-01 00:00:00+00',
+    'organization_id' => 9,
+    'organization_code' => 'cli-ejemplo',
+    'organization_legal_name' => 'Clínica Ejemplo SRL',
+    'organization_display_name' => 'Clínica Ejemplo',
+    'organization_status' => 'active',
+    'role_code' => 'organization_admin',
+    'membership_status' => 'active',
+    'permissions' => ['support.create'],
+];
+$ssoAudit = static function (?int $u, ?int $o, string $a, string $r, array $c = []): void {
+};
+$ssoConsumer = static function (string $th, string $aud, ?string $ip): ?array {
+    return ['id' => 1, 'user_id' => 7, 'organization_id' => 9, 'audience' => 'freescout-soporte'];
+};
+$ssoResolver = static function (int $uid, int $oid) use ($ssoIdentity): ?array {
+    return $ssoIdentity;
+};
+
+$ssoValid = \OrigenSalud\CustomerPortal\Services\SsoService::consumeSignedRequest(
+    $ssoHeaders,
+    $ssoBody,
+    '203.0.113.10',
+    $ssoConfig,
+    static fn (string $nh, string $aud): bool => true,
+    $ssoConsumer,
+    $ssoResolver,
+    $ssoAudit
+);
+$check(
+    ($ssoValid['ok'] ?? false) === true
+        && ($ssoValid['data']['aud'] ?? '') === $ssoAudience
+        && ($ssoValid['data']['iss'] ?? '') === \OrigenSalud\CustomerPortal\Config::baseUrl()
+        && ($ssoValid['data']['membership']['permissions'] ?? []) === ['support.create'],
+    'SSO-1: una petición S2S firmada y vigente consume el ticket y devuelve identidad/permisos.'
+);
+
+$ssoBadSignatureHeaders = $ssoHeaders;
+$ssoBadSignatureHeaders['x-origen-signature'] = str_repeat('0', 64);
+$ssoBadSignature = \OrigenSalud\CustomerPortal\Services\SsoService::consumeSignedRequest(
+    $ssoBadSignatureHeaders,
+    $ssoBody,
+    null,
+    $ssoConfig,
+    static fn (string $nh, string $aud): bool => true,
+    $ssoConsumer,
+    $ssoResolver,
+    $ssoAudit
+);
+$check(
+    ($ssoBadSignature['ok'] ?? true) === false && ($ssoBadSignature['error'] ?? '') === 'invalid_signature',
+    'SSO-2: una firma HMAC inválida se rechaza con invalid_signature.'
+);
+
+$ssoExpiredHeaders = $ssoHeaders;
+$ssoExpiredHeaders['x-origen-timestamp'] = (string) (time() - 120);
+$ssoExpiredHeaders['x-origen-signature'] = \OrigenSalud\CustomerPortal\Services\SsoService::signPayload(
+    $ssoExpiredHeaders['x-origen-timestamp'],
+    $ssoNonce,
+    $ssoAudience,
+    $ssoBody,
+    $ssoSecret
+);
+$ssoExpired = \OrigenSalud\CustomerPortal\Services\SsoService::consumeSignedRequest(
+    $ssoExpiredHeaders,
+    $ssoBody,
+    null,
+    $ssoConfig,
+    static fn (string $nh, string $aud): bool => true,
+    $ssoConsumer,
+    $ssoResolver,
+    $ssoAudit
+);
+$check(
+    ($ssoExpired['ok'] ?? true) === false && ($ssoExpired['error'] ?? '') === 'timestamp_expired',
+    'SSO-3: un timestamp fuera de la ventana de ±30 s se rechaza.'
+);
+
+$ssoWrongAudienceHeaders = $ssoHeaders;
+$ssoWrongAudienceHeaders['x-origen-audience'] = 'otra-audiencia';
+$ssoWrongAudience = \OrigenSalud\CustomerPortal\Services\SsoService::consumeSignedRequest(
+    $ssoWrongAudienceHeaders,
+    $ssoBody,
+    null,
+    $ssoConfig,
+    static fn (string $nh, string $aud): bool => true,
+    $ssoConsumer,
+    $ssoResolver,
+    $ssoAudit
+);
+$check(
+    ($ssoWrongAudience['ok'] ?? true) === false && ($ssoWrongAudience['error'] ?? '') === 'invalid_audience',
+    'SSO-4: una audiencia distinta a la configurada se rechaza.'
+);
+
+$ssoReplay = \OrigenSalud\CustomerPortal\Services\SsoService::consumeSignedRequest(
+    $ssoHeaders,
+    $ssoBody,
+    null,
+    $ssoConfig,
+    static fn (string $nh, string $aud): bool => false,
+    $ssoConsumer,
+    $ssoResolver,
+    $ssoAudit
+);
+$check(
+    ($ssoReplay['ok'] ?? true) === false && ($ssoReplay['error'] ?? '') === 'replay_detected',
+    'SSO-5: un nonce ya registrado se rechaza como replay.'
+);
+
+$ssoInvalidTicketBody = (string) json_encode(['ticket' => 'zz'], JSON_UNESCAPED_SLASHES);
+$ssoInvalidTicketHeaders = $ssoHeaders;
+$ssoInvalidTicketHeaders['x-origen-signature'] = \OrigenSalud\CustomerPortal\Services\SsoService::signPayload(
+    $ssoTimestamp,
+    $ssoNonce,
+    $ssoAudience,
+    $ssoInvalidTicketBody,
+    $ssoSecret
+);
+$ssoInvalidTicket = \OrigenSalud\CustomerPortal\Services\SsoService::consumeSignedRequest(
+    $ssoInvalidTicketHeaders,
+    $ssoInvalidTicketBody,
+    null,
+    $ssoConfig,
+    static fn (string $nh, string $aud): bool => true,
+    $ssoConsumer,
+    $ssoResolver,
+    $ssoAudit
+);
+$check(
+    ($ssoInvalidTicket['ok'] ?? true) === false && ($ssoInvalidTicket['error'] ?? '') === 'invalid_ticket_format',
+    'SSO-6: un ticket con formato inválido se rechaza antes de tocar la base.'
+);
+
+$ssoInactive = \OrigenSalud\CustomerPortal\Services\SsoService::consumeSignedRequest(
+    $ssoHeaders,
+    $ssoBody,
+    null,
+    $ssoConfig,
+    static fn (string $nh, string $aud): bool => true,
+    $ssoConsumer,
+    static fn (int $uid, int $oid): ?array => null,
+    $ssoAudit
+);
+$check(
+    ($ssoInactive['ok'] ?? true) === false && ($ssoInactive['error'] ?? '') === 'identity_inactive',
+    'SSO-7: una identidad inactiva o membresía vencida se rechaza.'
+);
+
+$ssoNoPermission = \OrigenSalud\CustomerPortal\Services\SsoService::consumeSignedRequest(
+    $ssoHeaders,
+    $ssoBody,
+    null,
+    $ssoConfig,
+    static fn (string $nh, string $aud): bool => true,
+    $ssoConsumer,
+    static function (int $uid, int $oid) use ($ssoIdentity): ?array {
+        $ssoIdentity['permissions'] = ['docs.read'];
+        return $ssoIdentity;
+    },
+    $ssoAudit
+);
+$check(
+    ($ssoNoPermission['ok'] ?? true) === false && ($ssoNoPermission['error'] ?? '') === 'forbidden',
+    'SSO-8: sin el permiso support.create el consumo se rechaza.'
+);
+
+$ssoServiceSource = (string) file_get_contents($root . '/portal-clientes/Services/SsoService.php');
+$check(
+    str_contains($ssoServiceSource, 'user_status')
+        && str_contains($ssoServiceSource, '/api/sso/consume') === false
+        && str_contains($ssoServiceSource, 'registerNonce')
+        && str_contains($ssoServiceSource, 'consumeTicketAtomically'),
+    'SSO-9: el emisor usa el estado real de la sesión y el consumo atómico con nonce.'
+);
+
+$ssoProviderSource = (string) file_get_contents($root . '/tools/freescout/modules/OrigenSaludSso/Providers/OrigenSaludSsoServiceProvider.php');
+$ssoRoutesSource = (string) file_get_contents($root . '/tools/freescout/modules/OrigenSaludSso/Routes/web.php');
+$ssoClientSource = (string) file_get_contents($root . '/tools/freescout/modules/OrigenSaludSso/Services/OrigenSsoClient.php');
+$ssoControllerSource = (string) file_get_contents($root . '/tools/freescout/modules/OrigenSaludSso/Http/Controllers/SsoController.php');
+$ssoTicketSource = (string) file_get_contents($root . '/tools/freescout/modules/OrigenSaludSso/Http/Controllers/TicketController.php');
+$ssoResolverSource = (string) file_get_contents($root . '/tools/freescout/modules/OrigenSaludSso/Services/CustomerResolver.php');
+$check(
+    str_contains($ssoProviderSource, 'origensso.web')
+        && !str_contains($ssoProviderSource, 'VerifyCsrfToken::class')
+        && str_contains($ssoRoutesSource, "->middleware('origensso.web')")
+        && str_contains($ssoControllerSource, 'isValidOrigin')
+        && str_contains($ssoControllerSource, 'expected_origin'),
+    'SSO-10: el callback evita el CSRF de FreeScout sin modificar el core y valida Origin/Referer.'
+);
+$check(
+    str_contains($ssoClientSource, 'issuer_mismatch')
+        && str_contains($ssoClientSource, 'hash_equals')
+        && str_contains($ssoClientSource, 'CURLOPT_SSL_VERIFYPEER'),
+    'SSO-11: el cliente S2S valida emisor/audiencia con comparación segura y exige TLS.'
+);
+$check(
+    str_contains($ssoTicketSource, 'Conversation::create(')
+        && str_contains($ssoTicketSource, 'Thread::createExtended(')
+        && str_contains($ssoTicketSource, 'Thread::STATE_PUBLISHED')
+        && str_contains($ssoTicketSource, 'formatBody(')
+        && !str_contains($ssoTicketSource, 'new Conversation()')
+        && !str_contains($ssoTicketSource, 'Conversation::STATUS_NO_CHANGE')
+        && !str_contains($ssoTicketSource, 'Thread::STATUS_NO_CHANGE')
+        && str_contains($ssoTicketSource, 'support.create'),
+    'SSO-12: los tickets usan las APIs reales de FreeScout, el folder correcto y exigen support.create.'
+);
+$check(
+    str_contains($ssoResolverSource, 'assertCustomerNotLinkedToAnotherOrganization')
+        && str_contains($ssoResolverSource, 'Customer::create(')
+        && str_contains($ssoResolverSource, 'IdentityConflictException'),
+    'SSO-13: el resolver rechaza reutilizar un cliente vinculado a otra organización.'
+);
+
+$ssoTicketsView = (string) file_get_contents($root . '/tools/freescout/modules/OrigenSaludSso/Resources/views/tickets.blade.php');
+$ssoTicketView = (string) file_get_contents($root . '/tools/freescout/modules/OrigenSaludSso/Resources/views/ticket.blade.php');
+$check(
+    !str_contains($ssoTicketsView, '{{ $conv->preview }}')
+        && str_contains($ssoTicketView, '@if(in_array(\'support.create\'')
+        && str_contains($ssoTicketView, 'getBodyWithFormatedLinks'),
+    'SSO-15: el listado no filtra el preview (puede ser nota interna) y responder exige support.create.'
+);
+
+$ssoMigration = (string) file_get_contents($root . '/sql/10_portal_clientes/V13.001__sso_tickets.up.sql');
+$ssoRollback = (string) file_get_contents($root . '/sql/10_portal_clientes/V13.001__sso_tickets.down.sql');
+$check(
+    str_contains($ssoMigration, 'sso_ticket')
+        && str_contains($ssoMigration, 'sso_nonce')
+        && str_contains($ssoMigration, 'GRANT')
+        && str_contains($ssoRollback, 'DROP TABLE IF EXISTS os_customer.sso_nonce')
+        && str_contains($ssoRollback, 'DROP TABLE IF EXISTS os_customer.sso_ticket'),
+    'SSO-14: la migración crea tablas/grants y el rollback las elimina.'
 );
 
 // Resultado.

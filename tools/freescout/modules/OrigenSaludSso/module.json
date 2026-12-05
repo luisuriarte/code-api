@@ -1,0 +1,16 @@
+{
+    "name": "OrigenSaludSso",
+    "alias": "origensaludsso",
+    "description": "Puente SSO seguro e interfaz de tickets para clientes autenticados desde Origen Salud (med.origen.ar).",
+    "keywords": ["sso", "origen-salud", "customer", "support"],
+    "active": 1,
+    "order": 0,
+    "providers": [
+        "Modules\\OrigenSaludSso\\Providers\\OrigenSaludSsoServiceProvider"
+    ],
+    "aliases": {},
+    "files": [
+        "start.php"
+    ],
+    "requires": []
+}
