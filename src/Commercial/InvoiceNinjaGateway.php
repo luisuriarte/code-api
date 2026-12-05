@@ -175,7 +175,7 @@ final class InvoiceNinjaGateway
 
         $contactKey = trim((string) ($chosen['contact_key'] ?? ''));
         if ($contactKey !== '' && preg_match('/^[A-Za-z0-9_-]{8,128}$/', $contactKey) === 1 && $baseUrl !== '') {
-            return $baseUrl . '/client/key/' . rawurlencode($contactKey);
+            return $baseUrl . '/client/key_login/' . rawurlencode($contactKey);
         }
 
         return null;
