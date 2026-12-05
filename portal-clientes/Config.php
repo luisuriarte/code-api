@@ -235,6 +235,25 @@ final class Config
         return filter_var(env('PORTAL_CUSTOMER_SUPPORT_END_USER_PORTAL', false), FILTER_VALIDATE_BOOL);
     }
 
+    /**
+     * Configuración de la API de FreeScout (módulo API & Webhooks) para tickets embebidos.
+     *
+     * @return array{enabled: bool, url: string, api_key: string, mailbox_id: int}
+     */
+    public static function freeScout(): array
+    {
+        $url = self::externalPortalUrl('FREESCOUT_API_URL') ?? '';
+        $apiKey = trim((string) env('FREESCOUT_API_KEY', ''));
+        $mailboxId = max(0, (int) env('FREESCOUT_MAILBOX_ID', 0));
+
+        return [
+            'enabled' => $url !== '' && $apiKey !== '' && $mailboxId > 0,
+            'url' => $url,
+            'api_key' => $apiKey,
+            'mailbox_id' => $mailboxId,
+        ];
+    }
+
     private static function externalPortalUrl(string $variable): ?string
     {
         $raw = trim((string) env($variable, ''));

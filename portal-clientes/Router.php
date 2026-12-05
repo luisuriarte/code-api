@@ -291,6 +291,22 @@ final class Router
             return;
         }
 
+        if ($section === 'support/create' || $section === 'support/reply') {
+            if ($method !== 'POST') {
+                Http::abort(404, 'errors/404');
+
+                return;
+            }
+
+            if ($section === 'support/create') {
+                SupportController::createSubmit();
+            } else {
+                SupportController::replySubmit();
+            }
+
+            return;
+        }
+
         $customerPages = [
             'api' => ApiController::class,
             'documentation' => DocumentationController::class,

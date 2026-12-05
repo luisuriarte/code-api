@@ -6,24 +6,139 @@ namespace OrigenSalud\CustomerPortal\Controllers;
 
 use OrigenSalud\CustomerPortal\Config;
 use OrigenSalud\CustomerPortal\I18n\CustomerI18n;
+use OrigenSalud\CustomerPortal\Repositories\AuditRepository;
 use OrigenSalud\CustomerPortal\Services\AccessControl;
+use OrigenSalud\CustomerPortal\Services\CustomerCsrf;
+use OrigenSalud\CustomerPortal\Services\CustomerSession;
+use OrigenSalud\CustomerPortal\Services\FreeScoutService;
+use OrigenSalud\CustomerPortal\Services\Http;
 use OrigenSalud\CustomerPortal\View;
 
-/** Etapa 9: derivación al canal público de contacto, sin sistema de tickets propio. */
+/** Etapa 9 + API FreeScout: canal de soporte y tickets embebidos por cliente. */
 final class SupportController
 {
     public static function index(): void
     {
         $user = AccessControl::requireUser();
         $locale = CustomerI18n::locale();
+        $email = (string) ($user['email'] ?? '');
+
+        $freescout = new FreeScoutService();
+        $freescoutEnabled = $freescout->enabled();
+        $tickets = [];
+        $ticketsError = null;
+        $activeTicket = null;
+        $ticketId = isset($_GET['ticket']) && ctype_digit((string) $_GET['ticket']) ? (int) $_GET['ticket'] : 0;
+
+        if ($freescoutEnabled && $email !== '') {
+            $list = $freescout->listConversationsByEmail($email);
+            if ($list['ok']) {
+                $tickets = $list['items'];
+            } else {
+                $ticketsError = $list['error'];
+            }
+
+            if ($ticketId > 0) {
+                $detail = $freescout->getConversationForEmail($ticketId, $email);
+                if ($detail['ok']) {
+                    $activeTicket = $detail['ticket'];
+                }
+            }
+        }
 
         View::render('support', [
             'title' => CustomerI18n::t('customer.support.title'),
             'user' => $user,
+            'csrfToken' => CustomerCsrf::token(),
             'contact_url' => Config::publicUrl($locale, 'contact'),
             'docs_url' => Config::baseUrl() . '/' . $locale . '/documentation',
             'support_url' => Config::supportPortalUrl(),
             'support_end_user_portal' => Config::supportEndUserPortalEnabled(),
+            'freescout_enabled' => $freescoutEnabled,
+            'tickets' => $tickets,
+            'tickets_error' => $ticketsError,
+            'active_ticket' => $activeTicket,
+            'support_flash' => CustomerSession::pull('support_flash'),
         ]);
+    }
+
+    public static function createSubmit(): void
+    {
+        if (!Http::isPost() || !CustomerCsrf::valid(Http::post()['_csrf'] ?? null)) {
+            Http::abort(400, 'errors/denied');
+        }
+
+        $user = AccessControl::requireUser();
+        $locale = CustomerI18n::locale();
+        $post = Http::post();
+        $subject = trim((string) ($post['subject'] ?? ''));
+        $message = trim((string) ($post['message'] ?? ''));
+
+        if (mb_strlen($subject) < 3 || mb_strlen($subject) > 200 || mb_strlen($message) < 5 || mb_strlen($message) > 4000) {
+            CustomerSession::set('support_flash', ['ok' => false, 'message' => 'Completá asunto (mín. 3 caracteres) y mensaje (mín. 5 caracteres).']);
+            Http::redirect($locale . '/support');
+        }
+
+        $freescout = new FreeScoutService();
+        $result = $freescout->createConversation(
+            (string) ($user['email'] ?? ''),
+            (string) ($user['full_name'] ?? ''),
+            $subject,
+            $message
+        );
+
+        $orgId = AccessControl::organizationId($user);
+        if (!$result['ok']) {
+            AuditRepository::record((int) $user['user_id'], $orgId, 'support.ticket_failed', 'support', null, 'failure');
+            CustomerSession::set('support_flash', ['ok' => false, 'message' => 'No pudimos registrar el ticket en soporte. Intentá nuevamente.']);
+            Http::redirect($locale . '/support');
+        }
+
+        $createdId = $result['id'];
+        AuditRepository::record(
+            (int) $user['user_id'],
+            $orgId,
+            'support.ticket_created',
+            'support',
+            $createdId !== null ? (string) $createdId : null,
+            'success'
+        );
+        CustomerSession::set('support_flash', [
+            'ok' => true,
+            'message' => 'Ticket creado correctamente' . ($result['number'] !== null ? ' (#' . $result['number'] . ')' : '') . '.',
+        ]);
+        Http::redirect($locale . '/support' . ($createdId !== null ? '?ticket=' . $createdId : ''));
+    }
+
+    public static function replySubmit(): void
+    {
+        if (!Http::isPost() || !CustomerCsrf::valid(Http::post()['_csrf'] ?? null)) {
+            Http::abort(400, 'errors/denied');
+        }
+
+        $user = AccessControl::requireUser();
+        $locale = CustomerI18n::locale();
+        $post = Http::post();
+        $ticketId = isset($post['ticket_id']) && ctype_digit((string) $post['ticket_id']) ? (int) $post['ticket_id'] : 0;
+        $message = trim((string) ($post['message'] ?? ''));
+
+        if ($ticketId <= 0 || mb_strlen($message) < 2 || mb_strlen($message) > 4000) {
+            CustomerSession::set('support_flash', ['ok' => false, 'message' => 'Escribí una respuesta válida (mín. 2 caracteres).']);
+            Http::redirect($locale . '/support' . ($ticketId > 0 ? '?ticket=' . $ticketId : ''));
+        }
+
+        $freescout = new FreeScoutService();
+        $result = $freescout->replyToConversation($ticketId, (string) ($user['email'] ?? ''), $message);
+        $orgId = AccessControl::organizationId($user);
+
+        if (!$result['ok']) {
+            AuditRepository::record((int) $user['user_id'], $orgId, 'support.reply_failed', 'support', (string) $ticketId, 'failure');
+            CustomerSession::set('support_flash', ['ok' => false, 'message' => 'No pudimos enviar tu respuesta al ticket.']);
+            Http::redirect($locale . '/support?ticket=' . $ticketId);
+        }
+
+        AuditRepository::record((int) $user['user_id'], $orgId, 'support.ticket_replied', 'support', (string) $ticketId, 'success');
+        CustomerSession::set('support_flash', ['ok' => true, 'message' => 'Respuesta enviada correctamente.']);
+        Http::redirect($locale . '/support?ticket=' . $ticketId);
     }
 }

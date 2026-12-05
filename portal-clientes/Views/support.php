@@ -6,6 +6,12 @@
 /** @var string $docs_url */
 /** @var string|null $support_url */
 /** @var bool $support_end_user_portal */
+/** @var bool $freescout_enabled */
+/** @var list<array<string, mixed>> $tickets */
+/** @var ?string $tickets_error */
+/** @var ?array<string, mixed> $active_ticket */
+/** @var ?array<string, mixed> $support_flash */
+/** @var string $csrfToken */
 ?>
 <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
     <div>
@@ -17,6 +23,99 @@
         <?= e($t('customer.nav.home')) ?>
     </a>
 </div>
+
+<?php if (is_array($support_flash) && isset($support_flash['message'])): ?>
+    <div class="mb-6 rounded-xl border px-4 py-3 text-sm <?= !empty($support_flash['ok']) ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800' ?>" role="status">
+        <?= e((string) $support_flash['message']) ?>
+    </div>
+<?php endif; ?>
+
+<?php if (!empty($freescout_enabled)): ?>
+<div class="mb-6 grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(320px,1fr)] lg:items-start">
+    <section class="surface-card">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+            <h2 class="text-lg font-semibold tracking-tight text-ink">Mis tickets de soporte</h2>
+            <span class="rounded-full bg-mint px-3 py-1 text-xs font-semibold text-teal-dark"><?= count($tickets) ?></span>
+        </div>
+
+        <?php if ($tickets_error !== null): ?>
+            <p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                No pudimos consultar tus tickets en este momento.
+            </p>
+        <?php elseif ($tickets === []): ?>
+            <p class="mt-4 text-sm text-muted">Todavía no tenés tickets registrados con tu correo.</p>
+        <?php else: ?>
+            <ul class="mt-4 space-y-2">
+                <?php foreach ($tickets as $tk): ?>
+                    <?php $isSelected = is_array($active_ticket) && (int) ($active_ticket['id'] ?? 0) === (int) $tk['id']; ?>
+                    <li>
+                        <a href="<?= e($baseUrl . '/' . $locale . '/support?ticket=' . (int) $tk['id']) ?>"
+                           class="block rounded-xl border px-4 py-3 transition <?= $isSelected ? 'border-teal bg-mint/40' : 'border-line bg-paper hover:border-teal/40' ?>">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-mono text-xs font-semibold text-teal">#<?= (int) ($tk['number'] ?: $tk['id']) ?></span>
+                                <span class="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-ink-soft"><?= e((string) $tk['status']) ?></span>
+                            </div>
+                            <p class="mt-1 text-sm font-semibold text-ink"><?= e((string) $tk['subject']) ?></p>
+                            <?php if (($tk['preview'] ?? '') !== ''): ?>
+                                <p class="mt-1 line-clamp-2 text-xs text-muted"><?= e((string) $tk['preview']) ?></p>
+                            <?php endif; ?>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+
+        <?php if (is_array($active_ticket)): ?>
+            <div class="mt-6 border-t border-line pt-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-base font-semibold text-ink">
+                        #<?= (int) ($active_ticket['number'] ?: $active_ticket['id']) ?> · <?= e((string) $active_ticket['subject']) ?>
+                    </h3>
+                    <span class="rounded-full bg-paper px-2.5 py-0.5 text-xs font-semibold text-ink-soft"><?= e((string) $active_ticket['status']) ?></span>
+                </div>
+
+                <div class="mt-4 space-y-3">
+                    <?php foreach (($active_ticket['threads'] ?? []) as $th): ?>
+                        <?php $isCustomer = ($th['type'] ?? '') === 'customer'; ?>
+                        <div class="rounded-xl border px-4 py-3 <?= $isCustomer ? 'border-line bg-paper' : 'border-teal/30 bg-mint/30' ?>">
+                            <div class="flex items-center justify-between gap-2 text-xs text-muted">
+                                <strong class="text-ink"><?= e((string) $th['author']) ?></strong>
+                                <span><?= e((string) $th['created_at']) ?></span>
+                            </div>
+                            <p class="mt-2 whitespace-pre-line text-sm text-ink-soft"><?= e((string) $th['body']) ?></p>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <form method="post" action="<?= e($baseUrl . '/' . $locale . '/support/reply') ?>" class="mt-4 grid gap-3">
+                    <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+                    <input type="hidden" name="ticket_id" value="<?= (int) $active_ticket['id'] ?>">
+                    <label for="support-reply-msg" class="text-sm font-semibold text-ink">Responder</label>
+                    <textarea id="support-reply-msg" name="message" rows="3" minlength="2" maxlength="4000" required class="form-field" placeholder="Escribí tu respuesta..."></textarea>
+                    <div><button type="submit" class="btn-primary !mt-0">Enviar respuesta</button></div>
+                </form>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <section class="surface-card">
+        <h2 class="text-lg font-semibold tracking-tight text-ink">Nuevo ticket de soporte</h2>
+        <p class="mt-1 text-xs text-muted">Se enviará desde tu cuenta autenticada.</p>
+        <form method="post" action="<?= e($baseUrl . '/' . $locale . '/support/create') ?>" class="mt-4 grid gap-4">
+            <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+            <div>
+                <label for="support-subject" class="mb-1.5 block text-sm font-semibold text-ink-soft">Asunto *</label>
+                <input id="support-subject" name="subject" type="text" minlength="3" maxlength="200" required class="form-field" placeholder="Ej.: Consulta sobre credenciales API">
+            </div>
+            <div>
+                <label for="support-message" class="mb-1.5 block text-sm font-semibold text-ink-soft">Mensaje *</label>
+                <textarea id="support-message" name="message" rows="5" minlength="5" maxlength="4000" required class="form-field" placeholder="Describí tu consulta o inconveniente..."></textarea>
+            </div>
+            <div><button type="submit" class="btn-primary !mt-0">Crear ticket</button></div>
+        </form>
+    </section>
+</div>
+<?php endif; ?>
 
 <?php if ($support_end_user_portal): ?>
 <section class="surface-card mb-6">
