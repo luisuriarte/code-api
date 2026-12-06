@@ -258,4 +258,5 @@ customer.billing.intro: "Las facturas, los comprobantes y los pagos se gestionan
 customer.billing.open_portal: "Abrir portal de facturación"
 customer.billing.open_portal_hint: "Se abre en una pestaña nueva. Su sesión de este portal no se transmite."
 customer.billing.unavailable: "El enlace al portal de facturación todavía no está configurado en este servidor. Consulte al administrador."
+customer.billing.password_required: "El portal de facturación solicita usuario y contraseña. Si no las tenés, contactá a soporte."
 customer.billing.no_prices: "Este portal no muestra importes ni crea facturas. Los precios publicados se consultan en el sitio público."

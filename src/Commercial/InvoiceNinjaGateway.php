@@ -94,6 +94,36 @@ final class InvoiceNinjaGateway
     }
 
     /**
+     * Resuelve el acceso al portal de facturación de un cliente vinculado.
+     *
+     * La URL passwordless (contact_key) solo se devuelve cuando la empresa no
+     * exige usuario y contraseña. Si los exige, no se expone la credencial y
+     * se informa `password_required` para que el portal explique el paso.
+     *
+     * @return array{url: string|null, password_required: bool}
+     */
+    public function clientPortalAccess(
+        string $clientId,
+        ?string $preferredEmail = null,
+        ?string $baseUrl = null
+    ): array {
+        $client = $this->fetchClient($clientId);
+        if ($client === null) {
+            return ['url' => null, 'password_required' => false];
+        }
+
+        $companyId = trim((string) ($client['company_id'] ?? ''));
+        if ($this->clientPortalPasswordRequired($companyId !== '' ? $companyId : null) === true) {
+            return ['url' => null, 'password_required' => true];
+        }
+
+        return [
+            'url' => $this->buildClientPortalUrl($client, $preferredEmail, $baseUrl),
+            'password_required' => false,
+        ];
+    }
+
+    /**
      * Obtiene la URL de acceso directo (magic link por contact_key) al portal
      * de clientes de Invoice Ninja para un cliente vinculado (solo GET).
      */
@@ -102,12 +132,67 @@ final class InvoiceNinjaGateway
         ?string $preferredEmail = null,
         ?string $baseUrl = null
     ): ?string {
-        $clientId = trim($clientId);
-        if ($clientId === '' || preg_match('/^[A-Za-z0-9_-]{1,64}$/', $clientId) !== 1) {
+        $client = $this->fetchClient($clientId);
+        if ($client === null) {
             return null;
         }
 
-        if ($this->mode() !== 'http') {
+        return $this->buildClientPortalUrl($client, $preferredEmail, $baseUrl);
+    }
+
+    /**
+     * Indica si la empresa exige usuario y contraseña en el portal de clientes.
+     *
+     * Invoice Ninja desactiva el acceso por contact_key cuando la empresa
+     * activa `enable_client_portal_password`. Devuelve null si no se puede
+     * determinar (error de red o empresa no encontrada).
+     */
+    public function clientPortalPasswordRequired(?string $companyId = null): ?bool
+    {
+        $response = $this->transport->get('/companies', ['per_page' => 100]);
+        if (!$response['ok'] || !is_array($response['data'])) {
+            return null;
+        }
+
+        $companies = $response['data']['data'] ?? $response['data'];
+        if (!is_array($companies)) {
+            return null;
+        }
+
+        $companyId = $companyId !== null ? trim($companyId) : '';
+        $found = false;
+
+        foreach ($companies as $company) {
+            if (!is_array($company)) {
+                continue;
+            }
+            if ($companyId !== '' && (string) ($company['id'] ?? '') !== $companyId) {
+                continue;
+            }
+
+            $settings = $company['settings'] ?? [];
+            if (is_string($settings)) {
+                $decoded = json_decode($settings, true);
+                $settings = is_array($decoded) ? $decoded : [];
+            }
+            if (!is_array($settings)) {
+                continue;
+            }
+
+            $found = true;
+            if (filter_var($settings['enable_client_portal_password'] ?? false, FILTER_VALIDATE_BOOL)) {
+                return true;
+            }
+        }
+
+        return $found ? false : null;
+    }
+
+    /** @return array<string, mixed>|null */
+    private function fetchClient(string $clientId): ?array
+    {
+        $clientId = trim($clientId);
+        if ($clientId === '' || preg_match('/^[A-Za-z0-9_-]{1,64}$/', $clientId) !== 1) {
             return null;
         }
 
@@ -121,6 +206,17 @@ final class InvoiceNinjaGateway
             return null;
         }
 
+        return $client;
+    }
+
+    /**
+     * @param array<string, mixed> $client
+     */
+    private function buildClientPortalUrl(
+        array $client,
+        ?string $preferredEmail,
+        ?string $baseUrl
+    ): ?string {
         $contacts = $client['contacts'] ?? [];
         if (!is_array($contacts) || $contacts === []) {
             return null;

@@ -3987,9 +3987,22 @@ $check(
     'Etapa 9: Config debe exponer las URLs externas de facturación y soporte, más la URL pública validada.'
 );
 $s9BillingView = (string) file_get_contents($root . '/portal-clientes/Views/billing.php');
+$s9BillingController = (string) file_get_contents($root . '/portal-clientes/Controllers/BillingController.php');
 $check(
     str_contains($s9BillingView, 'target="_blank"') && str_contains($s9BillingView, 'rel="noopener noreferrer"'),
     'Etapa 9: el enlace de facturación debe abrir en pestaña nueva y sin referrer.'
+);
+$check(
+    str_contains($s9BillingView, 'customer.billing.password_required')
+        && str_contains($s9BillingController, 'clientPortalAccess')
+        && str_contains($s9BillingController, 'billing_requires_password'),
+    'Facturación: el portal debe avisar cuando el acceso requiere usuario y contraseña.'
+);
+$commercialGatewayForPortal = (string) file_get_contents($root . '/src/Commercial/InvoiceNinjaGateway.php');
+$check(
+    str_contains($commercialGatewayForPortal, 'clientPortalPasswordRequired')
+        && str_contains($commercialGatewayForPortal, 'enable_client_portal_password'),
+    'Facturación: la puerta debe detectar la política de contraseña del portal externo.'
 );
 $check(
     !str_contains($s9BillingView, 'gestion.uriarte') && !str_contains($s9BillingView, 'Invoice Ninja'),
@@ -4059,9 +4072,10 @@ $s9Keys = [
     'customer.support.followup_email', 'customer.support.followup_portal',
     'customer.support.warning',
     'customer.billing.title', 'customer.billing.intro', 'customer.billing.open_portal',
-    'customer.billing.open_portal_hint', 'customer.billing.unavailable', 'customer.billing.no_prices',
+    'customer.billing.open_portal_hint', 'customer.billing.unavailable',
+    'customer.billing.password_required', 'customer.billing.no_prices',
 ];
-$check(count($s9Keys) === 62, 'Etapa 9: el bloque i18n debe tener 62 claves nuevas.');
+$check(count($s9Keys) === 63, 'Etapa 9: el bloque i18n debe tener 63 claves nuevas.');
 foreach (['es-AR', 'en', 'pt-BR'] as $s9Locale) {
     $s9Messages = \Symfony\Component\Yaml\Yaml::parseFile(
         $root . '/portal-clientes/translations/messages.' . $s9Locale . '.yaml'
@@ -5713,6 +5727,43 @@ $check(
         && !isset($feByKey['api.borrado'])
         && $feProductsMock->postCalls() === 0,
     'FE-14: productsByKey indexa por product_key, descarta borrados y no escribe.'
+);
+
+// Facturación: acceso passwordless solo cuando el portal externo no exige contraseña.
+$fePortalClient = [
+    'id' => 'CLI-PORTAL',
+    'company_id' => '1',
+    'is_deleted' => false,
+    'contacts' => [
+        ['contact_key' => 'portal_key_1234567890', 'email' => 'cliente@origen.test', 'is_primary' => true],
+    ],
+];
+$fePortalClosed = new MockInvoiceNinjaTransport([], [], [
+    ['id' => '1', 'settings' => ['enable_client_portal_password' => true]],
+], ['CLI-PORTAL' => $fePortalClient]);
+$fePortalClosedAccess = (new \OrigenSalud\Commercial\InvoiceNinjaGateway($fePortalClosed))
+    ->clientPortalAccess('CLI-PORTAL', 'cliente@origen.test', 'https://billing.test');
+$check(
+    $fePortalClosedAccess['password_required'] === true
+        && $fePortalClosedAccess['url'] === null,
+    'FE-17: con contraseña de portal activa no se expone el enlace con contact_key.'
+);
+$fePortalOpen = new MockInvoiceNinjaTransport([], [], [
+    ['id' => '1', 'settings' => ['enable_client_portal_password' => false]],
+], ['CLI-PORTAL' => $fePortalClient]);
+$fePortalOpenAccess = (new \OrigenSalud\Commercial\InvoiceNinjaGateway($fePortalOpen))
+    ->clientPortalAccess('CLI-PORTAL', 'cliente@origen.test', 'https://billing.test');
+$check(
+    $fePortalOpenAccess['password_required'] === false
+        && $fePortalOpenAccess['url'] === 'https://billing.test/client/key_login/portal_key_1234567890',
+    'FE-18: sin contraseña de portal se usa el acceso directo por contact_key.'
+);
+$fePortalJson = new MockInvoiceNinjaTransport([], [], [
+    ['id' => '1', 'settings' => '{"enable_client_portal_password":"1"}'],
+], ['CLI-PORTAL' => $fePortalClient]);
+$check(
+    (new \OrigenSalud\Commercial\InvoiceNinjaGateway($fePortalJson))->clientPortalPasswordRequired('1') === true,
+    'FE-19: la política de contraseña se interpreta también como JSON serializado.'
 );
 
 $feEnriched = \OrigenSalud\Commercial\ServiceRequestService::attachProducts(

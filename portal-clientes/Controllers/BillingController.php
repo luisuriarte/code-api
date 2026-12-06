@@ -24,6 +24,7 @@ final class BillingController
     {
         $context = AccessControl::requireOrganization();
         $billingUrl = Config::billingPortalUrl();
+        $billingRequiresPassword = false;
 
         if ($billingUrl !== null) {
             try {
@@ -33,13 +34,14 @@ final class BillingController
                     && is_string($link['invoice_ninja_client_id'] ?? null)
                     && $link['invoice_ninja_client_id'] !== ''
                 ) {
-                    $magicUrl = (new InvoiceNinjaGateway())->clientPortalUrl(
+                    $access = (new InvoiceNinjaGateway())->clientPortalAccess(
                         (string) $link['invoice_ninja_client_id'],
                         isset($context['user']['email']) ? (string) $context['user']['email'] : null,
                         (string) Config::invoiceNinja()['base_url']
                     );
-                    if ($magicUrl !== null) {
-                        $billingUrl = $magicUrl;
+                    $billingRequiresPassword = $access['password_required'] === true;
+                    if (!$billingRequiresPassword && $access['url'] !== null) {
+                        $billingUrl = $access['url'];
                     }
                 }
             } catch (\Throwable) {
@@ -52,6 +54,7 @@ final class BillingController
             'user' => $context['user'],
             'organization' => $context['organization'],
             'billing_url' => $billingUrl,
+            'billing_requires_password' => $billingRequiresPassword,
         ]);
     }
 }

@@ -269,6 +269,8 @@ PORTAL_CUSTOMER_SUPPORT_END_USER_PORTAL=false
 
 Las URLs se leen del entorno del servidor; nunca se derivan del `Host` de la petición ni se escriben en el repositorio. Facturación apunta a Invoice Ninja y soporte a la mesa de ayuda (`soporte.uriarte.ar`); ambos enlaces abren en una pestaña nueva. Las URLs públicas de documentación y contacto se construyen con el locale de la ruta y caracteres validados.
 
+Cuando la organización está vinculada a Invoice Ninja, facturación usa el acceso passwordless por `contact_key`. Si la empresa tiene activada la contraseña del portal de clientes (`enable_client_portal_password`), el portal no expone esa credencial y muestra un aviso genérico: el usuario debe ingresar con sus credenciales de facturación. Para obtener el acceso directo hay que desactivar esa opción en Invoice Ninja (Settings → Client Portal).
+
 En FreeScout el portal del cliente no es la raíz del dominio (esa raíz es el acceso del personal) sino el enlace único de cada buzón `/help/<id>`. `PORTAL_CUSTOMER_SUPPORT_URL` debe ser ese enlace completo, copiado de la configuración del buzón.
 
 El centro de soporte depende del módulo **End-User Portal** de FreeScout, que es adicional y debe verificarse en el servidor antes de publicar el enlace. Con `PORTAL_CUSTOMER_SUPPORT_END_USER_PORTAL=false` la página muestra el procedimiento por correo y el formulario de contacto, sin ofrecer un acceso que solo abriría la sesión del personal.

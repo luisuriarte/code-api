@@ -18,9 +18,15 @@ final class MockInvoiceNinjaTransport implements InvoiceNinjaTransport
     /**
      * @param list<array<string, mixed>> $clients
      * @param list<array<string, mixed>> $products
+     * @param list<array<string, mixed>> $portalCompanies
+     * @param array<string, array<string, mixed>> $portalClients
      */
-    public function __construct(private array $clients = [], private array $products = [])
-    {
+    public function __construct(
+        private array $clients = [],
+        private array $products = [],
+        private array $portalCompanies = [],
+        private array $portalClients = []
+    ) {
     }
 
     /** Cantidad de lecturas realizadas, para las pruebas. */
@@ -42,6 +48,19 @@ final class MockInvoiceNinjaTransport implements InvoiceNinjaTransport
         // Catálogo de productos: se devuelve tal como se cargó en la prueba.
         if ($path === '/products') {
             return ['ok' => true, 'status' => 200, 'data' => ['data' => $this->products], 'error' => null];
+        }
+
+        if ($path === '/companies') {
+            return ['ok' => true, 'status' => 200, 'data' => ['data' => $this->portalCompanies], 'error' => null];
+        }
+
+        if (preg_match('#^/clients/([^/]+)$#', $path, $matches) === 1) {
+            $clientId = rawurldecode($matches[1]);
+            if (isset($this->portalClients[$clientId]) && is_array($this->portalClients[$clientId])) {
+                return ['ok' => true, 'status' => 200, 'data' => ['data' => $this->portalClients[$clientId]], 'error' => null];
+            }
+
+            return ['ok' => false, 'status' => 404, 'data' => null, 'error' => 'mock_not_found'];
         }
 
         if ($path !== '/clients') {

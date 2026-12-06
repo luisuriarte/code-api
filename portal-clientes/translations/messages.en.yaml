@@ -258,4 +258,5 @@ customer.billing.intro: "Invoices, receipts and payments are managed in the Orig
 customer.billing.open_portal: "Open billing portal"
 customer.billing.open_portal_hint: "Opens in a new tab. Your session in this portal is not forwarded."
 customer.billing.unavailable: "The billing portal link is not configured on this server yet. Please ask the administrator."
+customer.billing.password_required: "The billing portal requires a username and password. If you don't have them, contact support."
 customer.billing.no_prices: "This portal shows no amounts and creates no invoices. Published prices are consulted on the public site."

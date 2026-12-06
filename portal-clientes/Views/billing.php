@@ -4,6 +4,7 @@
 /** @var string $locale */
 /** @var array<string, mixed> $organization */
 /** @var string|null $billing_url */
+/** @var bool $billing_requires_password */
 ?>
 <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
     <div>
@@ -26,6 +27,10 @@
             <p class="text-xs text-muted"><?= e((string) ($organization['display_name'] ?? $organization['legal_name'] ?? '')) ?></p>
         </div>
     </div>
+
+    <?php if ($billing_requires_password): ?>
+        <p class="mb-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-muted"><?= e($t('customer.billing.password_required')) ?></p>
+    <?php endif; ?>
 
     <?php if ($billing_url === null): ?>
         <p class="rounded-xl border border-dashed border-line bg-paper p-4 text-sm text-muted"><?= e($t('customer.billing.unavailable')) ?></p>

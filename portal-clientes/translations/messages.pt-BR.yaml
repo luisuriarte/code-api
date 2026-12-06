@@ -258,4 +258,5 @@ customer.billing.intro: "Faturas, comprovantes e pagamentos são gerenciados no 
 customer.billing.open_portal: "Abrir portal de faturamento"
 customer.billing.open_portal_hint: "Abre em uma nova aba. Sua sessão neste portal não é transmitida."
 customer.billing.unavailable: "O link para o portal de faturamento ainda não está configurado neste servidor. Consulte o administrador."
+customer.billing.password_required: "O portal de faturamento solicita usuário e senha. Se não as tiver, fale com o suporte."
 customer.billing.no_prices: "Este portal não mostra valores nem cria faturas. Os preços publicados são consultados no site público."
