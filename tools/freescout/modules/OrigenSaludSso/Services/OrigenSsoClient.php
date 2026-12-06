@@ -119,7 +119,8 @@ class OrigenSsoClient
         $raw = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curlErr = curl_error($ch);
-        curl_close($ch);
+        // curl_close() está obsoleto desde PHP 8.5 y no tiene efecto desde 8.0;
+        // el handle se libera al salir de scope.
 
         if ($raw === false) {
             return ['ok' => false, 'status' => 0, 'body' => '', 'error' => 'transport_error:' . $curlErr];
