@@ -23,6 +23,6 @@ Todos los secretos deben configurarse exclusivamente mediante variables de entor
 | `ORIGEN_SSO_SHARED_SECRET` | *(idéntico al de Origen Salud)* | Secreto HMAC-SHA256 compartido |
 | `ORIGEN_SSO_TIMEOUT` | `5` | Timeout HTTP S2S en segundos (2–15) |
 | `ORIGEN_SSO_SESSION_TTL` | `3600` | Expiración de la sesión de cliente en segundos |
-| `ORIGEN_SSO_MAILBOX_ID` | `1` | Buzón de FreeScout para tickets nuevos |
+| `ORIGEN_SSO_MAILBOX_ID` | `3` | **ID numérico** (PK de la tabla `mailboxes`) del buzón destino. Un correo o valor no numérico deja la creación de tickets en 503. |
 | `ORIGEN_SSO_PORTAL_URL` | `https://med.origen.ar/portal-clientes` | URL de retorno al cerrar sesión o ante error |
 | `ORIGEN_SSO_EXPECTED_ORIGIN` | `https://med.origen.ar` | Origen exacto permitido en el `POST /origen-sso/callback` (esquema + host + puerto, sin path) |

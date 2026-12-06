@@ -83,7 +83,8 @@ class TicketController extends Controller
             'body' => 'required|string|min:5|max:4000',
         ]);
 
-        $mailbox = Mailbox::find((int) config('origensaludsso.mailbox_id', 1));
+        $mailboxId = (int) config('origensaludsso.mailbox_id', 0);
+        $mailbox = $mailboxId > 0 ? Mailbox::find($mailboxId) : null;
         if (!$mailbox) {
             abort(503, 'Buzón de soporte no configurado.');
         }

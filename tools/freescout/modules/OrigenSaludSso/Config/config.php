@@ -8,7 +8,13 @@ return [
     'shared_secret' => (string) env('ORIGEN_SSO_SHARED_SECRET', ''),
     'timeout' => max(2, min(15, (int) env('ORIGEN_SSO_TIMEOUT', 5))),
     'session_ttl' => max(300, min(86400, (int) env('ORIGEN_SSO_SESSION_TTL', 3600))),
-    'mailbox_id' => max(1, (int) env('ORIGEN_SSO_MAILBOX_ID', 1)),
+    // 0 = sin configurar: se rechaza la creación de tickets (503) en vez de
+    // enviarlos silenciosamente a un buzón arbitrario.
+    'mailbox_id' => (static function (): int {
+        $raw = trim((string) env('ORIGEN_SSO_MAILBOX_ID', ''));
+
+        return ctype_digit($raw) && (int) $raw > 0 ? (int) $raw : 0;
+    })(),
     'portal_url' => rtrim((string) env('ORIGEN_SSO_PORTAL_URL', 'https://med.origen.ar/portal-clientes'), '/'),
     'expected_origin' => rtrim((string) env('ORIGEN_SSO_EXPECTED_ORIGIN', 'https://med.origen.ar'), '/'),
 ];
