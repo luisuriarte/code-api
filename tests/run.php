@@ -5390,10 +5390,12 @@ $check(
 );
 $check(
     !str_contains($auditRead('portal/Views/layouts/admin.php'), "'/admin/commercial'")
+        && str_contains($auditRead('portal/Views/layouts/admin.php'), "'/operaciones/commercial'")
+        && str_contains($auditRead('portal/Views/layouts/admin.php'), "'commercial.link.read'")
         && str_contains($auditRead('portal/Views/layouts/operaciones.php'), "'/operaciones/commercial'")
         && str_contains($commercialAdminControllerSource, "'/operaciones/commercial'")
         && !str_contains($commercialAdminControllerSource, "'/admin/commercial'"),
-    'La administración de catálogos no debe ofrecer el área comercial; su lugar es /operaciones.'
+    'El área comercial debe vivir en /operaciones y su acceso en el panel debe exigir commercial.link.read.'
 );
 $check(
     str_contains($auditRead('portal/Admin/AdminGuard.php'), "'/operaciones'")

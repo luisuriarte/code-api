@@ -64,6 +64,9 @@ $adminFlag = static fn (string $code): string => '<span class="inline-flex h-4 w
 
 $adminNav = $adminNav ?? [
     ['/admin', 'admin.home.title', 'layout-dashboard', null],
+    // Área comercial separada del gobierno de catálogos: solo se muestra a
+    // quienes tienen el permiso explícito (hoy, superadmin).
+    ['/operaciones/commercial', 'admin.operations.brand', 'briefcase', 'commercial.link.read'],
     ['/admin/uvr', 'admin.uvr.title', 'scale', 'catalog.view'],
     ['/admin/catalogs', 'admin.catalogs.title', 'library', 'catalog.view'],
     ['/admin/relations', 'admin.relations.nav', 'git-fork', 'catalog.view'],
