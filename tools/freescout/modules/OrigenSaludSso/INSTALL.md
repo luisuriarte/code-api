@@ -20,7 +20,17 @@
    php artisan freescout:clear-cache
    ```
 
-## 3. Actualización
+## 3. CSP del portal de Origen Salud (obligatorio)
+
+El flujo SSO usa una página intermedia en el portal que envía el ticket por `POST` a `https://soporte.uriarte.ar/origen-sso/callback`. La CSP del portal debe permitir ese destino en `form-action`:
+
+```nginx
+add_header Content-Security-Policy "... form-action 'self' https://soporte.uriarte.ar; ..." always;
+```
+
+Sin esto el navegador bloquea el envío del formulario y la pantalla queda en “Redirigiendo al portal de soporte…”, sin que FreeScout reciba el ticket. Si el dominio de soporte cambia, actualizar además `FREESCOUT_SSO_BASE_URL` y esta directiva.
+
+## 4. Actualización
 
 1. Reemplazar los archivos de `Modules/OrigenSaludSso` manteniendo `.env` intacto.
 2. Ejecutar:
@@ -29,7 +39,7 @@
    php artisan freescout:clear-cache
    ```
 
-## 4. Rollback del módulo
+## 5. Rollback del módulo
 
 1. Deshabilitar el módulo (`php artisan module:disable OrigenSaludSso`).
 2. Revertir la migración del módulo (`php artisan module:rollback OrigenSaludSso`). Solo elimina la tabla `origen_sso_identities` creada por el módulo; no toca conversaciones, clientes ni correos de FreeScout.
