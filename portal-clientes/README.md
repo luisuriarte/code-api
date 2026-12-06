@@ -242,7 +242,8 @@ Sin migración SQL de estructura: solo controladores, vistas, traducciones y rut
 | `/portal-clientes/{locale}/api` | Habilitaciones activas o suspendidas de la organización, con ruta y método reales. Enlaces a credenciales y documentación. Aviso honesto de consumo no disponible. |
 | `/portal-clientes/{locale}/documentation` | Enlace a la documentación pública de la API y, según permisos, a las credenciales. No duplica el contenido de `/docs`. |
 | `/portal-clientes/{locale}/support` | Enlace al formulario público de contacto y a la documentación. No crea tickets ni envía correo desde este portal. |
-| `/portal-clientes/{locale}/billing` | Enlace opcional al portal nativo de facturación, con `rel="noopener noreferrer"` y apertura en pestaña nueva. Sin importes ni creación de facturas. |
+| `/portal-clientes/{locale}/billing` | Página interna con el enlace opcional al portal nativo de facturación, con `rel="noopener noreferrer"` y apertura en pestaña nueva. Sin importes ni creación de facturas. |
+| `/portal-clientes/{locale}/billing/open` | Acceso directo del menú: resuelve el enlace de sesión por `contact_key` y redirige al portal externo. Si no hay vínculo, la empresa exige contraseña o la URL no es `https`, cae en la página interna con el aviso correspondiente. |
 
 `Consumo` queda deliberadamente fuera de la navegación hasta que exista medición real. Cobrar por consumo sin medición quedaría expuesto a facturación incorrecta.
 
@@ -267,7 +268,7 @@ PORTAL_CUSTOMER_SUPPORT_URL=
 PORTAL_CUSTOMER_SUPPORT_END_USER_PORTAL=false
 ```
 
-Las URLs se leen del entorno del servidor; nunca se derivan del `Host` de la petición ni se escriben en el repositorio. Facturación apunta a Invoice Ninja y soporte a la mesa de ayuda (`soporte.uriarte.ar`); ambos enlaces abren en una pestaña nueva. Las URLs públicas de documentación y contacto se construyen con el locale de la ruta y caracteres validados.
+Las URLs se leen del entorno del servidor; nunca se derivan del `Host` de la petición ni se escriben en el repositorio. El menú de facturación pasa por la ruta interna de acceso directo, que redirige al portal externo con el enlace de sesión; soporte abre la mesa de ayuda (`soporte.uriarte.ar`) en una pestaña nueva. Las URLs públicas de documentación y contacto se construyen con el locale de la ruta y caracteres validados.
 
 Cuando la organización está vinculada a Invoice Ninja, facturación usa el acceso passwordless por `contact_key`. Si la empresa tiene activada la contraseña del portal de clientes (`enable_client_portal_password`), el portal no expone esa credencial y muestra un aviso genérico: el usuario debe ingresar con sus credenciales de facturación. Para obtener el acceso directo hay que desactivar esa opción en Invoice Ninja (Settings → Client Portal).
 

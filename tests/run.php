@@ -4095,10 +4095,17 @@ $check(
     'Etapa 9: .env.example debe documentar las URLs externas y el módulo de soporte, sin valores reales.'
 );
 $check(
-    str_contains($s9Layout, 'Config::billingPortalUrl()')
+    str_contains($s9Layout, '/billing/open')
         && str_contains($s9Layout, 'Config::supportPortalUrl()')
         && str_contains($s9Layout, 'target="_blank" rel="noopener noreferrer"'),
-    'El menú del cliente debe abrir facturación y soporte externos en pestaña nueva cuando estén configurados.'
+    'El menú del cliente debe abrir facturación por la ruta de acceso directo y soporte externo en pestaña nueva.'
+);
+$check(
+    str_contains($s9Router, "'billing/open'")
+        && str_contains($s9BillingController, 'function open')
+        && str_contains($s9BillingController, "'direct'")
+        && str_contains($s9BillingController, "locale() . '/billing'"),
+    'Facturación: el acceso directo debe redirigir solo con un enlace utilizable y caer en la página interna.'
 );
 $s9Readme = (string) file_get_contents($root . '/portal-clientes/README.md');
 $check(

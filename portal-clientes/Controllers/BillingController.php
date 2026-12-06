@@ -9,6 +9,7 @@ use OrigenSalud\CustomerPortal\Config;
 use OrigenSalud\CustomerPortal\I18n\CustomerI18n;
 use OrigenSalud\CustomerPortal\Repositories\InvoiceNinjaLinkRepository;
 use OrigenSalud\CustomerPortal\Services\AccessControl;
+use OrigenSalud\CustomerPortal\Services\Http;
 use OrigenSalud\CustomerPortal\View;
 
 /**
@@ -23,8 +24,48 @@ final class BillingController
     public static function index(): void
     {
         $context = AccessControl::requireOrganization();
+        $access = self::resolvePortalAccess($context);
+
+        View::render('billing', [
+            'title' => CustomerI18n::t('customer.billing.title'),
+            'user' => $context['user'],
+            'organization' => $context['organization'],
+            'billing_url' => $access['url'],
+            'billing_requires_password' => $access['password_required'],
+        ]);
+    }
+
+    /**
+     * Acceso directo desde el menú: redirige al portal externo con el enlace
+     * de sesión del contacto. Si no hay enlace directo o la empresa exige
+     * contraseña, abre la página interna para mostrar el aviso correspondiente.
+     */
+    public static function open(): void
+    {
+        $context = AccessControl::requireOrganization();
+        $access = self::resolvePortalAccess($context);
+
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+
+        if ($access['direct']
+            && $access['url'] !== null
+            && str_starts_with($access['url'], 'https://')
+        ) {
+            Http::redirect($access['url']);
+        }
+
+        Http::redirect(CustomerI18n::locale() . '/billing');
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     * @return array{url: string|null, password_required: bool, direct: bool}
+     */
+    private static function resolvePortalAccess(array $context): array
+    {
         $billingUrl = Config::billingPortalUrl();
-        $billingRequiresPassword = false;
+        $requiresPassword = false;
+        $direct = false;
 
         if ($billingUrl !== null) {
             try {
@@ -39,9 +80,10 @@ final class BillingController
                         isset($context['user']['email']) ? (string) $context['user']['email'] : null,
                         (string) Config::invoiceNinja()['base_url']
                     );
-                    $billingRequiresPassword = $access['password_required'] === true;
-                    if (!$billingRequiresPassword && $access['url'] !== null) {
+                    $requiresPassword = $access['password_required'] === true;
+                    if (!$requiresPassword && $access['url'] !== null) {
                         $billingUrl = $access['url'];
+                        $direct = true;
                     }
                 }
             } catch (\Throwable) {
@@ -49,12 +91,10 @@ final class BillingController
             }
         }
 
-        View::render('billing', [
-            'title' => CustomerI18n::t('customer.billing.title'),
-            'user' => $context['user'],
-            'organization' => $context['organization'],
-            'billing_url' => $billingUrl,
-            'billing_requires_password' => $billingRequiresPassword,
-        ]);
+        return [
+            'url' => $billingUrl,
+            'password_required' => $requiresPassword,
+            'direct' => $direct,
+        ];
     }
 }

@@ -84,16 +84,21 @@ if (!$canCredentials) {
     ));
 }
 
-// Facturación y soporte abren su sistema especializado cuando el servidor
-// tiene la URL configurada; si no, se conserva la página informativa interna.
+// Facturación usa la ruta interna de acceso directo: resuelve el enlace de
+// sesión del cliente y evita pedir credenciales. Soporte abre su sistema
+// especializado cuando el servidor tiene la URL configurada; si no, se
+// conserva la página informativa interna.
 $supportUrl = Config::supportPortalUrl();
-$billingUrl = Config::billingPortalUrl();
-$navItems = array_map(static function (array $item) use ($supportUrl, $billingUrl): array {
-    $external = match ($item['key']) {
-        'customer.nav.support' => $supportUrl,
-        'customer.nav.billing' => $billingUrl,
-        default => null,
-    };
+$billingDirectUrl = $baseUrl . '/' . $locale . '/billing/open';
+$navItems = array_map(static function (array $item) use ($supportUrl, $billingDirectUrl): array {
+    if ($item['key'] === 'customer.nav.billing') {
+        $item['href'] = $billingDirectUrl;
+        $item['external'] = true;
+
+        return $item;
+    }
+
+    $external = $item['key'] === 'customer.nav.support' ? $supportUrl : null;
     $item['external'] = $external !== null;
     if ($external !== null) {
         $item['href'] = $external;
@@ -236,7 +241,7 @@ $navItems = array_map(static function (array $item) use ($supportUrl, $billingUr
             <?php endif; ?>
             <a class="transition hover:text-white" href="<?= e($baseUrl . '/' . $locale . '/documentation') ?>"><?= e($t('customer.nav.documentation')) ?></a>
             <a class="transition hover:text-white" href="<?= e($supportUrl ?? ($baseUrl . '/' . $locale . '/support')) ?>"<?= $supportUrl !== null ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= e($t('customer.nav.support')) ?></a>
-            <a class="transition hover:text-white" href="<?= e($billingUrl ?? ($baseUrl . '/' . $locale . '/billing')) ?>"<?= $billingUrl !== null ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= e($t('customer.nav.billing')) ?></a>
+            <a class="transition hover:text-white" href="<?= e($billingDirectUrl) ?>" target="_blank" rel="noopener noreferrer"><?= e($t('customer.nav.billing')) ?></a>
             <a class="transition hover:text-white" href="/<?= e($locale) ?>/"><?= e($t('customer.footer.public_site')) ?></a>
         </div>
         <span><?= e($t('customer.footer.note')) ?></span>

@@ -324,6 +324,20 @@ final class Router
             return;
         }
 
+        // Acceso directo a facturación: resuelve el enlace de sesión y redirige
+        // al portal externo; si no hay enlace utilizable cae en la página interna.
+        if ($section === 'billing/open') {
+            if ($method !== 'GET') {
+                Http::abort(404, 'errors/404');
+
+                return;
+            }
+
+            BillingController::open();
+
+            return;
+        }
+
         $customerPages = [
             'api' => ApiController::class,
             'documentation' => DocumentationController::class,
