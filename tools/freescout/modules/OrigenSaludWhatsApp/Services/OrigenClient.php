@@ -195,13 +195,82 @@ class OrigenClient
         }
 
         $decoded = json_decode((string) ($response['body'] ?? ''), true);
-        $remoteError = is_array($decoded) ? (string) ($decoded['error'] ?? '') : '';
+        $remoteError = '';
+        if (is_array($decoded)) {
+            $errField = $decoded['error'] ?? null;
+            if (is_string($errField)) {
+                $remoteError = $errField;
+            } elseif (is_array($errField)) {
+                $remoteError = (string) ($errField['code'] ?? $errField['message'] ?? '');
+            }
+        }
 
         return [
             'ok' => false,
             'status' => $status,
             'error' => $remoteError !== '' ? $remoteError : (string) ($response['error'] ?? 'outbound_dispatch_failed'),
         ];
+    }
+
+    /**
+     * Envía una alerta de ticket nuevo/respuesta hacia WHATSAPP_NOTIFY_TO en Origen Salud.
+     *
+     * @param array<string, mixed> $payload
+     * @return array{ok: bool, status: int, error: ?string}
+     */
+    public function sendTicketNotification(array $payload): array
+    {
+        $config = $this->config();
+        $secret = (string) ($config['shared_secret'] ?? '');
+        $audience = (string) ($config['audience'] ?? Signature::AUDIENCE);
+
+        if (empty($config['enabled']) || strlen($secret) < 32) {
+            return ['ok' => false, 'status' => 0, 'error' => 'integration_misconfigured'];
+        }
+
+        $text = trim((string) ($payload['text'] ?? ''));
+        if ($text === '') {
+            return ['ok' => false, 'status' => 0, 'error' => 'invalid_payload'];
+        }
+
+        $bodyPayload = [
+            'event_id' => 'notify_' . bin2hex(random_bytes(8)),
+            'direction' => 'notify',
+            'text' => $text,
+            'conversation_id' => (int) ($payload['conversation_id'] ?? 0),
+            'thread_id' => (int) ($payload['thread_id'] ?? 0),
+            'timestamp' => time(),
+        ];
+
+        $rawBody = json_encode($bodyPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (!is_string($rawBody)) {
+            return ['ok' => false, 'status' => 0, 'error' => 'payload_encoding_failed'];
+        }
+
+        $timestamp = (string) time();
+        $nonce = bin2hex(random_bytes(16));
+        $signature = self::signPayload($timestamp, $nonce, $audience, $rawBody, $secret);
+        $path = (string) ($config['outbound_path'] ?? '/v1/integrations/freescout/whatsapp/outbound');
+        if ($path === '' || $path[0] !== '/') {
+            $path = '/v1/integrations/freescout/whatsapp/outbound';
+        }
+
+        return $this->dispatchOutboundEvent([
+            'ok' => true,
+            'error' => null,
+            'path' => $path,
+            'body' => $rawBody,
+            'headers' => [
+                'Content-Type: application/json',
+                'Accept: application/json',
+                'User-Agent: OrigenSalud-WhatsApp-Module/0.1',
+                'X-Origen-Timestamp: ' . $timestamp,
+                'X-Origen-Nonce: ' . $nonce,
+                'X-Origen-Audience: ' . $audience,
+                'X-Origen-Signature: ' . $signature,
+                'X-Origen-Event-Id: ' . $bodyPayload['event_id'],
+            ],
+        ]);
     }
 
     /** @return array<string, mixed> */

@@ -92,8 +92,34 @@ final class FreeScoutWhatsAppOutboundController
             Response::error('invalid_json', 'JSON inválido.', 400, null, $request->requestId);
         }
 
-        $target = trim((string) ($payload['chat_id'] ?? $payload['phone'] ?? ''));
+        $direction = trim((string) ($payload['direction'] ?? 'outbound'));
         $text = trim((string) ($payload['text'] ?? ''));
+
+        if ($direction === 'notify') {
+            if ($text === '') {
+                Response::error('invalid_payload', 'Falta texto de notificación.', 422, null, $request->requestId);
+            }
+
+            $notified = OpenWaClient::notify($text);
+            if (empty($notified['ok'])) {
+                error_log(sprintf(
+                    '[origen-api] request_id=%s freescout_whatsapp_notify failed error=%s',
+                    $request->requestId,
+                    (string) ($notified['error'] ?? 'unknown')
+                ));
+                Response::error('openwa_delivery_failed', 'No se pudo enviar la notificación por WhatsApp.', 502, null, $request->requestId);
+            }
+
+            Response::json([
+                'ok' => true,
+                'status' => 'notified',
+                'request_id' => $request->requestId,
+            ], 200, [
+                'X-Request-Id' => $request->requestId,
+            ]);
+        }
+
+        $target = trim((string) ($payload['chat_id'] ?? $payload['phone'] ?? ''));
         if ($target === '' || $text === '') {
             Response::error('invalid_payload', 'Faltan destinatario o texto.', 422, null, $request->requestId);
         }

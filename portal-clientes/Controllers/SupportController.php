@@ -14,6 +14,7 @@ use OrigenSalud\CustomerPortal\Services\FreeScoutService;
 use OrigenSalud\CustomerPortal\Services\Http;
 use OrigenSalud\CustomerPortal\Services\SsoService;
 use OrigenSalud\CustomerPortal\View;
+use OrigenSalud\Portal\Services\OpenWaClient;
 
 /** Etapa 9 + API FreeScout: canal de soporte y tickets embebidos por cliente. */
 final class SupportController
@@ -105,6 +106,13 @@ final class SupportController
             $createdId !== null ? (string) $createdId : null,
             'success'
         );
+        self::notifySupportWhatsApp(
+            'Nuevo ticket de soporte'
+            . ($result['number'] !== null ? ' #' . $result['number'] : '')
+            . "\nCliente: " . (string) ($user['full_name'] ?? '') . ' (' . (string) ($user['email'] ?? '') . ')'
+            . "\nAsunto: " . $subject
+            . "\n" . mb_substr($message, 0, 500)
+        );
         CustomerSession::set('support_flash', [
             'ok' => true,
             'message' => 'Ticket creado correctamente' . ($result['number'] !== null ? ' (#' . $result['number'] . ')' : '') . '.',
@@ -140,6 +148,11 @@ final class SupportController
         }
 
         AuditRepository::record((int) $user['user_id'], $orgId, 'support.ticket_replied', 'support', (string) $ticketId, 'success');
+        self::notifySupportWhatsApp(
+            'Nueva respuesta en ticket #' . $ticketId
+            . "\nCliente: " . (string) ($user['full_name'] ?? '') . ' (' . (string) ($user['email'] ?? '') . ')'
+            . "\n" . mb_substr($message, 0, 500)
+        );
         CustomerSession::set('support_flash', ['ok' => true, 'message' => 'Respuesta enviada correctamente.']);
         Http::redirect($locale . '/support?ticket=' . $ticketId);
     }
@@ -199,5 +212,31 @@ final class SupportController
         }
 
         echo json_encode(['ok' => false, 'error' => $result['error'] ?? 'unauthorized'], JSON_UNESCAPED_UNICODE);
+    }
+
+    /** Envía alerta no bloqueante por WhatsApp (WHATSAPP_NOTIFY_TO) cuando OpenWA está configurado. */
+    private static function notifySupportWhatsApp(string $message): void
+    {
+        try {
+            $root = defined('BASE_PATH') ? BASE_PATH : dirname(__DIR__, 2);
+            if (!class_exists(\OrigenSalud\Portal\Config::class) && is_file($root . '/portal/Config.php')) {
+                require_once $root . '/portal/Config.php';
+            }
+            if (!class_exists(\OrigenSalud\Portal\Services\HttpClient::class) && is_file($root . '/portal/Services/HttpClient.php')) {
+                require_once $root . '/portal/Services/HttpClient.php';
+            }
+            if (!class_exists(OpenWaClient::class) && is_file($root . '/portal/Services/OpenWaClient.php')) {
+                require_once $root . '/portal/Services/OpenWaClient.php';
+            }
+
+            if (class_exists(OpenWaClient::class) && OpenWaClient::configured()) {
+                $notify = OpenWaClient::notify($message);
+                if (empty($notify['ok'])) {
+                    error_log('[support-whatsapp] notify failed: ' . (string) ($notify['error'] ?? 'unknown'));
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log('[support-whatsapp] exception: ' . $e->getMessage());
+        }
     }
 }

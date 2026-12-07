@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 use OrigenSalud\Api\Config\Database;
 use OrigenSalud\Api\Controllers\ConceptController;
+use OrigenSalud\Api\Controllers\FreeScoutWhatsAppOutboundController;
 use OrigenSalud\Api\Controllers\OpenWaWebhookController;
 use OrigenSalud\Api\Http\ApiException;
 use OrigenSalud\Api\Http\ApiKeyAuthenticator;

@@ -59,7 +59,10 @@ final class CurlTransport
         $response = curl_exec($handle);
         $error = curl_error($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-        curl_close($handle);
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($handle);
+        }
+        unset($handle);
 
         if ($response === false) {
             return [
