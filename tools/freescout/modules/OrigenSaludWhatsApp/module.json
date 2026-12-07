@@ -1,0 +1,18 @@
+{
+    "name": "OrigenSaludWhatsApp",
+    "alias": "origensaludwhatsapp",
+    "description": "Canal WhatsApp para FreeScout a través de Origen Salud (OpenWA). No contiene credenciales de OpenWA.",
+    "keywords": ["whatsapp", "origen-salud", "openwa", "chat"],
+    "version": "0.1.0",
+    "author": "Origen Salud",
+    "active": 0,
+    "order": 0,
+    "providers": [
+        "Modules\\OrigenSaludWhatsApp\\Providers\\OrigenSaludWhatsAppServiceProvider"
+    ],
+    "aliases": {},
+    "files": [
+        "start.php"
+    ],
+    "requires": []
+}

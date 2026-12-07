@@ -6092,6 +6092,771 @@ $check(
     'SSO-14: la migración crea tablas/grants y el rollback las elimina.'
 );
 
+// ---------------------------------------------------------------------------
+// WhatsApp <-> Origen Salud <-> FreeScout (Fase 2).
+// ---------------------------------------------------------------------------
+
+require_once $root . '/portal/Config.php';
+require_once $root . '/portal/Services/OpenWaClient.php';
+require_once $root . '/portal/Services/FreeScoutWhatsAppGateway.php';
+
+$openWaModuleDir = $root . '/tools/freescout/modules/OrigenSaludWhatsApp';
+foreach ([
+    'Support/Signature.php',
+    'Support/Phone.php',
+    'Support/EventId.php',
+    'Services/ReplyClassifier.php',
+    'Services/ReplyHook.php',
+    'Services/InboundRequestValidator.php',
+] as $moduleFile) {
+    require_once $openWaModuleDir . '/' . $moduleFile;
+}
+
+use OrigenSalud\Portal\Config as PortalConfig;
+use OrigenSalud\Portal\Services\FreeScoutWhatsAppGateway;
+use OrigenSalud\Portal\Services\OpenWaClient;
+use Modules\OrigenSaludWhatsApp\Services\InboundRequestValidator;
+use Modules\OrigenSaludWhatsApp\Services\ReplyClassifier;
+use Modules\OrigenSaludWhatsApp\Services\ReplyHook;
+use Modules\OrigenSaludWhatsApp\Support\EventId;
+use Modules\OrigenSaludWhatsApp\Support\Phone;
+use Modules\OrigenSaludWhatsApp\Support\Signature;
+
+$applyEnv = static function (array $pairs, callable $callback) {
+    $backup = [];
+    foreach (array_keys($pairs) as $key) {
+        $backup[$key] = [
+            'env' => array_key_exists($key, $_ENV) ? $_ENV[$key] : null,
+            'server' => array_key_exists($key, $_SERVER) ? $_SERVER[$key] : null,
+            'getenv' => getenv($key),
+        ];
+    }
+
+    foreach ($pairs as $key => $value) {
+        if ($value === null) {
+            unset($_ENV[$key], $_SERVER[$key]);
+            putenv($key);
+        } else {
+            $_ENV[$key] = $value;
+            $_SERVER[$key] = $value;
+            putenv($key . '=' . $value);
+        }
+    }
+
+    try {
+        return $callback();
+    } finally {
+        foreach ($backup as $key => $previous) {
+            if ($previous['env'] === null) {
+                unset($_ENV[$key]);
+            } else {
+                $_ENV[$key] = $previous['env'];
+            }
+
+            if ($previous['server'] === null) {
+                unset($_SERVER[$key]);
+            } else {
+                $_SERVER[$key] = $previous['server'];
+            }
+
+            if ($previous['getenv'] === false) {
+                putenv($key);
+            } else {
+                putenv($key . '=' . $previous['getenv']);
+            }
+        }
+    }
+};
+
+$openWaBaseEnv = [
+    'OPENWA_ENABLED' => 'true',
+    'OPENWA_BASE_URL' => 'https://wa.example.test',
+    'OPENWA_API_URL' => null,
+    'OPENWA_API_KEY' => 'test-key',
+    'OPENWA_SESSION_ID' => 'session-1',
+    'OPENWA_TIMEOUT' => '10',
+    'OPENWA_VERIFY_TLS' => 'true',
+];
+
+$configPrecedence = $applyEnv(array_merge($openWaBaseEnv, [
+    'OPENWA_ENABLED' => null,
+    'OPENWA_BASE_URL' => 'https://wa.example.test/api/',
+    'OPENWA_API_URL' => 'https://legacy.example.test',
+    'OPENWA_TIMEOUT' => '999',
+    'OPENWA_VERIFY_TLS' => 'false',
+]), static function (): array {
+    return PortalConfig::openWa();
+});
+$check(
+    $configPrecedence['base_url'] === 'https://wa.example.test'
+        && $configPrecedence['url'] === 'https://wa.example.test'
+        && $configPrecedence['enabled'] === true
+        && $configPrecedence['timeout'] === 60
+        && $configPrecedence['verify_tls'] === false,
+    'WA-1: OPENWA_BASE_URL gana sobre OPENWA_API_URL, quita /api y respeta timeout/TLS.'
+);
+
+$configLegacy = $applyEnv(array_merge($openWaBaseEnv, [
+    'OPENWA_ENABLED' => null,
+    'OPENWA_BASE_URL' => '',
+    'OPENWA_API_URL' => 'https://legacy.example.test/api',
+]), static function (): array {
+    return PortalConfig::openWa();
+});
+$check(
+    $configLegacy['base_url'] === 'https://legacy.example.test'
+        && $configLegacy['enabled'] === true,
+    'WA-2: sin OPENWA_BASE_URL se conserva el comportamiento legacy.'
+);
+
+$configDisabled = $applyEnv(array_merge($openWaBaseEnv, [
+    'OPENWA_ENABLED' => 'false',
+]), static function (): array {
+    return PortalConfig::openWa();
+});
+$check(
+    $configDisabled['enabled'] === false,
+    'WA-3: OPENWA_ENABLED=false desactiva aunque haya URL, key y sesión.'
+);
+
+$freeScoutConfig = $applyEnv([
+    'FREESCOUT_WHATSAPP_ENABLED' => 'true',
+    'FREESCOUT_WHATSAPP_BASE_URL' => 'https://soporte.example.test/',
+    'FREESCOUT_WHATSAPP_SHARED_SECRET' => str_repeat('x', 64),
+    'FREESCOUT_WHATSAPP_MAILBOX_ID' => '1',
+    'FREESCOUT_WHATSAPP_DEFAULT_USER_ID' => '7',
+    'FREESCOUT_WHATSAPP_WEBHOOK_PATH' => 'origen-whatsapp/inbound',
+    'FREESCOUT_WHATSAPP_TIMEOUT' => '99',
+], static function (): array {
+    return PortalConfig::freeScoutWhatsApp();
+});
+$check(
+    $freeScoutConfig['enabled'] === true
+        && $freeScoutConfig['webhook_path'] === '/origen-whatsapp/inbound'
+        && $freeScoutConfig['status_path'] === '/origen-whatsapp/status'
+        && $freeScoutConfig['health_path'] === '/origen-whatsapp/health'
+        && $freeScoutConfig['mailbox_id'] === 1
+        && $freeScoutConfig['default_user_id'] === 7
+        && $freeScoutConfig['timeout'] === 30,
+    'WA-4: la configuración del gateway FreeScout normaliza rutas y límites.'
+);
+
+$healthOk = $applyEnv($openWaBaseEnv, static function (): array {
+    return OpenWaClient::healthCheck(static function (): array {
+        return ['ok' => true, 'status' => 200, 'body' => '{"status":"ok"}', 'error' => null];
+    });
+});
+$check(
+    $healthOk['ok'] === true && $healthOk['state'] === 'healthy',
+    'WA-5: OpenWA health correcto se informa como healthy.'
+);
+
+$healthDisabled = $applyEnv(array_merge($openWaBaseEnv, ['OPENWA_ENABLED' => 'false']), static function (): array {
+    return OpenWaClient::healthCheck(static function (): array {
+        return ['ok' => true, 'status' => 200, 'body' => '{"status":"ok"}', 'error' => null];
+    });
+});
+$check(
+    $healthDisabled['ok'] === false && $healthDisabled['error'] === 'openwa_disabled',
+    'WA-6: OpenWA deshabilitado no realiza peticiones y devuelve openwa_disabled.'
+);
+
+$sessionCapture = [];
+$sessionStatus = $applyEnv($openWaBaseEnv, static function () use (&$sessionCapture): array {
+    return OpenWaClient::getSessionStatus('', static function ($method, $url, $headers, $body, $timeout, $verifyTls) use (&$sessionCapture): array {
+        $sessionCapture = compact('method', 'url', 'headers', 'body', 'timeout', 'verifyTls');
+
+        return ['ok' => true, 'status' => 200, 'body' => '{"status":"CONNECTED"}', 'error' => null];
+    });
+});
+$check(
+    $sessionStatus['ok'] === true
+        && $sessionStatus['state'] === 'connected'
+        && $sessionCapture['method'] === 'GET'
+        && str_ends_with($sessionCapture['url'], '/api/sessions/session-1/status')
+        && in_array('X-API-Key: test-key', $sessionCapture['headers'], true),
+    'WA-7: el estado de sesión usa /api/sessions/{id}/status con X-API-Key.'
+);
+
+$sendCapture = [];
+$sendResult = $applyEnv($openWaBaseEnv, static function () use (&$sendCapture): array {
+    return OpenWaClient::sendTextMessage('5491123456789', 'Hola', [], static function ($method, $url, $headers, $body, $timeout, $verifyTls) use (&$sendCapture): array {
+        $sendCapture = compact('method', 'url', 'headers', 'body', 'timeout', 'verifyTls');
+
+        return ['ok' => true, 'status' => 201, 'body' => '{"messageId":"m-1"}', 'error' => null];
+    });
+});
+$sentPayload = json_decode((string) $sendCapture['body'], true);
+$check(
+    $sendResult['ok'] === true
+        && $sendResult['accepted'] === true
+        && $sendResult['state'] === OpenWaClient::STATE_ACCEPTED
+        && $sendResult['state'] !== OpenWaClient::STATE_DELIVERED
+        && $sendResult['message_id'] === 'm-1'
+        && str_ends_with($sendCapture['url'], '/api/sessions/session-1/messages/send-text')
+        && $sentPayload === ['chatId' => '5491123456789@c.us', 'text' => 'Hola'],
+    'WA-8: HTTP 201 se interpreta como aceptado (no entregado) con payload {chatId,text}.'
+);
+
+$sendUnauthorized = $applyEnv($openWaBaseEnv, static function (): array {
+    return OpenWaClient::sendTextMessage('5491123456789', 'Hola', [], static function (): array {
+        return ['ok' => false, 'status' => 401, 'body' => '{}', 'error' => null];
+    });
+});
+$check(
+    $sendUnauthorized['ok'] === false && $sendUnauthorized['error'] === 'openwa_unauthorized',
+    'WA-9: un 401 de OpenWA se normaliza como openwa_unauthorized.'
+);
+
+$sendServerError = $applyEnv($openWaBaseEnv, static function (): array {
+    return OpenWaClient::sendTextMessage('5491123456789', 'Hola', [], static function (): array {
+        return ['ok' => false, 'status' => 500, 'body' => '{"message":"boom"}', 'error' => null];
+    });
+});
+$check(
+    $sendServerError['ok'] === false && $sendServerError['error'] === 'openwa_rejected',
+    'WA-10: un HTTP inesperado de OpenWA se normaliza sin filtrar el cuerpo.'
+);
+
+$sendTimeout = $applyEnv($openWaBaseEnv, static function (): array {
+    return OpenWaClient::sendTextMessage('5491123456789', 'Hola', [], static function (): array {
+        return ['ok' => false, 'status' => 0, 'body' => '', 'error' => 'timeout'];
+    });
+});
+$check(
+    $sendTimeout['ok'] === false && $sendTimeout['error'] === 'openwa_unreachable',
+    'WA-11: un timeout de OpenWA se normaliza como openwa_unreachable.'
+);
+
+$missingKey = $applyEnv(array_merge($openWaBaseEnv, ['OPENWA_API_KEY' => '']), static function (): array {
+    return OpenWaClient::getSessionStatus();
+});
+$check(
+    $missingKey['ok'] === false && $missingKey['error'] === 'openwa_missing_api_key',
+    'WA-12: sin API key no se intenta operar contra OpenWA.'
+);
+
+$check(
+    OpenWaClient::normalizeChatId('11 2345-6789') === '541123456789@c.us'
+        && OpenWaClient::normalizeChatId('5491123456789@c.us') === '5491123456789@c.us'
+        && OpenWaClient::normalizeChatId('12345678901234567890@g.us') === '12345678901234567890@g.us'
+        && OpenWaClient::normalizeChatId('123') === ''
+        && OpenWaClient::mapAckState('delivered') === OpenWaClient::STATE_DELIVERED
+        && OpenWaClient::mapAckState('desconocido') === OpenWaClient::STATE_ACCEPTED,
+    'WA-13: chatIds y estados ack se normalizan de forma explícita.'
+);
+
+$gatewaySecret = str_repeat('g', 64);
+$gatewayConfig = [
+    'enabled' => true,
+    'base_url' => 'https://soporte.example.test',
+    'shared_secret' => $gatewaySecret,
+    'webhook_path' => '/origen-whatsapp/inbound',
+    'status_path' => '/origen-whatsapp/status',
+    'health_path' => '/origen-whatsapp/health',
+    'audience' => 'origen-whatsapp-v1',
+    'timeout' => 5,
+];
+$gatewayInbound = [
+    'event_id' => 'evt-2026-0001',
+    'provider' => 'openwa',
+    'direction' => 'inbound',
+    'message_id' => 'wamid.1',
+    'chat_id' => '5491123456789@c.us',
+    'phone' => '5491123456789',
+    'sender_name' => 'Cliente',
+    'message_type' => 'text',
+    'text' => 'Hola',
+    'timestamp' => time(),
+];
+
+$gatewayCapture = [];
+$gateway = new FreeScoutWhatsAppGateway(static function ($method, $url, $headers, $body, $timeout, $verifyTls) use (&$gatewayCapture): array {
+    $gatewayCapture = compact('method', 'url', 'headers', 'body', 'timeout', 'verifyTls');
+
+    return ['ok' => true, 'status' => 202, 'body' => '{"ok":true,"status":"accepted"}', 'error' => null];
+}, $gatewayConfig);
+
+$gatewayResult = $gateway->sendInboundMessage($gatewayInbound);
+$gatewayHeaderMap = [];
+foreach ($gatewayCapture['headers'] as $headerLine) {
+    $parts = explode(':', $headerLine, 2);
+    if (count($parts) === 2) {
+        $gatewayHeaderMap[strtolower(trim($parts[0]))] = trim($parts[1]);
+    }
+}
+$expectedGatewaySignature = FreeScoutWhatsAppGateway::signPayload(
+    $gatewayHeaderMap['x-origen-timestamp'] ?? '',
+    $gatewayHeaderMap['x-origen-nonce'] ?? '',
+    $gatewayHeaderMap['x-origen-audience'] ?? '',
+    (string) $gatewayCapture['body'],
+    $gatewaySecret
+);
+$check(
+    $gatewayResult['ok'] === true
+        && $gatewayResult['status'] === 202
+        && $gateway->configured() === true
+        && $gatewayCapture['method'] === 'POST'
+        && $gatewayCapture['url'] === 'https://soporte.example.test/origen-whatsapp/inbound'
+        && ($gatewayHeaderMap['x-origen-signature'] ?? '') === $expectedGatewaySignature
+        && !isset($gatewayHeaderMap['x-api-key'])
+        && str_contains((string) $gatewayCapture['body'], '"event_id":"evt-2026-0001"'),
+    'WA-14: el gateway firma el cuerpo exacto con HMAC y no envía credenciales de OpenWA.'
+);
+
+$gatewayHealthCapture = [];
+$gatewayHealth = new FreeScoutWhatsAppGateway(static function ($method, $url, $headers, $body, $timeout, $verifyTls) use (&$gatewayHealthCapture): array {
+    $gatewayHealthCapture = compact('method', 'url', 'headers', 'body', 'timeout', 'verifyTls');
+
+    return ['ok' => true, 'status' => 200, 'body' => '{"ok":true}', 'error' => null];
+}, $gatewayConfig);
+$gatewayHealthResult = $gatewayHealth->healthCheck();
+$gatewayHealthHeaders = [];
+foreach ($gatewayHealthCapture['headers'] as $headerLine) {
+    $parts = explode(':', $headerLine, 2);
+    if (count($parts) === 2) {
+        $gatewayHealthHeaders[strtolower(trim($parts[0]))] = trim($parts[1]);
+    }
+}
+$check(
+    $gatewayHealthResult['ok'] === true
+        && $gatewayHealthCapture['method'] === 'GET'
+        && $gatewayHealthCapture['body'] === null
+        && $gatewayHealthCapture['url'] === 'https://soporte.example.test/origen-whatsapp/health'
+        && ($gatewayHealthHeaders['x-origen-signature'] ?? '') === FreeScoutWhatsAppGateway::signPayload(
+            $gatewayHealthHeaders['x-origen-timestamp'] ?? '',
+            $gatewayHealthHeaders['x-origen-nonce'] ?? '',
+            $gatewayHealthHeaders['x-origen-audience'] ?? '',
+            '',
+            $gatewaySecret
+        ),
+    'WA-15: healthCheck firma un GET con cuerpo vacío.'
+);
+
+$gatewayStatusResult = (new FreeScoutWhatsAppGateway(static function (): array {
+    return ['ok' => true, 'status' => 202, 'body' => '{"ok":true}', 'error' => null];
+}, $gatewayConfig))->updateMessageStatus([
+    'event_id' => 'evt-status-1',
+    'message_id' => 'm-1',
+    'state' => 'delivered',
+]);
+$check(
+    $gatewayStatusResult['ok'] === true && $gatewayStatusResult['status'] === 202,
+    'WA-16: updateMessageStatus acepta estados del contrato.'
+);
+
+$gatewayInvalidPayload = (new FreeScoutWhatsAppGateway(static function (): array {
+    throw new \RuntimeException('no debe llamarse');
+}, $gatewayConfig))->sendInboundMessage(['provider' => 'openwa']);
+$check(
+    $gatewayInvalidPayload['ok'] === false && $gatewayInvalidPayload['error'] === 'invalid_payload',
+    'WA-17: un payload entrante incompleto se rechaza antes de emitir la petición.'
+);
+
+$gatewayErrorCases = [
+    ['ok' => false, 'status' => 0, 'body' => '', 'error' => 'timeout', 'expected' => 'freescout_whatsapp_unreachable'],
+    ['ok' => false, 'status' => 401, 'body' => '', 'error' => null, 'expected' => 'freescout_whatsapp_auth_failed'],
+    ['ok' => false, 'status' => 409, 'body' => '', 'error' => null, 'expected' => 'freescout_whatsapp_replay_detected'],
+    ['ok' => false, 'status' => 413, 'body' => '', 'error' => null, 'expected' => 'freescout_whatsapp_payload_too_large'],
+    ['ok' => false, 'status' => 422, 'body' => '', 'error' => null, 'expected' => 'freescout_whatsapp_invalid_payload'],
+    ['ok' => false, 'status' => 429, 'body' => '', 'error' => null, 'expected' => 'freescout_whatsapp_rate_limited'],
+    ['ok' => false, 'status' => 500, 'body' => '', 'error' => null, 'expected' => 'freescout_whatsapp_remote_error'],
+];
+$gatewayErrorOk = true;
+foreach ($gatewayErrorCases as $case) {
+    $response = [
+        'ok' => $case['ok'],
+        'status' => $case['status'],
+        'body' => $case['body'],
+        'error' => $case['error'],
+    ];
+    $result = (new FreeScoutWhatsAppGateway(static function () use ($response): array {
+        return $response;
+    }, $gatewayConfig))->healthCheck();
+
+    if (($result['error'] ?? null) !== $case['expected']) {
+        $gatewayErrorOk = false;
+    }
+}
+$check($gatewayErrorOk, 'WA-18: los errores HTTP/timeout del gateway se normalizan por categoría.');
+
+$gatewayPathGuard = (new FreeScoutWhatsAppGateway(static function (): array {
+    throw new \RuntimeException('no debe llamarse');
+}, $gatewayConfig))->sendAuthenticatedRequest('GET', '/../etc/passwd');
+$gatewayMethodGuard = (new FreeScoutWhatsAppGateway(static function (): array {
+    throw new \RuntimeException('no debe llamarse');
+}, $gatewayConfig))->sendAuthenticatedRequest('PUT', '/origen-whatsapp/health');
+$check(
+    $gatewayPathGuard['error'] === 'invalid_path'
+        && $gatewayMethodGuard['error'] === 'invalid_method',
+    'WA-19: el gateway rechaza rutas relativas y métodos no permitidos.'
+);
+
+$gatewayNotConfigured = (new FreeScoutWhatsAppGateway(static function (): array {
+    return ['ok' => true, 'status' => 200, 'body' => '{}', 'error' => null];
+}, array_merge($gatewayConfig, ['shared_secret' => 'corto'])))->healthCheck();
+$check(
+    $gatewayNotConfigured['error'] === 'freescout_whatsapp_not_configured',
+    'WA-20: un secreto corto deja el gateway no configurado (fail closed).'
+);
+
+$signatureTimestamp = (string) time();
+$signatureNonce = bin2hex(random_bytes(16));
+$signatureAudience = 'origen-whatsapp-v1';
+$signatureBody = '{"event_id":"evt-1"}';
+$signatureValue = Signature::sign($signatureTimestamp, $signatureNonce, $signatureAudience, $signatureBody, $gatewaySecret);
+$check(
+    $signatureValue === hash_hmac('sha256', $signatureTimestamp . "\n" . $signatureNonce . "\n" . $signatureAudience . "\n" . $signatureBody, $gatewaySecret)
+        && Signature::verify($signatureValue, $signatureTimestamp, $signatureNonce, $signatureAudience, $signatureBody, $gatewaySecret) === true
+        && Signature::verify(str_repeat('0', 64), $signatureTimestamp, $signatureNonce, $signatureAudience, $signatureBody, $gatewaySecret) === false
+        && Signature::verify($signatureValue, $signatureTimestamp, $signatureNonce, 'otra-audiencia', $signatureBody, $gatewaySecret) === false,
+    'WA-21: la firma canónica del módulo coincide con el gateway y falla cerrado.'
+);
+
+$check(
+    Phone::normalize('11 2345-6789') === '541123456789'
+        && Phone::normalize('+54 9 11 2345-6789') === '5491123456789'
+        && Phone::fromChatId('5491123456789@c.us') === '5491123456789'
+        && Phone::isValidE164('5491123456789')
+        && !Phone::isValidE164('012345'),
+    'WA-22: teléfonos y chatIds se normalizan para asociar clientes por número.'
+);
+
+$uuid = EventId::uuidV4();
+$check(
+    EventId::isValid($uuid)
+        && EventId::isValid('evt-2026-0001')
+        && !EventId::isValid('../event'),
+    'WA-23: los identificadores de evento son únicos y acotados.'
+);
+
+$classifyCases = [
+    [['type' => 2, 'state' => 2, 'body' => 'Hola'], true, 'ok'],
+    [['type' => 3, 'state' => 2, 'body' => 'Nota'], false, 'internal_note'],
+    [['type' => 8, 'state' => 2, 'body' => 'chat'], false, 'system_message'],
+    [['type' => 4, 'state' => 2, 'body' => 'line'], false, 'system_message'],
+    [['type' => 2, 'state' => 1, 'body' => 'borrador'], false, 'draft'],
+    [['type' => 2, 'state' => 2, 'body' => 'Hola', 'meta' => ['origen_wa_origin' => 1]], false, 'module_origin'],
+    [['type' => 2, 'state' => 2, 'body' => '<p></p>'], false, 'empty'],
+    [['type' => 1, 'state' => 2, 'body' => 'cliente'], false, 'not_public_reply'],
+];
+$classifyOk = true;
+foreach ($classifyCases as [$descriptor, $expectedOk, $expectedReason]) {
+    $verdict = ReplyClassifier::classify($descriptor);
+    if ($verdict['ok'] !== $expectedOk || $verdict['reason'] !== $expectedReason) {
+        $classifyOk = false;
+    }
+}
+$check($classifyOk, 'WA-24: solo respuestas públicas de agente son elegibles para salida.');
+
+$whatsAppChat = new class {
+    public $channel = 'whatsapp';
+
+    public function isChat(): bool
+    {
+        return true;
+    }
+};
+$whatsAppNonChat = new class {
+    public $channel = 'whatsapp';
+
+    public function isChat(): bool
+    {
+        return false;
+    }
+};
+$emailConversation = new class {
+    public $channel = 'email';
+
+    public function isChat(): bool
+    {
+        return false;
+    }
+};
+$check(
+    ReplyHook::skipSendReply(false, $whatsAppChat) === false
+        && ReplyHook::skipSendReply(false, $whatsAppNonChat) === true
+        && ReplyHook::skipSendReply(false, $emailConversation) === false
+        && ReplyHook::skipSendReply(true, $emailConversation) === true,
+    'WA-25: el filtro de supresión nunca corta el chat de WhatsApp y protege el correo.'
+);
+
+$inboundSecret = str_repeat('i', 64);
+$inboundAudience = 'origen-whatsapp-v1';
+$inboundConfig = [
+    'enabled' => true,
+    'shared_secret' => $inboundSecret,
+    'audience' => $inboundAudience,
+    'timestamp_window' => 120,
+    'max_body_bytes' => 4096,
+    'allowed_message_types' => ['text'],
+];
+$inboundPayload = [
+    'event_id' => 'evt-inbound-1',
+    'provider' => 'openwa',
+    'direction' => 'inbound',
+    'message_id' => 'wamid.1',
+    'chat_id' => '5491123456789@c.us',
+    'phone' => '5491123456789',
+    'sender_name' => 'Cliente',
+    'message_type' => 'text',
+    'text' => 'Hola',
+    'timestamp' => time(),
+];
+$buildSigned = static function (array $payload, array $overrides = []) use ($inboundSecret, $inboundAudience): array {
+    $rawBody = (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $timestamp = $overrides['timestamp'] ?? (string) time();
+    $nonce = $overrides['nonce'] ?? bin2hex(random_bytes(16));
+    $audience = $overrides['audience'] ?? $inboundAudience;
+    $signature = $overrides['signature'] ?? Signature::sign($timestamp, $nonce, $audience, $rawBody, $inboundSecret);
+
+    return [
+        'raw' => $rawBody,
+        'headers' => [
+            'x-origen-timestamp' => $timestamp,
+            'x-origen-nonce' => $nonce,
+            'x-origen-audience' => $audience,
+            'x-origen-signature' => $signature,
+        ],
+    ];
+};
+$validatorFor = static function (array $overrides = [], ?callable $nonceRegistrar = null, ?callable $eventRegistrar = null) use ($inboundConfig): InboundRequestValidator {
+    return new InboundRequestValidator(
+        array_merge($inboundConfig, $overrides),
+        $nonceRegistrar ?? static fn (string $hash): bool => true,
+        $eventRegistrar ?? static fn (string $hash): bool => true
+    );
+};
+
+$signed = $buildSigned($inboundPayload);
+$inboundValid = $validatorFor()->validate($signed['headers'], $signed['raw']);
+$check(
+    $inboundValid['ok'] === true
+        && $inboundValid['status'] === 202
+        && ($inboundValid['payload']['phone'] ?? '') === '5491123456789'
+        && $inboundValid['duplicate'] === false,
+    'WA-26: un inbound firmado y válido se acepta sin persistir conversaciones.'
+);
+
+$invalidSignature = $validatorFor()->validate(
+    $buildSigned($inboundPayload, ['signature' => str_repeat('0', 64)])['headers'],
+    $signed['raw']
+);
+$check(
+    $invalidSignature['ok'] === false && $invalidSignature['status'] === 401 && $invalidSignature['error'] === 'invalid_signature',
+    'WA-27: una firma HMAC incorrecta se rechaza con 401.'
+);
+
+$expiredTimestamp = (string) (time() - 3600);
+$expiredSigned = $buildSigned($inboundPayload, ['timestamp' => $expiredTimestamp]);
+$expiredResult = $validatorFor()->validate($expiredSigned['headers'], $expiredSigned['raw']);
+$check(
+    $expiredResult['ok'] === false && $expiredResult['error'] === 'timestamp_expired',
+    'WA-28: un timestamp vencido se rechaza aunque la firma sea correcta.'
+);
+
+$wrongAudience = $buildSigned($inboundPayload, ['audience' => 'otra-audiencia']);
+$wrongAudienceResult = $validatorFor()->validate($wrongAudience['headers'], $wrongAudience['raw']);
+$check(
+    $wrongAudienceResult['ok'] === false && $wrongAudienceResult['status'] === 403 && $wrongAudienceResult['error'] === 'invalid_audience',
+    'WA-29: una audiencia distinta se rechaza con 403.'
+);
+
+$replaySigned = $buildSigned($inboundPayload, ['nonce' => bin2hex(random_bytes(16))]);
+$replayResult = $validatorFor([], static fn (string $hash): bool => false)->validate($replaySigned['headers'], $replaySigned['raw']);
+$check(
+    $replayResult['ok'] === false && $replayResult['status'] === 409 && $replayResult['error'] === 'replay_detected',
+    'WA-30: un nonce repetido se rechaza como replay.'
+);
+
+$duplicateSigned = $buildSigned($inboundPayload);
+$duplicateResult = $validatorFor([], null, static fn (string $hash): bool => false)->validate($duplicateSigned['headers'], $duplicateSigned['raw']);
+$check(
+    $duplicateResult['ok'] === true && $duplicateResult['duplicate'] === true && $duplicateResult['status'] === 200,
+    'WA-31: un event_id repetido se reconoce sin reprocesar.'
+);
+
+$invalidRaw = '{"event_id":';
+$invalidTimestamp = (string) time();
+$invalidNonce = bin2hex(random_bytes(16));
+$invalidHeaders = [
+    'x-origen-timestamp' => $invalidTimestamp,
+    'x-origen-nonce' => $invalidNonce,
+    'x-origen-audience' => $inboundAudience,
+    'x-origen-signature' => Signature::sign($invalidTimestamp, $invalidNonce, $inboundAudience, $invalidRaw, $inboundSecret),
+];
+$invalidJsonResult = $validatorFor()->validate($invalidHeaders, $invalidRaw);
+$check(
+    $invalidJsonResult['ok'] === false && $invalidJsonResult['status'] === 400 && $invalidJsonResult['error'] === 'invalid_json',
+    'WA-32: un cuerpo no JSON se rechaza con 400.'
+);
+
+$tooLargeResult = $validatorFor()->validate(
+    ['x-origen-timestamp' => (string) time(), 'x-origen-nonce' => bin2hex(random_bytes(16)), 'x-origen-audience' => $inboundAudience, 'x-origen-signature' => str_repeat('0', 64)],
+    str_repeat('a', 5000)
+);
+$check(
+    $tooLargeResult['ok'] === false && $tooLargeResult['status'] === 413 && $tooLargeResult['error'] === 'payload_too_large',
+    'WA-33: un cuerpo mayor al límite se rechaza con 413.'
+);
+
+$mismatchPayload = $inboundPayload;
+$mismatchPayload['phone'] = '5491100000000';
+$mismatchSigned = $buildSigned($mismatchPayload);
+$mismatchResult = $validatorFor()->validate($mismatchSigned['headers'], $mismatchSigned['raw']);
+$check(
+    $mismatchResult['ok'] === false
+        && $mismatchResult['status'] === 422
+        && (($mismatchResult['payload']['phone'] ?? '') === 'chat_mismatch'),
+    'WA-34: teléfono y chatId deben coincidir.'
+);
+
+$groupPayload = $inboundPayload;
+$groupPayload['chat_id'] = '5491123456789@g.us';
+$groupSigned = $buildSigned($groupPayload);
+$groupResult = $validatorFor()->validate($groupSigned['headers'], $groupSigned['raw']);
+$check(
+    $groupResult['ok'] === false
+        && (($groupResult['payload']['chat_id'] ?? '') === 'unsupported_group'),
+    'WA-35: los grupos de WhatsApp quedan fuera del alcance de esta fase.'
+);
+
+$unsupportedPayload = $inboundPayload;
+$unsupportedPayload['message_type'] = 'image';
+$unsupportedSigned = $buildSigned($unsupportedPayload);
+$unsupportedResult = $validatorFor()->validate($unsupportedSigned['headers'], $unsupportedSigned['raw']);
+$check(
+    $unsupportedResult['ok'] === false
+        && (($unsupportedResult['payload']['message_type'] ?? '') === 'unsupported'),
+    'WA-36: los tipos de mensaje no soportados se rechazan.'
+);
+
+$disabledSigned = $buildSigned($inboundPayload);
+$disabledResult = $validatorFor(['enabled' => false])->validate($disabledSigned['headers'], $disabledSigned['raw']);
+$check(
+    $disabledResult['ok'] === false && $disabledResult['status'] === 503 && $disabledResult['error'] === 'integration_disabled',
+    'WA-37: la integración deshabilitada responde 503 sin procesar.'
+);
+
+$misconfiguredSigned = $buildSigned($inboundPayload);
+$misconfiguredResult = $validatorFor(['shared_secret' => ''])->validate($misconfiguredSigned['headers'], $misconfiguredSigned['raw']);
+$check(
+    $misconfiguredResult['ok'] === false && $misconfiguredResult['status'] === 503 && $misconfiguredResult['error'] === 'integration_misconfigured',
+    'WA-38: sin secreto compartido el endpoint falla cerrado.'
+);
+
+$openWaClientSource = (string) file_get_contents($root . '/portal/Services/OpenWaClient.php');
+$gatewaySource = (string) file_get_contents($root . '/portal/Services/FreeScoutWhatsAppGateway.php');
+$configSourceWa = (string) file_get_contents($root . '/portal/Config.php');
+$check(
+    str_contains($openWaClientSource, '/api/health')
+        && str_contains($openWaClientSource, '/api/sessions/')
+        && str_contains($openWaClientSource, '/messages/send-text')
+        && str_contains($openWaClientSource, "'X-API-Key: '")
+        && str_contains($openWaClientSource, 'public static function healthCheck')
+        && str_contains($openWaClientSource, 'public static function getSessionStatus')
+        && str_contains($openWaClientSource, 'public static function sendTextMessage')
+        && str_contains($openWaClientSource, 'public static function normalizeChatId')
+        && str_contains($openWaClientSource, 'public static function configured')
+        && str_contains($openWaClientSource, 'public static function notify'),
+    'WA-39: el cliente OpenWA expone el contrato real v0.36.0 y mantiene notify().'
+);
+$check(
+    str_contains($gatewaySource, 'hash_hmac')
+        && str_contains($gatewaySource, 'X-Origen-Timestamp')
+        && str_contains($gatewaySource, 'X-Origen-Nonce')
+        && str_contains($gatewaySource, 'X-Origen-Audience')
+        && str_contains($gatewaySource, 'X-Origen-Signature')
+        && str_contains($gatewaySource, 'sendInboundMessage')
+        && str_contains($gatewaySource, 'updateMessageStatus')
+        && str_contains($gatewaySource, 'healthCheck')
+        && str_contains($gatewaySource, 'sendAuthenticatedRequest'),
+    'WA-40: el gateway Origen->FreeScout implementa HMAC y los métodos del contrato.'
+);
+$check(
+    str_contains($configSourceWa, 'OPENWA_BASE_URL')
+        && str_contains($configSourceWa, 'OPENWA_API_URL')
+        && str_contains($configSourceWa, 'function freeScoutWhatsApp')
+        && str_contains($configSourceWa, "'status_path'")
+        && str_contains($configSourceWa, "'health_path'"),
+    'WA-41: la configuración separa OpenWA (precedencia) y el gateway FreeScout.'
+);
+
+$modulePhpSource = '';
+$moduleIterator = new RecursiveIteratorIterator(
+    new RecursiveDirectoryIterator($openWaModuleDir, FilesystemIterator::SKIP_DOTS)
+);
+foreach ($moduleIterator as $moduleFileInfo) {
+    if ($moduleFileInfo->isFile() && $moduleFileInfo->getExtension() === 'php') {
+        $modulePhpSource .= (string) file_get_contents($moduleFileInfo->getPathname());
+    }
+}
+$moduleProviderSource = (string) file_get_contents($openWaModuleDir . '/Providers/OrigenSaludWhatsAppServiceProvider.php');
+$moduleRoutesSource = (string) file_get_contents($openWaModuleDir . '/Routes/web.php');
+$moduleInboundSource = (string) file_get_contents($openWaModuleDir . '/Http/Controllers/InboundController.php');
+$moduleAdminView = (string) file_get_contents($openWaModuleDir . '/Resources/views/admin.blade.php');
+
+$check(
+    str_contains($moduleProviderSource, "addFilter('channels.list'")
+        && str_contains($moduleProviderSource, "addFilter('channel.name'")
+        && str_contains($moduleProviderSource, "addAction('menu.manage.append'")
+        && str_contains($moduleProviderSource, "addAction('chat_conversation.send_reply'")
+        && str_contains($moduleProviderSource, "addFilter('conversation.skip_send_reply_to_customer'"),
+    'WA-42: el provider registra canal, menú y hooks de respuesta verificados.'
+);
+$check(
+    str_contains($moduleRoutesSource, "Route::post('/inbound'")
+        && str_contains($moduleRoutesSource, "Route::post('/status'")
+        && str_contains($moduleRoutesSource, "Route::get('/health'")
+        && str_contains($moduleRoutesSource, "->middleware('open')")
+        && str_contains($moduleRoutesSource, "'roles' => ['admin']")
+        && str_contains($moduleRoutesSource, "'middleware' => ['web', 'auth', 'roles']"),
+    'WA-43: endpoints S2S abiertos sin sesión y admin protegido por auth+rol.'
+);
+$check(
+    !str_contains($moduleInboundSource, 'Conversation::create')
+        && !str_contains($moduleInboundSource, 'Thread::createExtended')
+        && !str_contains($moduleInboundSource, 'Customer::create')
+        && !str_contains($modulePhpSource, 'OPENWA_API_KEY')
+        && !str_contains($modulePhpSource, 'OPENWA_SESSION_ID')
+        && !str_contains($modulePhpSource, 'OPENWA_WEBHOOK_SECRET')
+        && !str_contains($modulePhpSource, 'X-API-Key')
+        && !str_contains($modulePhpSource, '/api/sessions/')
+        && !str_contains($modulePhpSource, 'send-text'),
+    'WA-44: el módulo no crea conversaciones ni contiene credenciales/llamadas a OpenWA.'
+);
+$check(
+    !str_contains($moduleAdminView, 'shared_secret')
+        && !str_contains($moduleAdminView, 'OPENWA_API_KEY')
+        && !str_contains($moduleAdminView, 'OPENWA_SESSION_ID')
+        && str_contains($moduleAdminView, 'secretConfigured')
+        && str_contains($moduleAdminView, 'recentErrors'),
+    'WA-45: la pantalla admin solo muestra estado, sin secretos ni credenciales.'
+);
+
+$envExampleSource = (string) file_get_contents($root . '/.env.example');
+$requiredEnvVars = [
+    'OPENWA_ENABLED', 'OPENWA_BASE_URL', 'OPENWA_SESSION_ID', 'OPENWA_API_KEY',
+    'OPENWA_WEBHOOK_SECRET', 'OPENWA_TIMEOUT', 'OPENWA_VERIFY_TLS',
+    'FREESCOUT_WHATSAPP_ENABLED', 'FREESCOUT_WHATSAPP_BASE_URL', 'FREESCOUT_WHATSAPP_SHARED_SECRET',
+    'FREESCOUT_WHATSAPP_MAILBOX_ID', 'FREESCOUT_WHATSAPP_DEFAULT_USER_ID',
+    'FREESCOUT_WHATSAPP_WEBHOOK_PATH', 'FREESCOUT_WHATSAPP_TIMEOUT',
+    'OPENWA_API_URL', 'WHATSAPP_NOTIFY_TO',
+];
+$envVarsOk = true;
+foreach ($requiredEnvVars as $envVar) {
+    if (preg_match('/^' . preg_quote($envVar, '/') . '=/m', $envExampleSource) !== 1) {
+        $envVarsOk = false;
+    }
+}
+$check($envVarsOk, 'WA-46: .env.example documenta las variables nuevas y las legacy sin valores reales.');
+
+$check(
+    is_file($root . '/docs/implementation/implementacion-whatsapp-fase-2.md')
+        && is_file($openWaModuleDir . '/README.md'),
+    'WA-47: la implementación y el README del módulo están documentados.'
+);
+
 // Resultado.
 if ($failures !== []) {
     fwrite(STDERR, "FALLOS (" . count($failures) . " de $checks):\n");

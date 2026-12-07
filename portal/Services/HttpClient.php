@@ -16,7 +16,8 @@ final class HttpClient
         string $url,
         array $headers = [],
         ?string $body = null,
-        int $timeout = 8
+        int $timeout = 8,
+        bool $verifyTls = true
     ): array {
         if (!function_exists('curl_init')) {
             return ['ok' => false, 'status' => 0, 'body' => '', 'content_type' => '', 'error' => 'curl_unavailable'];
@@ -44,8 +45,8 @@ final class HttpClient
             CURLOPT_TIMEOUT => max(1, $timeout),
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_MAXREDIRS => 0,
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_SSL_VERIFYPEER => $verifyTls,
+            CURLOPT_SSL_VERIFYHOST => $verifyTls ? 2 : 0,
         ];
 
         if ($body !== null) {

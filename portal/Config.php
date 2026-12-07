@@ -173,14 +173,119 @@ final class Config
             && $config['token'] !== '';
     }
 
-    /** @return array{url: string, key: string, session: string, timeout: int} */
+    /**
+     * Configuración de OpenWA (contrato real v0.36.0).
+     *
+     * Precedencia explícita para no dejar configuraciones ambiguas:
+     *  - `OPENWA_BASE_URL` gana sobre `OPENWA_API_URL`. La base se normaliza
+     *    sin `/api` porque el cliente agrega ese prefijo.
+     *  - `OPENWA_ENABLED`, si está definido en el entorno, manda. Si no está
+     *    definido se mantiene la compatibilidad legacy: queda habilitado
+     *    cuando hay URL, API key y sesión configuradas.
+     *  - `OPENWA_API_KEY`, `OPENWA_SESSION_ID` y `OPENWA_TIMEOUT` son comunes a
+     *    la configuración legacy y a la nueva; no se duplican.
+     *
+     * @return array{
+     *     enabled: bool,
+     *     base_url: string,
+     *     api_key: string,
+     *     session_id: string,
+     *     webhook_secret: string,
+     *     timeout: int,
+     *     verify_tls: bool,
+     *     url: string,
+     *     key: string,
+     *     session: string
+     * }
+     */
     public static function openWa(): array
     {
+        $legacyUrl = rtrim(trim((string) env('OPENWA_API_URL', '')), '/');
+        $baseUrl = rtrim(trim((string) env('OPENWA_BASE_URL', '')), '/');
+
+        if ($baseUrl === '') {
+            $baseUrl = $legacyUrl;
+        }
+
+        // Aceptar tanto https://host como https://host/api y quedarnos con la raíz.
+        if (str_ends_with($baseUrl, '/api')) {
+            $baseUrl = substr($baseUrl, 0, -4);
+        }
+
+        $apiKey = trim((string) env('OPENWA_API_KEY', ''));
+        $sessionId = trim((string) env('OPENWA_SESSION_ID', ''));
+
+        $explicitEnabled = env('OPENWA_ENABLED', null);
+        $enabled = $explicitEnabled === null
+            ? ($baseUrl !== '' && $apiKey !== '' && $sessionId !== '')
+            : filter_var($explicitEnabled, FILTER_VALIDATE_BOOL);
+
         return [
-            'url' => rtrim(trim((string) env('OPENWA_API_URL', '')), '/'),
-            'key' => (string) env('OPENWA_API_KEY', ''),
-            'session' => (string) env('OPENWA_SESSION_ID', ''),
-            'timeout' => (int) env('OPENWA_TIMEOUT', '10'),
+            'enabled' => $enabled,
+            'base_url' => $baseUrl,
+            'api_key' => $apiKey,
+            'session_id' => $sessionId,
+            'webhook_secret' => trim((string) env('OPENWA_WEBHOOK_SECRET', '')),
+            'timeout' => max(2, min(60, (int) env('OPENWA_TIMEOUT', '10'))),
+            'verify_tls' => filter_var(env('OPENWA_VERIFY_TLS', true), FILTER_VALIDATE_BOOL),
+            // Claves legacy conservadas para consumidores existentes.
+            'url' => $baseUrl,
+            'key' => $apiKey,
+            'session' => $sessionId,
+        ];
+    }
+
+    /**
+     * Configuración del gateway Origen Salud -> módulo FreeScout OrigenSaludWhatsApp.
+     *
+     * El módulo expone `/origen-whatsapp/inbound` y `/origen-whatsapp/status`;
+     * las rutas de estado/salud se derivan del prefijo del webhook para no
+     * agregar variables fuera del bloque solicitado.
+     *
+     * @return array{
+     *     enabled: bool,
+     *     base_url: string,
+     *     shared_secret: string,
+     *     mailbox_id: int,
+     *     default_user_id: int,
+     *     webhook_path: string,
+     *     status_path: string,
+     *     health_path: string,
+     *     module_prefix: string,
+     *     audience: string,
+     *     timeout: int
+     * }
+     */
+    public static function freeScoutWhatsApp(): array
+    {
+        $webhookPath = trim((string) env('FREESCOUT_WHATSAPP_WEBHOOK_PATH', '/origen-whatsapp/inbound'));
+        if ($webhookPath === '') {
+            $webhookPath = '/origen-whatsapp/inbound';
+        }
+        if (!str_starts_with($webhookPath, '/')) {
+            $webhookPath = '/' . $webhookPath;
+        }
+
+        $modulePrefix = preg_replace('#/inbound/?$#', '', $webhookPath) ?: '';
+        if ($modulePrefix === '' || !str_starts_with($modulePrefix, '/')) {
+            $modulePrefix = '/origen-whatsapp';
+        }
+
+        $mailboxId = trim((string) env('FREESCOUT_WHATSAPP_MAILBOX_ID', '1'));
+        $defaultUserId = trim((string) env('FREESCOUT_WHATSAPP_DEFAULT_USER_ID', ''));
+
+        return [
+            'enabled' => filter_var(env('FREESCOUT_WHATSAPP_ENABLED', false), FILTER_VALIDATE_BOOL),
+            'base_url' => rtrim(trim((string) env('FREESCOUT_WHATSAPP_BASE_URL', 'https://soporte.uriarte.ar')), '/'),
+            'shared_secret' => trim((string) env('FREESCOUT_WHATSAPP_SHARED_SECRET', '')),
+            'mailbox_id' => ctype_digit($mailboxId) && (int) $mailboxId > 0 ? (int) $mailboxId : 0,
+            'default_user_id' => ctype_digit($defaultUserId) && (int) $defaultUserId > 0 ? (int) $defaultUserId : 0,
+            'webhook_path' => $webhookPath,
+            'status_path' => $modulePrefix . '/status',
+            'health_path' => $modulePrefix . '/health',
+            'module_prefix' => $modulePrefix,
+            'audience' => 'origen-whatsapp-v1',
+            'timeout' => max(2, min(30, (int) env('FREESCOUT_WHATSAPP_TIMEOUT', '10'))),
         ];
     }
 
