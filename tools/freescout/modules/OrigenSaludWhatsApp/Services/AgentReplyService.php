@@ -99,13 +99,34 @@ class AgentReplyService
             return;
         }
 
-        // Fase 2: no se envía. Solo se registran identificadores opacos.
+        $dispatch = $client->dispatchOutboundEvent($prepared);
+        if (empty($dispatch['ok'])) {
+            $errorCode = (string) ($dispatch['error'] ?? 'dispatch_failed');
+            Diagnostics::error('agent_reply', $errorCode, [
+                'conversation_id' => $conversationId,
+                'thread_id' => $threadId,
+                'status' => (int) ($dispatch['status'] ?? 0),
+            ]);
+
+            if (class_exists('\Log')) {
+                \Log::warning('OrigenSaludWhatsApp: fallo al enviar evento outbound', [
+                    'event_id' => $event['event_id'],
+                    'conversation_id' => $conversationId,
+                    'thread_id' => $threadId,
+                    'status' => (int) ($dispatch['status'] ?? 0),
+                    'error' => $errorCode,
+                ]);
+            }
+
+            return;
+        }
+
         if (class_exists('\Log')) {
-            \Log::info('OrigenSaludWhatsApp: evento outbound preparado (sin enviar)', [
+            \Log::info('OrigenSaludWhatsApp: evento outbound enviado', [
                 'event_id' => $event['event_id'],
                 'conversation_id' => $conversationId,
                 'thread_id' => $threadId,
-                'path' => $prepared['path'],
+                'status' => (int) ($dispatch['status'] ?? 200),
             ]);
         }
     }

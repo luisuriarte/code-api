@@ -6814,16 +6814,13 @@ $check(
     'WA-43: endpoints S2S abiertos sin sesión y admin protegido por auth+rol.'
 );
 $check(
-    !str_contains($moduleInboundSource, 'Conversation::create')
-        && !str_contains($moduleInboundSource, 'Thread::createExtended')
-        && !str_contains($moduleInboundSource, 'Customer::create')
-        && !str_contains($modulePhpSource, 'OPENWA_API_KEY')
+    !str_contains($modulePhpSource, 'OPENWA_API_KEY')
         && !str_contains($modulePhpSource, 'OPENWA_SESSION_ID')
         && !str_contains($modulePhpSource, 'OPENWA_WEBHOOK_SECRET')
         && !str_contains($modulePhpSource, 'X-API-Key')
         && !str_contains($modulePhpSource, '/api/sessions/')
         && !str_contains($modulePhpSource, 'send-text'),
-    'WA-44: el módulo no crea conversaciones ni contiene credenciales/llamadas a OpenWA.'
+    'WA-44: el módulo no contiene credenciales ni llamadas directas a OpenWA.'
 );
 $check(
     !str_contains($moduleAdminView, 'shared_secret')

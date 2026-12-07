@@ -131,9 +131,9 @@ class OrigenClient
         $timestamp = (string) time();
         $nonce = bin2hex(random_bytes(16));
         $signature = self::signPayload($timestamp, $nonce, $audience, $rawBody, $secret);
-        $path = (string) ($config['outbound_path'] ?? '/integrations/freescout/whatsapp/outbound');
+        $path = (string) ($config['outbound_path'] ?? '/v1/integrations/freescout/whatsapp/outbound');
         if ($path === '' || $path[0] !== '/') {
-            $path = '/integrations/freescout/whatsapp/outbound';
+            $path = '/v1/integrations/freescout/whatsapp/outbound';
         }
 
         return [
@@ -155,14 +155,53 @@ class OrigenClient
     }
 
     /**
-     * Envío diferido a Fase 4. Se deja explícito para no simular éxito.
+     * Envía un evento saliente ya preparado y firmado hacia Origen Salud.
      *
      * @param array<string, mixed> $prepared
      * @return array{ok: bool, status: int, error: ?string}
      */
     public function dispatchOutboundEvent(array $prepared): array
     {
-        return ['ok' => false, 'status' => 0, 'error' => 'not_implemented_phase_4'];
+        if (empty($prepared['ok'])) {
+            return [
+                'ok' => false,
+                'status' => 0,
+                'error' => (string) ($prepared['error'] ?? 'invalid_prepared_event'),
+            ];
+        }
+
+        $config = $this->config();
+        $baseUrl = rtrim((string) ($config['origen_base_url'] ?? ''), '/');
+        if ($baseUrl === '' || preg_match('#^https://#i', $baseUrl) !== 1) {
+            return ['ok' => false, 'status' => 0, 'error' => 'invalid_base_url'];
+        }
+
+        $path = (string) ($prepared['path'] ?? ($config['outbound_path'] ?? '/v1/integrations/freescout/whatsapp/outbound'));
+        if ($path === '' || $path[0] !== '/') {
+            $path = '/v1/integrations/freescout/whatsapp/outbound';
+        }
+
+        $url = $baseUrl . $path;
+        $headers = is_array($prepared['headers'] ?? null) ? $prepared['headers'] : [];
+        $body = is_string($prepared['body'] ?? null) ? $prepared['body'] : '';
+        $timeout = max(2, min(30, (int) ($config['timeout'] ?? 10)));
+        $verifyTls = array_key_exists('verify_tls', $config) ? (bool) $config['verify_tls'] : true;
+
+        $response = ($this->transport())('POST', $url, $headers, $body, $timeout, $verifyTls);
+        $status = (int) ($response['status'] ?? 0);
+
+        if (!empty($response['ok'])) {
+            return ['ok' => true, 'status' => $status, 'error' => null];
+        }
+
+        $decoded = json_decode((string) ($response['body'] ?? ''), true);
+        $remoteError = is_array($decoded) ? (string) ($decoded['error'] ?? '') : '';
+
+        return [
+            'ok' => false,
+            'status' => $status,
+            'error' => $remoteError !== '' ? $remoteError : (string) ($response['error'] ?? 'outbound_dispatch_failed'),
+        ];
     }
 
     /** @return array<string, mixed> */

@@ -19,7 +19,7 @@ return [
     'health_path' => '/origen-whatsapp/health',
 
     // Ruta de Origen Salud que recibirá los eventos salientes (Fase 4).
-    'outbound_path' => (string) env('ORIGEN_WHATSAPP_OUTBOUND_PATH', '/integrations/freescout/whatsapp/outbound'),
+    'outbound_path' => (string) env('ORIGEN_WHATSAPP_OUTBOUND_PATH', '/v1/integrations/freescout/whatsapp/outbound'),
 
     'shared_secret' => (string) env('ORIGEN_WHATSAPP_SHARED_SECRET', ''),
     'audience' => 'origen-whatsapp-v1',

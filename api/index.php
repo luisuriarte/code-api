@@ -233,6 +233,15 @@ try {
         (new OpenWaWebhookController())->handle($request);
     }
 
+    // Outbound de FreeScout WhatsApp: se autentica por HMAC-SHA256 S2S, no por API Key B2B.
+    if ($path === '/v1/integrations/freescout/whatsapp/outbound') {
+        if ($request->method !== 'POST') {
+            throw ApiException::methodNotAllowed('POST, OPTIONS');
+        }
+
+        (new FreeScoutWhatsAppOutboundController())->handle($request);
+    }
+
     // Toda la superficie /v1 requiere API Key y, por lo tanto, base de datos.
     if (str_starts_with($path, '/v1/')) {
         $db = api_database($request);

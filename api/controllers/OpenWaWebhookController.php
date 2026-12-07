@@ -9,6 +9,11 @@ use OrigenSalud\Api\Http\Response;
 use OrigenSalud\Api\Services\OpenWaWebhookService;
 use OrigenSalud\Api\Services\WebhookIdempotencyStore;
 use OrigenSalud\Portal\Config;
+use OrigenSalud\Portal\Services\FreeScoutWhatsAppGateway;
+
+require_once BASE_PATH . '/portal/Config.php';
+require_once BASE_PATH . '/portal/Services/HttpClient.php';
+require_once BASE_PATH . '/portal/Services/FreeScoutWhatsAppGateway.php';
 
 /**
  * Receptor de webhooks de OpenWA.
@@ -50,6 +55,10 @@ final class OpenWaWebhookController
         }
 
         if ($result['ok'] === true) {
+            if ($result['duplicate'] === false && $result['event'] === 'message.received') {
+                $this->forwardInboundToFreeScout($request->rawBody(), $request->requestId);
+            }
+
             Response::json([
                 'status' => $result['duplicate'] === true ? 'duplicate' : 'accepted',
                 'event' => $result['event'],
@@ -81,5 +90,81 @@ final class OpenWaWebhookController
             'temporarily_unavailable' => 'No se pudo registrar el evento. Reintentá más tarde.',
             default => 'No se pudo procesar el webhook.',
         };
+    }
+
+    private function forwardInboundToFreeScout(string $rawBody, string $requestId): void
+    {
+        $gateway = new FreeScoutWhatsAppGateway();
+        if (!$gateway->configured()) {
+            return;
+        }
+
+        $decoded = json_decode($rawBody, true);
+        if (!is_array($decoded)) {
+            return;
+        }
+
+        $data = is_array($decoded['data'] ?? null) ? $decoded['data'] : [];
+        if (!empty($data['fromMe'])) {
+            return;
+        }
+
+        $chatId = trim((string) ($data['chatId'] ?? $data['from'] ?? ''));
+        if ($chatId === '' || str_ends_with(strtolower($chatId), '@g.us')) {
+            return;
+        }
+
+        $digits = preg_replace('/\D+/', '', explode('@', $chatId, 2)[0] ?? '') ?? '';
+        if (strlen($digits) < 8 || strlen($digits) > 15) {
+            return;
+        }
+        $phone = '+' . $digits;
+        $normalizedChatId = $digits . '@c.us';
+
+        $text = trim((string) ($data['text'] ?? $data['body'] ?? ''));
+        if ($text === '') {
+            return;
+        }
+
+        $eventId = trim((string) ($decoded['idempotencyKey'] ?? $data['id'] ?? ''));
+        if ($eventId === '') {
+            $eventId = bin2hex(random_bytes(16));
+        }
+
+        $ts = time();
+        if (isset($decoded['timestamp']) && is_string($decoded['timestamp'])) {
+            $parsed = strtotime($decoded['timestamp']);
+            if ($parsed !== false) {
+                $ts = $parsed;
+            }
+        } elseif (isset($data['timestamp']) && is_numeric($data['timestamp'])) {
+            $ts = (int) $data['timestamp'];
+        }
+
+        $inbound = [
+            'event_id' => substr($eventId, 0, 128),
+            'provider' => 'openwa',
+            'direction' => 'inbound',
+            'message_type' => 'text',
+            'text' => mb_substr($text, 0, 4096),
+            'chat_id' => $normalizedChatId,
+            'phone' => $phone,
+            'timestamp' => $ts,
+        ];
+
+        $senderName = trim((string) ($data['pushName'] ?? $data['senderName'] ?? $data['notifyName'] ?? ''));
+        if ($senderName !== '') {
+            $inbound['sender_name'] = mb_substr($senderName, 0, 120);
+        }
+
+        $resp = $gateway->sendInboundMessage($inbound);
+        if (empty($resp['ok'])) {
+            error_log(sprintf(
+                '[origen-api] request_id=%s freescout_inbound_forward_failed error=%s status=%d',
+                $requestId,
+                (string) ($resp['error'] ?? 'unknown'),
+                (int) ($resp['status'] ?? 0)
+            ));
+        }
     }
 }
