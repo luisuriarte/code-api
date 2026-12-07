@@ -236,6 +236,46 @@ final class Config
     }
 
     /**
+     * Configuración del receptor de webhooks de OpenWA (Fase 3).
+     *
+     * Solo lectura: reutiliza `OPENWA_WEBHOOK_SECRET` del bloque OpenWA, de
+     * modo que el secreto configurado en el webhook de OpenWA y el del
+     * receptor sean exactamente el mismo valor.
+     *
+     * El directorio de idempotencia queda fuera del DocumentRoot de la API y
+     * se crea con permisos 0700 en el primer evento. No se guarda contenido
+     * de mensajes: solo un timestamp Unix cuyo archivo lleva el hash de la
+     * clave.
+     *
+     * @return array{
+     *     enabled: bool,
+     *     secret: string,
+     *     max_body_bytes: int,
+     *     idempotency_ttl: int,
+     *     idempotency_dir: string
+     * }
+     */
+    public static function openWaWebhook(): array
+    {
+        $openWa = self::openWa();
+        $maxBytes = (int) env('OPENWA_WEBHOOK_MAX_BYTES', '1048576');
+        $ttl = (int) env('OPENWA_WEBHOOK_IDEMPOTENCY_TTL', '86400');
+        $directory = trim((string) env('OPENWA_WEBHOOK_IDEMPOTENCY_DIR', ''));
+
+        if ($directory === '') {
+            $directory = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'var' . DIRECTORY_SEPARATOR . 'openwa-webhook';
+        }
+
+        return [
+            'enabled' => filter_var(env('OPENWA_WEBHOOK_ENABLED', true), FILTER_VALIDATE_BOOL),
+            'secret' => $openWa['webhook_secret'],
+            'max_body_bytes' => max(1024, min(10485760, $maxBytes > 0 ? $maxBytes : 1048576)),
+            'idempotency_ttl' => max(300, min(604800, $ttl > 0 ? $ttl : 86400)),
+            'idempotency_dir' => rtrim($directory, "/\\"),
+        ];
+    }
+
+    /**
      * Configuración del gateway Origen Salud -> módulo FreeScout OrigenSaludWhatsApp.
      *
      * El módulo expone `/origen-whatsapp/inbound` y `/origen-whatsapp/status`;

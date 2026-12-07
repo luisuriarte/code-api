@@ -14,6 +14,15 @@ namespace OrigenSalud\Api\Http;
 final class Request
 {
     /**
+     * Cuerpo crudo leído una sola vez desde php://input.
+     *
+     * Las firmas HMAC se calculan sobre los bytes exactos recibidos, por eso
+     * el cuerpo no puede pasar por json_decode ni por ninguna normalización
+     * antes de verificarse.
+     */
+    private ?string $rawBodyCache = null;
+
+    /**
      * @param array<string, mixed>  $query
      * @param array<string, string> $headers Nombres en minúscula.
      */
@@ -41,6 +50,23 @@ final class Request
     public function header(string $name): ?string
     {
         return $this->headers[strtolower($name)] ?? null;
+    }
+
+    /**
+     * Devuelve el cuerpo crudo de la petición, sin decodificar.
+     *
+     * Se cachea para que verificaciones sucesivas (firma, tamaño, JSON) usen
+     * los mismos bytes. En CLI o cuando el stream no está disponible devuelve
+     * una cadena vacía.
+     */
+    public function rawBody(): string
+    {
+        if ($this->rawBodyCache === null) {
+            $body = file_get_contents('php://input');
+            $this->rawBodyCache = is_string($body) ? $body : '';
+        }
+
+        return $this->rawBodyCache;
     }
 
     /**

@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 use OrigenSalud\Api\Config\Database;
 use OrigenSalud\Api\Controllers\ConceptController;
+use OrigenSalud\Api\Controllers\OpenWaWebhookController;
 use OrigenSalud\Api\Http\ApiException;
 use OrigenSalud\Api\Http\ApiKeyAuthenticator;
 use OrigenSalud\Api\Http\ApiRateLimiter;
@@ -29,6 +30,7 @@ use OrigenSalud\Api\Services\LanguageResolver;
 use OrigenSalud\Api\Services\TerminologySearchService;
 
 require_once dirname(__DIR__) . '/bootstrap.php';
+require_once dirname(__DIR__) . '/portal/Config.php';
 
 /**
  * Contexto idiomático de un request (Fase 9).
@@ -219,6 +221,16 @@ try {
             'time' => gmdate('c'),
             'checks' => ['database' => 'ok'],
         ]), 200, api_response_headers($request, $result ?? null));
+    }
+
+    // Webhook de OpenWA: se autentica por HMAC del cuerpo, no por API Key B2B.
+    // Debe evaluarse antes del bloque /v1/* que exige API Key.
+    if ($path === '/v1/integrations/openwa/webhook') {
+        if ($request->method !== 'POST') {
+            throw ApiException::methodNotAllowed('POST, OPTIONS');
+        }
+
+        (new OpenWaWebhookController())->handle($request);
     }
 
     // Toda la superficie /v1 requiere API Key y, por lo tanto, base de datos.

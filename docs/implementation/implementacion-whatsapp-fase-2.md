@@ -296,3 +296,14 @@ OK: 4425 comprobaciones.
 
 No se hizo commit, push ni deploy. No se modificó el core de FreeScout ni se
 ejecutaron migraciones o DDL.
+
+## 12. Actualización: receptor de Fase 3
+
+Con posterioridad a esta fase se implementó el receptor mínimo
+`POST /v1/integrations/openwa/webhook` en `api.origen.ar` (firma HMAC,
+idempotencia y respuesta 202, sin persistencia). Ver
+`docs/implementation/implementacion-whatsapp-fase-3-receptor-openwa.md`.
+
+El receptor no cambia el alcance de Fase 2: el módulo FreeScout sigue sin
+procesar mensajes de punta a punta y el hook saliente sigue sin enviar a
+OpenWA.

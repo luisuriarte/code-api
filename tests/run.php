@@ -6857,6 +6857,229 @@ $check(
     'WA-47: la implementación y el README del módulo están documentados.'
 );
 
+// ---------------------------------------------------------------------------
+// Receptor de webhooks de OpenWA (Fase 3, solo aceptación e idempotencia).
+// ---------------------------------------------------------------------------
+
+$webhookSecret = str_repeat('w', 64);
+$webhookDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'origen-openwa-webhook-' . getmypid() . '-' . bin2hex(random_bytes(4));
+$webhookStore = new \OrigenSalud\Api\Services\WebhookIdempotencyStore($webhookDir, 3600);
+$webhookConfig = [
+    'enabled' => true,
+    'secret' => $webhookSecret,
+    'max_body_bytes' => 4096,
+];
+$webhookService = new \OrigenSalud\Api\Services\OpenWaWebhookService($webhookConfig, $webhookStore);
+$openWaSign = static fn (string $raw, string $secret): string => 'sha256=' . hash_hmac('sha256', $raw, $secret);
+$deliveryFor = static function (array $overrides = []) use ($webhookSecret, $openWaSign): array {
+    $payload = [
+        'event' => 'message.received',
+        'timestamp' => gmdate('c'),
+        'sessionId' => '12077936-b7f0-4ac6-9a7c-36d9d9273eb3',
+        'idempotencyKey' => 'idem-' . bin2hex(random_bytes(8)),
+        'deliveryId' => \Modules\OrigenSaludWhatsApp\Support\EventId::uuidV4(),
+        'data' => ['message' => ['id' => 'wamid.1', 'chatId' => '5491123456789@c.us']],
+    ];
+    $payload = array_replace($payload, $overrides);
+    $raw = (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+    return [
+        'payload' => $payload,
+        'raw' => $raw,
+        'signature' => $openWaSign($raw, $webhookSecret),
+    ];
+};
+
+$acceptedDelivery = $deliveryFor();
+$acceptedResult = $webhookService->receive($acceptedDelivery['raw'], $acceptedDelivery['signature'], 'application/json');
+$check(
+    $acceptedResult['ok'] === true
+        && $acceptedResult['status'] === 202
+        && $acceptedResult['event'] === 'message.received'
+        && $acceptedResult['duplicate'] === false,
+    'WA-48: un webhook de OpenWA firmado se acepta con 202 sin persistir conversaciones.'
+);
+
+$invalidSignatureResult = $webhookService->receive(
+    $acceptedDelivery['raw'],
+    'sha256=' . str_repeat('0', 64),
+    'application/json'
+);
+$check(
+    $invalidSignatureResult['ok'] === false
+        && $invalidSignatureResult['status'] === 401
+        && $invalidSignatureResult['error'] === 'invalid_signature',
+    'WA-49: una firma HMAC distinta se rechaza con 401.'
+);
+
+$missingSignatureResult = $webhookService->receive($acceptedDelivery['raw'], null, 'application/json');
+$check(
+    $missingSignatureResult['ok'] === false
+        && $missingSignatureResult['status'] === 401
+        && $missingSignatureResult['error'] === 'invalid_signature',
+    'WA-50: un webhook sin X-OpenWA-Signature se rechaza con 401.'
+);
+
+$malformedRaw = '{"event":';
+$malformedResult = $webhookService->receive($malformedRaw, $openWaSign($malformedRaw, $webhookSecret), 'application/json');
+$jsonArrayRaw = '[]';
+$jsonArrayResult = $webhookService->receive($jsonArrayRaw, $openWaSign($jsonArrayRaw, $webhookSecret), 'application/json');
+$check(
+    $malformedResult['status'] === 400
+        && $malformedResult['error'] === 'invalid_json'
+        && $jsonArrayResult['status'] === 400
+        && $jsonArrayResult['error'] === 'invalid_json',
+    'WA-51: un cuerpo no JSON o que no es un objeto se rechaza con 400.'
+);
+
+$tooLargeRaw = str_repeat('a', 5000);
+$tooLargeWebhook = $webhookService->receive($tooLargeRaw, $openWaSign($tooLargeRaw, $webhookSecret), 'application/json');
+$check(
+    $tooLargeWebhook['ok'] === false
+        && $tooLargeWebhook['status'] === 413
+        && $tooLargeWebhook['error'] === 'payload_too_large',
+    'WA-52: un cuerpo mayor a OPENWA_WEBHOOK_MAX_BYTES se rechaza con 413.'
+);
+
+$missingKeyRaw = (string) json_encode([
+    'event' => 'message.received',
+    'timestamp' => gmdate('c'),
+    'sessionId' => 's',
+    'deliveryId' => 'd',
+    'data' => [],
+]);
+$missingKeyResult = $webhookService->receive($missingKeyRaw, $openWaSign($missingKeyRaw, $webhookSecret), 'application/json');
+$invalidEventRaw = (string) json_encode([
+    'event' => '../event',
+    'idempotencyKey' => 'idem-x',
+    'data' => [],
+]);
+$invalidEventResult = $webhookService->receive($invalidEventRaw, $openWaSign($invalidEventRaw, $webhookSecret), 'application/json');
+$check(
+    $missingKeyResult['status'] === 400
+        && $missingKeyResult['error'] === 'invalid_payload'
+        && $invalidEventResult['status'] === 400
+        && $invalidEventResult['error'] === 'invalid_payload',
+    'WA-53: eventos sin idempotencyKey o con nombre inválido se rechazan con 400.'
+);
+
+$duplicateDelivery = $deliveryFor();
+$firstDuplicate = $webhookService->receive($duplicateDelivery['raw'], $duplicateDelivery['signature'], 'application/json');
+$secondDuplicate = $webhookService->receive($duplicateDelivery['raw'], $duplicateDelivery['signature'], 'application/json');
+$check(
+    $firstDuplicate['status'] === 202
+        && $firstDuplicate['duplicate'] === false
+        && $secondDuplicate['status'] === 200
+        && $secondDuplicate['duplicate'] === true,
+    'WA-54: un idempotencyKey repetido se reconoce sin reprocesar.'
+);
+
+$testDelivery = $deliveryFor(['event' => 'test']);
+$testResult = $webhookService->receive($testDelivery['raw'], $testDelivery['signature'], 'application/json; charset=utf-8');
+$check(
+    $testResult['ok'] === true && $testResult['status'] === 202 && $testResult['event'] === 'test',
+    'WA-55: el evento test del botón Probar de OpenWA se acepta con 202.'
+);
+
+$misconfiguredResult = (new \OrigenSalud\Api\Services\OpenWaWebhookService([
+    'enabled' => true,
+    'secret' => '',
+    'max_body_bytes' => 4096,
+]))->receive($acceptedDelivery['raw'], $acceptedDelivery['signature'], 'application/json');
+$disabledResult = (new \OrigenSalud\Api\Services\OpenWaWebhookService([
+    'enabled' => false,
+    'secret' => $webhookSecret,
+    'max_body_bytes' => 4096,
+]))->receive($acceptedDelivery['raw'], $acceptedDelivery['signature'], 'application/json');
+$check(
+    $misconfiguredResult['status'] === 503
+        && $misconfiguredResult['error'] === 'integration_misconfigured'
+        && $disabledResult['status'] === 503
+        && $disabledResult['error'] === 'integration_disabled',
+    'WA-56: sin secreto o deshabilitado el receptor falla cerrado con 503.'
+);
+
+$wrongContentType = $deliveryFor();
+$wrongContentTypeResult = $webhookService->receive($wrongContentType['raw'], $wrongContentType['signature'], 'text/plain');
+$check(
+    $wrongContentTypeResult['status'] === 415
+        && $wrongContentTypeResult['error'] === 'unsupported_media_type',
+    'WA-57: un Content-Type distinto de application/json se rechaza con 415.'
+);
+
+$check(
+    \OrigenSalud\Api\Services\OpenWaWebhookSignature::verify($acceptedDelivery['raw'], $acceptedDelivery['signature'], $webhookSecret) === true
+        && \OrigenSalud\Api\Services\OpenWaWebhookSignature::verify($acceptedDelivery['raw'], substr($acceptedDelivery['signature'], 7), $webhookSecret) === false
+        && \OrigenSalud\Api\Services\OpenWaWebhookSignature::verify($acceptedDelivery['raw'], $acceptedDelivery['signature'], 'otro-secreto') === false
+        && \OrigenSalud\Api\Services\OpenWaWebhookSignature::verify($acceptedDelivery['raw'], null, $webhookSecret) === false,
+    'WA-58: la firma exige el prefijo sha256= y falla cerrado con secreto distinto.'
+);
+
+$apiIndexSource = (string) file_get_contents($root . '/api/index.php');
+$webhookControllerSource = (string) file_get_contents($root . '/api/controllers/OpenWaWebhookController.php');
+$webhookServiceSource = (string) file_get_contents($root . '/api/services/OpenWaWebhookService.php');
+$webhookSignatureSource = (string) file_get_contents($root . '/api/services/OpenWaWebhookSignature.php');
+$webhookRoutePosition = strpos($apiIndexSource, "'/v1/integrations/openwa/webhook'");
+$apiKeyPosition = strpos($apiIndexSource, "if (str_starts_with(\$path, '/v1/'))");
+$check(
+    $webhookRoutePosition !== false
+        && $apiKeyPosition !== false
+        && $webhookRoutePosition < $apiKeyPosition
+        && str_contains($apiIndexSource, 'OpenWaWebhookController')
+        && str_contains($apiIndexSource, "'POST, OPTIONS'")
+        && str_contains($webhookControllerSource, 'rawBody()')
+        && str_contains($webhookControllerSource, "header('x-openwa-signature')")
+        && str_contains($webhookSignatureSource, 'hash_equals')
+        && !str_contains($webhookControllerSource, 'ApiKeyAuthenticator')
+        && !str_contains($webhookServiceSource, 'Conversation::')
+        && !str_contains($webhookServiceSource, 'PDO'),
+    'WA-59: el receptor va antes de la API Key, usa el cuerpo crudo y no persiste conversaciones.'
+);
+
+$check(
+    str_contains($configSourceWa, 'function openWaWebhook')
+        && str_contains($configSourceWa, 'OPENWA_WEBHOOK_MAX_BYTES')
+        && str_contains($configSourceWa, 'OPENWA_WEBHOOK_IDEMPOTENCY_TTL')
+        && str_contains($configSourceWa, 'OPENWA_WEBHOOK_IDEMPOTENCY_DIR'),
+    'WA-60: la configuración del receptor reutiliza OPENWA_WEBHOOK_SECRET y acota tamaño/TTL.'
+);
+
+$check(
+    str_contains($envExampleSource, 'OPENWA_WEBHOOK_ENABLED')
+        && str_contains($envExampleSource, 'OPENWA_WEBHOOK_MAX_BYTES')
+        && str_contains($envExampleSource, 'OPENWA_WEBHOOK_IDEMPOTENCY_TTL'),
+    'WA-61: .env.example documenta las variables del receptor sin valores reales.'
+);
+
+$hadWebhookSecretEnv = array_key_exists('OPENWA_WEBHOOK_SECRET', $_ENV);
+$previousWebhookSecretEnv = $_ENV['OPENWA_WEBHOOK_SECRET'] ?? null;
+$_ENV['OPENWA_WEBHOOK_SECRET'] = $webhookSecret;
+$webhookConfigFromEnv = PortalConfig::openWaWebhook();
+if ($hadWebhookSecretEnv) {
+    $_ENV['OPENWA_WEBHOOK_SECRET'] = $previousWebhookSecretEnv;
+} else {
+    unset($_ENV['OPENWA_WEBHOOK_SECRET']);
+}
+$check(
+    $webhookConfigFromEnv['secret'] === $webhookSecret
+        && $webhookConfigFromEnv['max_body_bytes'] === 1048576
+        && $webhookConfigFromEnv['idempotency_ttl'] === 86400
+        && $webhookConfigFromEnv['enabled'] === true
+        && str_contains($webhookConfigFromEnv['idempotency_dir'], 'var')
+        && !str_contains($webhookConfigFromEnv['idempotency_dir'], DIRECTORY_SEPARATOR . 'api' . DIRECTORY_SEPARATOR . 'var'),
+    'WA-62: Config::openWaWebhook reutiliza el secreto y deja la idempotencia fuera del DocumentRoot.'
+);
+
+$check(
+    is_file($root . '/docs/implementation/implementacion-whatsapp-fase-3-receptor-openwa.md'),
+    'WA-63: la fase 3 del receptor está documentada.'
+);
+
+foreach (glob($webhookDir . DIRECTORY_SEPARATOR . '*') ?: [] as $webhookTempFile) {
+    @unlink($webhookTempFile);
+}
+@rmdir($webhookDir);
+
 // Resultado.
 if ($failures !== []) {
     fwrite(STDERR, "FALLOS (" . count($failures) . " de $checks):\n");
