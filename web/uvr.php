@@ -33,6 +33,10 @@ if ($baseUrl === '') {
 
 $canonical = $baseUrl . '/uvr?lang=' . rawurlencode($locale);
 $currentPath = '/uvr';
+// Cache busting por mtime: evita que la CDN siga sirviendo un build viejo
+// sin `w-auto`, que estiraba el logo del header y desplazaba todo el menú.
+$publicCssVersion = @filemtime(__DIR__ . '/assets/css/public.css');
+$publicCssHref = '/assets/css/public.css' . ($publicCssVersion !== false ? '?v=' . $publicCssVersion : '');
 $xDefault = $baseUrl . '/uvr?lang=' . rawurlencode(I18n::DEFAULT_LOCALE);
 $metadata = I18n::metadata($locale);
 $year = date('Y');
@@ -197,7 +201,7 @@ $renderArticleNav = static function (string $id) use ($articles, $articleIndex, 
     <link rel="icon" type="image/svg+xml" href="/assets/logos/origen_salud_logo-image.svg">
     <link rel="icon" type="image/png" href="/assets/logos/origen_salud_logo-image.png">
     <link rel="apple-touch-icon" href="/assets/logos/origen_salud_logo-image.png">
-    <link rel="stylesheet" href="/assets/css/public.css?v=uvr-v2">
+    <link rel="stylesheet" href="<?= $esc($publicCssHref) ?>">
     <style>
         .uvr-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr) 190px; gap: 32px; align-items: start; padding: 32px 0 72px; }
         .uvr-sidebar, .uvr-toc { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
@@ -212,8 +216,8 @@ $renderArticleNav = static function (string $id) use ($articles, $articleIndex, 
         .uvr-nav-group ul { list-style: none; padding: 0; margin: 0; }
         .uvr-nav-group a { display: block; padding: 6px 9px; border-radius: 6px; color: var(--ink-soft); font-size: .88rem; line-height: 1.35; text-decoration: none; }
         .uvr-nav-group a:hover, .uvr-nav-group a.is-active { background: var(--white); color: var(--teal-dark); box-shadow: var(--shadow-sm); }
-        .uvr-main { min-width: 0; }
-        .uvr-intro { margin-bottom: 28px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+        .uvr-main { min-width: 0; position: relative; overflow: hidden; }
+        .uvr-intro { position: relative; z-index: 1; margin-bottom: 28px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
         .uvr-intro__badge { display: inline-block; margin-bottom: 10px; padding: 4px 10px; border-radius: 999px; background: var(--mint); color: var(--teal-dark); font-size: .75rem; font-weight: 700; letter-spacing: .04em; }
         .uvr-intro h1 { margin: 0 0 10px; font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.1; color: var(--ink); }
         .uvr-intro p { margin: 0; max-width: 76ch; color: var(--ink-soft); font-size: 1.05rem; }
@@ -315,6 +319,9 @@ require dirname(__DIR__) . '/portal/Views/partials/header.php';
         </aside>
 
         <div class="uvr-main">
+            <img src="/assets/logos/salud-bienestar.svg" alt="" aria-hidden="true" decoding="async"
+                 style="opacity: 0.05; width: 20rem; height: 20rem; left: calc(50% + 19rem); top: 0; transform: translateX(-50%); z-index: 0;"
+                 class="pointer-events-none absolute hidden select-none object-contain sm:block">
             <div class="uvr-intro">
                 <span class="uvr-intro__badge"><?= $esc($t('uvr.header.eyebrow')) ?></span>
                 <h1><?= $esc($t('uvr.header.title')) ?></h1>

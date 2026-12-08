@@ -1699,11 +1699,12 @@ $check(!str_contains($docsSource, 'I18n::alternateLinks'), 'Docs no debe usar al
 $check(!str_contains($docsSource, 'language-switcher.php'), 'Docs no debe reutilizar el selector que genera /{locale}/docs.');
 $check(
     str_contains($docsSource, '/assets/css/public.css')
+    && str_contains($docsSource, 'filemtime')
     && str_contains($docsSource, 'partials/header.php')
     && str_contains($docsSource, 'partials/footer.php')
     && str_contains($docsSource, "\$currentPath = '/docs'")
     && str_contains($docsSource, "\$activeNav = 'docs'"),
-    'Docs debe usar el build Tailwind y el header/footer compartidos con la sección activa.'
+    'Docs debe usar el build Tailwind con cache busting por mtime y el header/footer compartidos.'
 );
 $check(
     str_contains($headerSource, 'sticky top-0 z-40')
@@ -1818,11 +1819,16 @@ $check(!str_contains($uvrSource, 'language-switcher.php'), 'UVR no debe reutiliz
 $check(!str_contains($uvrSource, 'I18n::alternateLinks'), 'UVR no debe usar alternateLinks() sobre la ruta legacy.');
 $check(
     str_contains($uvrSource, '/assets/css/public.css')
+    && str_contains($uvrSource, 'filemtime')
     && str_contains($uvrSource, 'partials/header.php')
     && str_contains($uvrSource, 'partials/footer.php')
     && str_contains($uvrSource, "\$currentPath = '/uvr'")
     && str_contains($uvrSource, "\$activeNav = 'uvr'"),
-    'UVR debe usar el build Tailwind y el header/footer compartidos con la sección activa.'
+    'UVR debe usar el build Tailwind con cache busting por mtime y el header/footer compartidos.'
+);
+$check(
+    str_contains($uvrSource, 'salud-bienestar.svg'),
+    'UVR debe incluir la marca de agua de salud y bienestar.'
 );
 $check(
     str_contains($headerSource, 'sticky top-0 z-40')

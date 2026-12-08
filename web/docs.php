@@ -32,6 +32,11 @@ if ($baseUrl === '') {
 
 $apiBase = 'https://api.origen.ar';
 $currentPath = '/docs';
+// Cache busting por mtime: una versión fija (?v=docs-v3) podía dejar servido
+// un build viejo sin utilidades nuevas como `w-auto`, y el logo del header
+// se estiraba a su ancho intrínseco, corriendo todo el encabezado a la derecha.
+$publicCssVersion = @filemtime(__DIR__ . '/assets/css/public.css');
+$publicCssHref = '/assets/css/public.css' . ($publicCssVersion !== false ? '?v=' . $publicCssVersion : '');
 $canonical = $baseUrl . '/docs?lang=' . rawurlencode($locale);
 $xDefault = $baseUrl . '/docs?lang=' . rawurlencode(I18n::DEFAULT_LOCALE);
 $metadata = I18n::metadata($locale);
@@ -511,7 +516,7 @@ JSON;
     <link rel="icon" type="image/svg+xml" href="/assets/logos/origen_salud_logo-image.svg">
     <link rel="icon" type="image/png" href="/assets/logos/origen_salud_logo-image.png">
     <link rel="apple-touch-icon" href="/assets/logos/origen_salud_logo-image.png">
-    <link rel="stylesheet" href="/assets/css/public.css?v=docs-v3">
+    <link rel="stylesheet" href="<?= $esc($publicCssHref) ?>">
     <style>
         .docs-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr) 190px; gap: 32px; align-items: start; padding: 32px 0 72px; }
         .docs-sidebar, .docs-toc { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
