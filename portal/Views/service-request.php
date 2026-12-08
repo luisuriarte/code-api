@@ -78,6 +78,9 @@ $labelClass = 'mb-1.5 block text-sm font-semibold text-ink-soft';
 <section class="relative overflow-hidden border-b border-line/70 bg-gradient-to-b from-white via-paper to-white">
     <div class="pointer-events-none absolute -end-32 -top-40 size-[32rem] rounded-full bg-mint/70 blur-3xl" aria-hidden="true"></div>
     <div class="pointer-events-none absolute -bottom-48 start-[35%] size-[26rem] rounded-full bg-teal/10 blur-3xl" aria-hidden="true"></div>
+    <img src="/assets/logos/salud-bienestar.svg" alt="" aria-hidden="true" decoding="async"
+         style="opacity: 0.05; width: 20rem; height: 20rem; left: calc(50% + 19rem); top: 0; transform: translateX(-50%); z-index: 0;"
+         class="pointer-events-none absolute hidden select-none object-contain sm:block">
 
     <div class="relative mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
         <span class="<?= $eyebrow ?>">
