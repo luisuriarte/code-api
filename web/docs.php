@@ -31,6 +31,7 @@ if ($baseUrl === '') {
 }
 
 $apiBase = 'https://api.origen.ar';
+$currentPath = '/docs';
 $canonical = $baseUrl . '/docs?lang=' . rawurlencode($locale);
 $xDefault = $baseUrl . '/docs?lang=' . rawurlencode(I18n::DEFAULT_LOCALE);
 $metadata = I18n::metadata($locale);
@@ -48,18 +49,9 @@ foreach (I18n::SUPPORTED as $supported) {
     ];
 }
 
-// Banderas inline del selector: SVG estático, sin emoji ni CDN.
-$flags = [
-    'es-AR' => '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#74acdf"/><rect y="8" width="24" height="8" fill="#fff"/><circle cx="12" cy="12" r="2" fill="#f6b40e"/></svg>',
-    'en' => '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#012169"/><path d="M0 0 24 24M24 0 0 24" stroke="#fff" stroke-width="4"/><path d="M0 0 24 24M24 0 0 24" stroke="#c8102e" stroke-width="2"/><path d="M12 0v24M0 12h24" stroke="#fff" stroke-width="6"/><path d="M12 0v24M0 12h24" stroke="#c8102e" stroke-width="3.5"/></svg>',
-    'pt-BR' => '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#009c3b"/><path d="M12 3 21 12 12 21 3 12Z" fill="#ffdf00"/><circle cx="12" cy="12" r="4.2" fill="#002776"/></svg>',
-];
-
 $homePath = I18n::localizedPath($locale, '/');
 $contactPath = I18n::localizedPath($locale, '/contact');
 $contactMailto = 'mailto:contacto@origen.ar';
-$termsPath = I18n::localizedPath($locale, '/terminos');
-$privacyPath = I18n::localizedPath($locale, '/privacidad');
 
 $articles = [
     ['id' => 'overview', 'key' => 'overview', 'group' => 'start'],
@@ -600,72 +592,18 @@ JSON;
             .article-nav__link { max-width: none; margin-left: 0 !important; text-align: left !important; }
         }
         @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
-        @media print { .docs-sidebar, .docs-toc, .article-nav, .copy-endpoint, .copy-code, .site-header, .site-footer { display: none !important; } .docs-shell { display: block; } .code-pane[hidden] { display: block !important; } }
+        @media print { .docs-sidebar, .docs-toc, .article-nav, .copy-endpoint, .copy-code, header, footer { display: none !important; } .docs-shell { display: block; } .code-pane[hidden] { display: block !important; } }
     </style>
 </head>
 <body>
 <a class="skip-link" href="#main"><?= $esc($t('docs.a11y.skip')) ?></a>
 
-<header class="site-header sticky top-0 z-40 border-b border-line/80 bg-white/85 backdrop-blur-xl">
-    <div class="mx-auto flex h-16 w-full max-w-[1500px] items-center gap-3 px-4 sm:px-6 lg:gap-6">
-        <a class="group flex shrink-0 items-center focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15"
-           href="<?= $esc($homePath) ?>" aria-label="Origen Salud">
-            <img src="/assets/logos/origen_salud_logo.svg" alt="Origen Salud" class="h-10 w-auto" width="1070" height="336" decoding="async">
-        </a>
-
-        <nav class="hidden flex-1 lg:flex lg:items-center lg:justify-center" aria-label="<?= $esc($t('nav.label')) ?>">
-            <div class="flex items-center gap-0.5 rounded-full border border-line bg-paper/70 p-1">
-                <?php $activeNav = 'docs'; require dirname(__DIR__) . '/portal/Views/partials/nav-links.php'; ?>
-            </div>
-        </nav>
-
-        <div class="ms-auto flex items-center gap-2 sm:gap-3">
-            <?php require dirname(__DIR__) . '/portal/Views/partials/customer-portal-href.php'; ?>
-            <div class="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-line bg-paper/80 p-0.5"
-                 role="group" aria-label="<?= $esc($t('lang.label')) ?>">
-                <?php foreach ($alternates as $alternate): ?>
-                    <?php $flag = $flags[$alternate['hreflang']] ?? ''; ?>
-                    <a class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-bold tracking-wide transition focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15 <?= $alternate['active'] ? 'bg-ink text-white' : 'text-muted hover:bg-white hover:text-teal-dark' ?>"
-                       href="<?= $esc($alternate['href']) ?>"
-                       hreflang="<?= $esc($alternate['hreflang']) ?>"
-                       lang="<?= $esc($alternate['hreflang']) ?>"
-                       title="<?= $esc($alternate['label']) ?>"
-                       <?= $alternate['active'] ? 'aria-current="true"' : '' ?>
-                       data-lang-link>
-                        <?php if ($flag !== ''): ?>
-                            <span class="size-4 shrink-0 overflow-hidden rounded-full ring-1 ring-black/10 [&>svg]:size-4 [&>svg]:block"><?= $flag ?></span>
-                        <?php endif; ?>
-                        <?= $esc($alternate['short']) ?>
-                    </a>
-                <?php endforeach; ?>
-            </div>
-            <a class="hidden items-center rounded-full border border-line bg-white px-4 py-2 text-xs font-semibold text-ink-soft transition hover:border-teal/40 hover:bg-mint hover:text-teal-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15 sm:inline-flex"
-               href="/admin/login"><?= $esc($t('nav.management')) ?></a>
-            <a class="hidden items-center rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white shadow-card transition hover:bg-teal-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15 sm:inline-flex"
-               href="<?= $esc($customerPortalHref) ?>"><?= $esc($t('nav.customer_portal')) ?></a>
-
-            <details class="relative lg:hidden">
-                <summary class="flex size-10 cursor-pointer list-none items-center justify-center rounded-xl border border-line bg-white text-ink shadow-card transition hover:border-teal/40 hover:text-teal focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15 [&::-webkit-details-marker]:hidden">
-                    <span class="sr-only"><?= $esc($t('nav.label')) ?></span>
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                        <path d="M4 7h16M4 12h16M4 17h16"/>
-                    </svg>
-                </summary>
-                <div class="absolute end-0 top-12 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-2 shadow-panel">
-                    <nav class="flex flex-col" aria-label="<?= $esc($t('nav.label')) ?>">
-                        <?php require dirname(__DIR__) . '/portal/Views/partials/nav-links.php'; ?>
-                    </nav>
-                    <div class="mt-2 grid grid-cols-2 gap-2 border-t border-line pt-2">
-                        <a class="inline-flex items-center justify-center rounded-xl border border-line px-3 py-2 text-xs font-semibold text-ink-soft transition hover:bg-mint hover:text-teal-dark"
-                           href="/admin/login"><?= $esc($t('nav.management')) ?></a>
-                        <a class="inline-flex items-center justify-center rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-dark"
-                           href="<?= $esc($customerPortalHref) ?>"><?= $esc($t('nav.customer_portal')) ?></a>
-                    </div>
-                </div>
-            </details>
-        </div>
-    </div>
-</header>
+<?php
+$activeNav = 'docs';
+$languageAlternates = $alternates;
+$languageLinkDataAttr = 'data-lang-link';
+require dirname(__DIR__) . '/portal/Views/partials/header.php';
+?>
 
 <main id="main">
     <div class="container docs-shell">
@@ -1101,20 +1039,10 @@ JSON;
     </div>
 </main>
 
-<footer class="site-footer border-t border-line bg-paper">
-    <div class="mx-auto w-full max-w-[1500px] px-4 py-10 sm:px-6">
-        <div class="flex flex-wrap gap-x-6 gap-y-2">
-            <a class="inline-flex text-sm text-muted transition hover:text-teal-dark hover:underline underline-offset-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15"
-               href="<?= $esc($termsPath) ?>"><?= $esc($t('footer.legal_terms')) ?></a>
-            <a class="inline-flex text-sm text-muted transition hover:text-teal-dark hover:underline underline-offset-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15"
-               href="<?= $esc($privacyPath) ?>"><?= $esc($t('footer.legal_privacy')) ?></a>
-        </div>
-        <div class="mt-6 flex flex-col gap-2 border-t border-line pt-6 text-xs leading-relaxed text-muted sm:flex-row sm:items-center sm:justify-between">
-            <p><?= $esc(str_replace('%year%', (string) $year, $t('footer.rights'))) ?></p>
-            <p class="max-w-2xl sm:text-end"><?= $esc($t('docs.footer.disclaimer')) ?></p>
-        </div>
-    </div>
-</footer>
+<?php
+$footerNotes = [$t('docs.footer.disclaimer')];
+require dirname(__DIR__) . '/portal/Views/partials/footer.php';
+?>
 
 <script>
 (function () {

@@ -25,6 +25,9 @@ if (Config::serviceRequestLinkEnabled()) {
     ];
 }
 $footerLink = 'inline-flex text-sm text-muted transition hover:text-teal-dark hover:underline underline-offset-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal/15';
+$footerNotes = isset($footerNotes) && is_array($footerNotes) && $footerNotes !== []
+    ? array_values(array_map('strval', $footerNotes))
+    : [$t('footer.disclaimer')];
 ?>
 <footer class="border-t border-line bg-paper">
     <div class="mx-auto w-full max-w-[1500px] px-4 py-14 sm:px-6">
@@ -66,7 +69,11 @@ $footerLink = 'inline-flex text-sm text-muted transition hover:text-teal-dark ho
 
         <div class="mt-12 flex flex-col gap-3 border-t border-line pt-6 text-xs leading-relaxed text-muted sm:flex-row sm:items-center sm:justify-between">
             <p><?= e($t('footer.rights', ['%year%' => $year])) ?></p>
-            <p class="max-w-2xl sm:text-end"><?= e($t('footer.disclaimer')) ?></p>
+            <div class="flex max-w-2xl flex-col gap-1 sm:text-end">
+                <?php foreach ($footerNotes as $footerNote): ?>
+                <p><?= e($footerNote) ?></p>
+                <?php endforeach; ?>
+            </div>
         </div>
     </div>
 </footer>

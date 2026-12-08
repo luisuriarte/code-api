@@ -1528,14 +1528,20 @@ foreach ([
     'portal-clientes/Views/auth/reset.php',
     'portal/Views/admin/login.php',
     'portal/Views/admin/invite.php',
-    'web/docs.php',
-    'web/uvr.php',
     'web/search.php',
 ] as $logoView) {
     $logoViewSource = (string) file_get_contents($root . '/' . $logoView);
     $check(
         str_contains($logoViewSource, 'origen_salud_logo.svg'),
         $logoView . ' debe usar el logo horizontal real de Origen Salud.'
+    );
+}
+foreach (['web/docs.php', 'web/uvr.php'] as $sharedChromeView) {
+    $sharedChromeSource = (string) file_get_contents($root . '/' . $sharedChromeView);
+    $check(
+        str_contains($sharedChromeSource, 'partials/header.php')
+        && str_contains($sharedChromeSource, 'partials/footer.php'),
+        $sharedChromeView . ' debe reutilizar el header y footer compartidos con el logo real.'
     );
 }
 foreach ([
@@ -1693,10 +1699,17 @@ $check(!str_contains($docsSource, 'I18n::alternateLinks'), 'Docs no debe usar al
 $check(!str_contains($docsSource, 'language-switcher.php'), 'Docs no debe reutilizar el selector que genera /{locale}/docs.');
 $check(
     str_contains($docsSource, '/assets/css/public.css')
-    && str_contains($docsSource, 'sticky top-0 z-40')
-    && str_contains($docsSource, 'lg:hidden')
-    && str_contains($docsSource, 'nav-links.php'),
-    'Docs debe usar el build Tailwind y el mismo menú sticky de las páginas públicas.'
+    && str_contains($docsSource, 'partials/header.php')
+    && str_contains($docsSource, 'partials/footer.php')
+    && str_contains($docsSource, "\$currentPath = '/docs'")
+    && str_contains($docsSource, "\$activeNav = 'docs'"),
+    'Docs debe usar el build Tailwind y el header/footer compartidos con la sección activa.'
+);
+$check(
+    str_contains($headerSource, 'sticky top-0 z-40')
+    && str_contains($headerSource, 'lg:hidden')
+    && str_contains($headerSource, 'nav-links.php'),
+    'El header compartido debe conservar el menú sticky de las páginas públicas.'
 );
 $check(str_contains($docsSource, 'docs-search-input'), 'Docs debe incluir búsqueda interna.');
 $check(str_contains($docsSource, 'docs-toc-list'), 'Docs debe incluir índice contextual por artículo.');
@@ -1805,10 +1818,17 @@ $check(!str_contains($uvrSource, 'language-switcher.php'), 'UVR no debe reutiliz
 $check(!str_contains($uvrSource, 'I18n::alternateLinks'), 'UVR no debe usar alternateLinks() sobre la ruta legacy.');
 $check(
     str_contains($uvrSource, '/assets/css/public.css')
-    && str_contains($uvrSource, 'sticky top-0 z-40')
-    && str_contains($uvrSource, 'lg:hidden')
-    && str_contains($uvrSource, 'nav-links.php'),
-    'UVR debe usar el build Tailwind y el mismo menú sticky de las páginas públicas.'
+    && str_contains($uvrSource, 'partials/header.php')
+    && str_contains($uvrSource, 'partials/footer.php')
+    && str_contains($uvrSource, "\$currentPath = '/uvr'")
+    && str_contains($uvrSource, "\$activeNav = 'uvr'"),
+    'UVR debe usar el build Tailwind y el header/footer compartidos con la sección activa.'
+);
+$check(
+    str_contains($headerSource, 'sticky top-0 z-40')
+    && str_contains($headerSource, 'lg:hidden')
+    && str_contains($headerSource, 'nav-links.php'),
+    'El header compartido debe conservar el menú sticky de las páginas públicas.'
 );
 $check(str_contains($uvrSource, 'uvr-search-input'), 'UVR debe incluir búsqueda interna.');
 $check(str_contains($uvrSource, 'uvr-toc-list'), 'UVR debe incluir índice contextual.');
@@ -2752,13 +2772,18 @@ $check(
     'El router debe tomar el id del detalle de código desde el cuarto segmento.'
 );
 $check(str_contains($catalogHeaderSource, 'nav.management') && str_contains($catalogHeaderSource, 'href="/admin/login"'), 'El header público debe ofrecer el acceso Management.');
-foreach (['/web/docs.php', '/web/uvr.php', '/web/search.php'] as $catalogHeaderFile) {
+foreach (['/web/docs.php', '/web/uvr.php'] as $catalogHeaderFile) {
     $catalogStandaloneHeader = (string) file_get_contents($root . $catalogHeaderFile);
     $check(
-        str_contains($catalogStandaloneHeader, 'nav.management') && str_contains($catalogStandaloneHeader, 'href="/admin/login"'),
-        $catalogHeaderFile . ': falta el botón Management en el header.'
+        str_contains($catalogStandaloneHeader, 'partials/header.php'),
+        $catalogHeaderFile . ': debe usar el header compartido con acceso Management.'
     );
 }
+$catalogStandaloneHeader = (string) file_get_contents($root . '/web/search.php');
+$check(
+    str_contains($catalogStandaloneHeader, 'nav.management') && str_contains($catalogStandaloneHeader, 'href="/admin/login"'),
+    '/web/search.php: falta el botón Management en el header.'
+);
 $check(str_contains($catalogUvrViewSource, 'service_item_id'), 'El botón UVR debe precargar el código elegido en la propuesta UVR.');
 
 foreach (['es-AR', 'en', 'pt-BR', 'es'] as $catalogLocale) {
