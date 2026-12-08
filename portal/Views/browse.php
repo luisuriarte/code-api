@@ -160,8 +160,11 @@ foreach ($filters as $key => $code) {
          data-msg-invalid-combination="<?= e($t('browse.invalid_combination')) ?>"
          data-msg-copied="<?= e($t('browse.copied')) ?>"
          data-msg-copy-error="<?= e($t('browse.copy_error')) ?>">
-    <div class="mx-auto w-full max-w-[1700px] px-4 sm:px-6">
-        <header class="mb-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+    <div class="relative mx-auto w-full max-w-[1700px] px-4 sm:px-6">
+        <img src="/assets/logos/salud-bienestar.svg" alt="" aria-hidden="true" decoding="async"
+             style="opacity: 0.045; width: 24rem; height: 24rem; left: 50%; top: 11rem; transform: translateX(-50%); z-index: 0;"
+             class="pointer-events-none absolute hidden select-none object-contain sm:block">
+        <header class="relative z-10 mb-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div class="max-w-3xl">
                 <span class="inline-flex items-center gap-2 rounded-full bg-mint px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
                     <span class="size-1.5 rounded-full bg-teal"></span>
@@ -192,7 +195,7 @@ foreach ($filters as $key => $code) {
             </div>
         </header>
 
-        <form class="browse-form" method="get" action="<?= e($baseBrowsePath) ?>"
+        <form class="browse-form relative z-10" method="get" action="<?= e($baseBrowsePath) ?>"
               data-catalogs="<?= e(implode(',', array_column($publishedCatalogs, 'code'))) ?>"
               data-domains="<?= e(implode(',', array_column($domains, 'code'))) ?>">
             <div class="sticky top-0 z-30 -mx-4 border-y border-line/80 bg-white/85 px-4 py-3 shadow-[0_10px_30px_-24px_rgba(11,34,57,0.5)] backdrop-blur-xl sm:-mx-6 sm:px-6">

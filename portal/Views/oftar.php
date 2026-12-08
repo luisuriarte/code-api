@@ -56,8 +56,10 @@ $ecosystem = [
     </div>
 </section>
 
-<section class="section" id="proyecto">
-    <div class="container dentar-two-col">
+<section class="section" id="proyecto" style="position: relative; overflow: hidden;">
+    <img src="/assets/logos/salud-bienestar.svg" alt="" aria-hidden="true" decoding="async"
+         style="pointer-events: none; position: absolute; left: 8%; top: 2.5rem; width: 22rem; height: 22rem; opacity: 0.05; object-fit: contain; user-select: none; z-index: 0;">
+    <div class="container dentar-two-col" style="position: relative; z-index: 1;">
         <div>
             <span class="eyebrow"><?= e($t('oftar.problem_eyebrow')) ?></span>
             <h2><?= e($t('oftar.problem_title')) ?></h2>
