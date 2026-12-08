@@ -235,6 +235,8 @@ docs:
         management_text: 'El portal de clientes implementa crear, rotar y revocar credenciales de la API propia, protegido por permisos y deshabilitado por defecto: requiere la DSN de credenciales configurada. `api_clients` sigue sin scopes ni expiración; la emisión no crea clientes ni facturas.'
         format_title: 'Formato y validación'
         format_text: 'La clave acepta hasta 128 caracteres ASCII imprimibles. Una credencial ausente, vacía, mal formateada, inactiva o inexistente produce 401 con error.code = unauthorized.'
+        trial_title: 'Acceso Demo / Trial (10 días)'
+        trial_text: 'Podés solicitar una clave Demo (org_demo_...) por única vez por correo electrónico desde Solicitud de Servicios (producto API-DEMO-10D). Tiene 10 días de vigencia, 1 solicitud/segundo, 100 solicitudes/día, hasta 10 resultados por búsqueda (limit <= 10) y offset máximo 20.'
         header: Cabecera
     conventions:
         title: '3. Convenciones de la API'
@@ -256,11 +258,13 @@ docs:
         meaning_col: Significado
         err_400: 'Parámetro ausente o inválido; details puede explicar el motivo.'
         err_401: 'API Key ausente, inválida o inactiva. Incluye WWW-Authenticate: Bearer.'
+        err_403: 'Restricción de clave Demo (trial_expired, trial_limit_exceeded o trial_pagination_limit).'
         err_404: 'Ruta o recurso inexistente.'
         err_405: 'Método no permitido. Incluye Allow: GET, OPTIONS.'
+        err_429: 'Límite de tasa superado (por segundo o cupo diario). Incluye Retry-After.'
         err_500: 'Error interno. Los mensajes sensibles nunca se exponen al cliente.'
         err_503: 'Base de datos no disponible o API no configurada.'
-        no_403: 'La API no emite 403 ni 429. No hay cuotas ni suspensión por comportamiento implementadas en el servicio.'
+        no_403: 'Los códigos 403 y 429 aplican únicamente a límites de tasa por cliente (rate_limit_exceeded) y restricciones de claves Demo de 10 días.'
     quickstart:
         title: '4. Primeras llamadas'
         lead: 'El siguiente ejemplo consulta los ítems del catálogo dentar-pr. Reemplazá TU_API_KEY por una credencial válida emitida por Origen Salud.'

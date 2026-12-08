@@ -10,6 +10,7 @@ Plataforma B2B de **Terminología-as-a-Service (TaaS)** con tres frentes sobre l
 
 ### Documentación de Acceso e Interoperabilidad
 - 📖 [Documentación de la API REST (v1)](README-API.md) — Autenticación, endpoints unificados, catálogos nacionales y familia odontológica DENTAR (CDT / CIE-10 / SNOMED AR). Especificación: [`docs/api/openapi-3.1.yaml`](docs/api/openapi-3.1.yaml).
+- ⚙️ [Guía de Variables de Entorno (`README-ENV.md`)](README-ENV.md) — Variables `.env` para bases de datos, API Demo (10 días), OpenWA, WhatsApp (Contacto/Servicios), FreeScout e Invoice Ninja.
 - 🏥 [Guía de Interoperabilidad HL7® FHIR® R4](README-FHIR.md) — **contrato propuesto, aún no implementado**: `CodeSystem`, `ValueSet`, `ConceptMap`, `$lookup`, `$expand`, `$translate` y modelado clínico (`Procedure`, `Condition`, `Claim`).
 - 🧮 [Metodología UVR/SVP](web/uvr.php) — página independiente, **propuesta sin valores cargados ni endpoints**.
 - 🏗️ [Propuesta de arquitectura de catálogos sanitarios](docs/architecture/propuesta-arquitectura-catalogos-sanitarios.md) — diagnóstico, modelo objetivo, plan por etapas y decisiones pendientes.
@@ -102,14 +103,18 @@ El **Nomenclador Odontológico Nacional** fue desplegado el 2026-11-19 con autor
 │   ├── config/
 │   │   └── database.php       # Conexión PDO centralizada y transacciones
 │   ├── controllers/
-│   │   └── ConceptController.php
+│   │   ├── ConceptController.php
+│   │   ├── OpenWaWebhookController.php
+│   │   └── FreeScoutWhatsAppOutboundController.php
 │   ├── services/
 │   │   ├── TerminologySearchService.php  # Búsqueda unificada multimodelo
 │   │   ├── CatalogEngineService.php      # Motor de catálogos os_* (versiones, mapeos, i18n)
-│   │   └── RelatedCodesResolver.php      # Resolución transversal de códigos relacionados y UVR
+│   │   ├── RelatedCodesResolver.php      # Resolución transversal de códigos relacionados y UVR
+│   │   └── OpenWaWebhookService.php      # Validación HMAC e idempotencia de webhooks OpenWA
 │   ├── http/
 │   │   ├── ApiException.php
-│   │   ├── ApiKeyAuthenticator.php
+│   │   ├── ApiKeyAuthenticator.php       # B2B (api_clients), Demo 10 días (api_trial_clients) e interna
+│   │   ├── ApiRateLimiter.php            # Ventanas por segundo y cupo diario
 │   │   ├── Cors.php
 │   │   ├── Request.php
 │   │   └── Response.php
@@ -146,7 +151,7 @@ composer install
 cp .env.example .env      # Windows PowerShell: Copy-Item .env.example .env
 ```
 
-Editá `.env` con las credenciales reales. En producción las variables también pueden inyectarse directamente desde el servidor web o el contenedor; `safeLoad()` no falla si no existe `.env`.
+Editá `.env` con las credenciales reales (ver detalle completo en [`README-ENV.md`](README-ENV.md)). En producción las variables también pueden inyectarse directamente desde el servidor web o el contenedor; `safeLoad()` no falla si no existe `.env`.
 
 ### 3. Base de datos
 

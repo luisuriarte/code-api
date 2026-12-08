@@ -235,6 +235,8 @@ docs:
         management_text: 'O portal de clientes implementa criar, rotacionar e revogar credenciais da API própria, protegido por permissões e desativado por padrão: exige a DSN de credenciais configurada. `api_clients` ainda não tem escopos nem expiração; a emissão não cria clientes nem faturas.'
         format_title: 'Formato e validação'
         format_text: 'A chave aceita até 128 caracteres ASCII imprimíveis. Uma credencial ausente, vazia, mal formatada, inativa ou inexistente retorna 401 com error.code = unauthorized.'
+        trial_title: 'Acesso Demo / Trial (10 dias)'
+        trial_text: 'Você pode solicitar uma chave Demo (org_demo_...) uma única vez por e-mail em Solicitação de Serviços (produto API-DEMO-10D). Válida por 10 dias, 1 requisição/segundo, 100 requisições/dia, até 10 resultados por busca (limit <= 10) e offset máximo 20.'
         header: Cabeçalho
     conventions:
         title: '3. Convenções da API'
@@ -256,11 +258,13 @@ docs:
         meaning_col: Significado
         err_400: 'Parâmetro ausente ou inválido; details pode explicar o motivo.'
         err_401: 'API Key ausente, inválida ou inativa. Inclui WWW-Authenticate: Bearer.'
+        err_403: 'Restrição da chave Demo (trial_expired, trial_limit_exceeded ou trial_pagination_limit).'
         err_404: 'Rota ou recurso inexistente.'
         err_405: 'Método não permitido. Inclui Allow: GET, OPTIONS.'
+        err_429: 'Limite de taxa ou cota diária Demo excedido. Inclui Retry-After.'
         err_500: 'Erro interno. Mensagens sensíveis nunca são expostas ao cliente.'
         err_503: 'Banco de dados indisponível ou API não configurada.'
-        no_403: 'A API não emite 403 nem 429. Não há cotas nem suspensão por comportamento implementadas no serviço.'
+        no_403: 'Os códigos 403 e 429 aplicam-se apenas a limites de taxa por cliente (rate_limit_exceeded) e restrições de chaves Demo de 10 dias.'
     quickstart:
         title: '4. Primeiras chamadas'
         lead: 'O exemplo a seguir consulta os itens do catálogo dentar-pr. Substitua TU_API_KEY por uma credencial válida emitida pela Origen Salud.'

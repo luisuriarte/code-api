@@ -763,6 +763,9 @@ JSON;
 
                 <?php $renderSubhead('auth-management', $t('docs.auth.management_title')); ?>
                 <p><?= $esc($t('docs.auth.management_text')) ?></p>
+
+                <?php $renderSubhead('auth-trial', $t('docs.auth.trial_title')); ?>
+                <p><?= $esc($t('docs.auth.trial_text')) ?></p>
                 <?php $renderCallout('danger', $t('docs.auth.warning_title'), $t('docs.auth.warning_text')); ?>
                 <?php $renderArticleNav('auth'); ?>
             </section>
@@ -782,8 +785,10 @@ JSON;
                         <tbody>
                             <tr><td>400</td><td><code>bad_request</code></td><td><?= $esc($t('docs.conventions.err_400')) ?></td></tr>
                             <tr><td>401</td><td><code>unauthorized</code></td><td><?= $esc($t('docs.conventions.err_401')) ?></td></tr>
+                            <tr><td>403</td><td><code>trial_expired</code> / <code>trial_limit_exceeded</code></td><td><?= $esc($t('docs.conventions.err_403')) ?></td></tr>
                             <tr><td>404</td><td><code>not_found</code></td><td><?= $esc($t('docs.conventions.err_404')) ?></td></tr>
                             <tr><td>405</td><td><code>method_not_allowed</code></td><td><?= $esc($t('docs.conventions.err_405')) ?></td></tr>
+                            <tr><td>429</td><td><code>rate_limit_exceeded</code></td><td><?= $esc($t('docs.conventions.err_429')) ?></td></tr>
                             <tr><td>500</td><td><code>internal_error</code></td><td><?= $esc($t('docs.conventions.err_500')) ?></td></tr>
                             <tr><td>503</td><td><code>service_unavailable</code></td><td><?= $esc($t('docs.conventions.err_503')) ?></td></tr>
                         </tbody>

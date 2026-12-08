@@ -97,7 +97,12 @@ externos y no copiarse como contrato de Origen Salud.
 
 ## 2. Autenticación y Seguridad
 
-Todas las peticiones a la superficie `/v1/*` requieren una API Key B2B válida (`api_clients` o `API_INTERNAL_KEY` en `.env` para uso interno server-to-server).
+Todas las peticiones a la superficie `/v1/*` requieren una API Key B2B válida (`api_clients`, claves Demo de 10 días en `api_trial_clients`, o `API_INTERNAL_KEY` en `.env` para uso interno server-to-server). Los webhooks e integraciones S2S (`/v1/integrations/openwa/webhook` y `/v1/integrations/freescout/whatsapp/outbound`) se autentican por firma HMAC-SHA256.
+
+### Modo Demo / Trial (10 días, anti-extracción)
+- Se solicita desde **Solicitud de Servicios** eligiendo el producto `API-DEMO-10D` (una única vez por correo electrónico, registrada en `public.api_trial_clients`).
+- Emite una clave `org_demo_...` con vigencia automática de **10 días**, **1 req/seg**, **100 req/día**, máximo **`limit=10`** y máximo **`offset=20`** (para impedir descarga masiva de la base).
+- Configuración de variables en [`README-ENV.md`](README-ENV.md).
 
 ### Ejemplo de autenticación con `curl`
 
@@ -115,9 +120,10 @@ curl -s -X GET "https://api.origen.ar/v1/domains" \
 | `204 No Content` | Sin contenido | Respuestas pre-flight `OPTIONS` de CORS. |
 | `400 Bad Request` | Petición inválida | Parámetros faltantes, tipos incorrectos o sintaxis errónea. |
 | `401 Unauthorized` | No autenticado | Clave faltante/vacía, formato inválido o inexistente/inactiva; `error.code=unauthorized` en los tres casos. |
+| `403 Forbidden` | Restricción de Demo / permiso | Clave Demo vencida (`trial_expired`), `limit` superior al permitido (`trial_limit_exceeded`) o paginación excesiva (`trial_pagination_limit`). |
 | `404 Not Found` | No encontrado | El recurso, código o concepto no existe. |
 | `405 Method Not Allowed`| Método no permitido | Se utilizó un método HTTP diferente a `GET` u `OPTIONS`; incluye `Allow: GET, OPTIONS`. |
-| `429 Too Many Requests` | Límite de tasa | Se superó `api_clients.rate_limit_per_second`; incluye `Retry-After: 1`. |
+| `429 Too Many Requests` | Límite de tasa | Se superó `rate_limit_per_second` o el cupo diario de Demo; incluye `Retry-After`. |
 | `500 Internal Error`| Error interno | Error no recuperable del servidor; mensaje genérico, detalle solo en log. |
 | `503 Service Unavailable`| Mantenimiento | Base de datos o servicio no disponible temporalmente. |
 

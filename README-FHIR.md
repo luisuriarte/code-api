@@ -50,6 +50,8 @@ Para garantizar la interoperabilidad semántica, cada vocabulario y catálogo cu
 | **CIE-10 (OMS / Clasificación Estadística)** | `http://hl7.org/fhir/sid/icd-10` | `2.16.840.1.113883.6.3` |
 | **DENTAR (Procedimientos Odontológicos)** | `https://origen.ar/fhir/CodeSystem/dentar-procedures` | Origen Salud |
 | **DENTAR (Diagnósticos Odontológicos)** | `https://origen.ar/fhir/CodeSystem/dentar-diagnoses` | Origen Salud |
+| **OFTAR-PR (Procedimientos Oftalmológicos)** | `https://origen.ar/fhir/CodeSystem/oftar-procedures` | Origen Salud |
+| **OFTAR-DX (Diagnósticos Oftalmológicos CIE-10 H00–H59)** | `https://origen.ar/fhir/CodeSystem/oftar-diagnoses` | Origen Salud |
 | **ADA CDT 2025 (American Dental Association)**| `http://www.ada.org/cdt` | ADA |
 | **Nomenclador Nacional Médico / PMO** | `https://origen.ar/fhir/CodeSystem/ar-nomenclador-nacional` | MSAL / PMO |
 | **Nomenclador Bioquímico Único (NBU)** | `https://origen.ar/fhir/CodeSystem/ar-nbu` | CUBRA |

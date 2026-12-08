@@ -235,6 +235,8 @@ docs:
         management_text: 'The customer portal implements creating, rotating and revoking credentials for the own API, protected by permissions and disabled by default: it requires the credential DSN to be configured. `api_clients` still has no scopes or expiration; issuing a key creates no customers or invoices.'
         format_title: 'Format and validation'
         format_text: 'The key accepts up to 128 printable ASCII characters. A missing, empty, malformed, inactive, or non-existent credential returns 401 with error.code = unauthorized.'
+        trial_title: 'Demo / Trial Access (10 days)'
+        trial_text: 'You can request a one-time Demo key (org_demo_...) per email address from Service Request (product API-DEMO-10D). It is valid for 10 days, 1 request/second, 100 requests/day, up to 10 results per query (limit <= 10), and maximum offset 20.'
         header: Header
     conventions:
         title: '3. API conventions'
@@ -256,11 +258,13 @@ docs:
         meaning_col: Meaning
         err_400: 'Missing or invalid parameter; details may explain the reason.'
         err_401: 'Missing, invalid, or inactive API Key. Includes WWW-Authenticate: Bearer.'
+        err_403: 'Demo key restriction (trial_expired, trial_limit_exceeded, or trial_pagination_limit).'
         err_404: 'Non-existent route or resource.'
         err_405: 'Method not allowed. Includes Allow: GET, OPTIONS.'
+        err_429: 'Rate limit or daily Demo quota exceeded. Includes Retry-After.'
         err_500: 'Internal error. Sensitive messages are never exposed to the client.'
         err_503: 'Database unavailable or API not configured.'
-        no_403: 'The API does not emit 403 or 429. No quotas or behavior-based suspension are implemented in the service.'
+        no_403: '403 and 429 apply only to per-client rate limits (rate_limit_exceeded) and 10-day Demo key restrictions.'
     quickstart:
         title: '4. First calls'
         lead: 'The following example queries items in the dentar-pr catalog. Replace TU_API_KEY with a valid credential issued by Origen Salud.'
