@@ -70,3 +70,6 @@ $footerLink = 'inline-flex text-sm text-muted transition hover:text-teal-dark ho
         </div>
     </div>
 </footer>
+<!-- Cloudflare Web Analytics -->
+<script type='module' src='https://cloudflareinsights.com' data-cf-beacon='{"token": "5978f97e80a04e259312321d7994a55c"}'></script>
+<!-- End Cloudflare Web Analytics -->
