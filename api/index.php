@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 use OrigenSalud\Api\Config\Database;
 use OrigenSalud\Api\Controllers\ConceptController;
+use OrigenSalud\Api\Controllers\FhirController;
 use OrigenSalud\Api\Controllers\FreeScoutWhatsAppOutboundController;
 use OrigenSalud\Api\Controllers\OpenWaWebhookController;
 use OrigenSalud\Api\Http\ApiException;
@@ -243,8 +244,8 @@ try {
         (new FreeScoutWhatsAppOutboundController())->handle($request);
     }
 
-    // Toda la superficie /v1 requiere API Key y, por lo tanto, base de datos.
-    if (str_starts_with($path, '/v1/')) {
+    // Toda la superficie /v1 y /fhir requiere API Key y, por lo tanto, base de datos.
+    if (str_starts_with($path, '/v1/') || str_starts_with($path, '/fhir/')) {
         $db = api_database($request);
         $client = (new ApiKeyAuthenticator($db))->authenticate($request);
 
@@ -279,22 +280,40 @@ try {
                 ]);
             }
 
+            if (isset($request->query['count']) && ctype_digit((string) $request->query['count']) && (int) $request->query['count'] > $maxTrialLimit) {
+                throw ApiException::forbidden('trial_limit_exceeded', 'La API de prueba permite hasta ' . $maxTrialLimit . ' resultados por consulta.', [
+                    'max_limit' => $maxTrialLimit,
+                ]);
+            }
+
             if (isset($request->query['offset']) && ctype_digit((string) $request->query['offset']) && (int) $request->query['offset'] > $maxTrialOffset) {
                 throw ApiException::forbidden('trial_pagination_limit', 'La API de prueba no permite paginar más allá de offset ' . $maxTrialOffset . '.', [
                     'max_offset' => $maxTrialOffset,
                 ]);
             }
 
-            if (!isset($request->query['limit'])) {
+            if (!isset($request->query['limit']) || !isset($request->query['count'])) {
+                $trialQuery = $request->query;
+                if (!isset($trialQuery['limit'])) {
+                    $trialQuery['limit'] = (string) $maxTrialLimit;
+                }
+                if (!isset($trialQuery['count'])) {
+                    $trialQuery['count'] = (string) $maxTrialLimit;
+                }
                 $request = new Request(
                     $request->method,
                     $request->path,
-                    array_merge($request->query, ['limit' => (string) $maxTrialLimit]),
+                    $trialQuery,
                     $request->headers,
                     $request->requestId
                 );
             }
         }
+    }
+
+    // Superficie HL7 FHIR R4 (/fhir/*).
+    if (str_starts_with($path, '/fhir/')) {
+        (new FhirController())->handle($path, $request, $db);
     }
 
     // Catálogo de dominios clínicos disponibles.

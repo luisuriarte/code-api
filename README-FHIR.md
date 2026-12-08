@@ -3,23 +3,15 @@
 > **Servicio de Terminología Clínica Estándar (FHIR Terminology Service)**  
 > Implementación de interoperabilidad conforme al estándar **HL7 FHIR Release 4 (R4)** para Historias Clínicas Electrónicas (HCE), Receta Digital y Facturación Odontológica.
 
-> [!IMPORTANT]
-> **Estado: contrato propuesto, no implementado.** En el código actual `api/index.php`
-> no enruta ninguna ruta `/fhir/*`; todos los ejemplos de este documento son una
-> especificación objetivo, no un servicio disponible. Además, la guardia de API
-> Key cubre solo `/v1/*`, por lo que cualquier endpoint `/fhir/*` que se agregue
-> debe incorporarse explícitamente a esa guardia antes de publicarse. Las URI
-> canónicas y los ejemplos de respuesta son propuestas editoriales pendientes de
-> aprobación formal, no hechos implementados. Los ejemplos usan códigos
-> ilustrativos heredados (`DNT-000007`) que **deben reemplazarse** por códigos
-> reales `DNT-PR-NNNNNN` antes de cualquier publicación; no deben interpretarse
-> como identificadores válidos.
+> [!NOTE]
+> **Estado: implementado (FHIR R4 Terminology Service en `api/`).**
+> `api/index.php` enruta `/fhir/metadata`, `/fhir/CodeSystem/$lookup`,
+> `/fhir/ValueSet/$expand`, `/fhir/ValueSet/$validate-code` y
+> `/fhir/ConceptMap/$translate` bajo la misma guardia de API Key, rate limit y
+> modo Demo (`org_demo_...`) que `/v1/*`, devolviendo `application/fhir+json`.
 >
-> **Contrato formal (Fase 12 del §16):** la proyección de recursos, las reglas
-> de gestión y el mapa desde el modelo interno se formalizan en
+> Contrato base de referencia:
 > [`docs/architecture/fase12-fhir-contrato.md`](docs/architecture/fase12-fhir-contrato.md).
-> Es un documento de contrato: no implementa rutas ni modifica la guardia de
-> autenticación.
 
 ---
 
@@ -32,11 +24,11 @@ Origen Salud expone sus catálogos clínicos, terminologías y ontología odonto
 - Plataformas de Auditoría Odontológica y Facturación B2B.
 
 ### Endpoint Base FHIR
-- **URL Base propuesta:** `https://api.origen.ar/fhir` (sin enrutar actualmente)
-- **MIME Types previstos:**
+- **URL Base:** `https://api.origen.ar/fhir` (enrutado en `api/index.php` via `FhirController`)
+- **MIME Types:**
   - `application/fhir+json; charset=utf-8`
   - `application/json; charset=utf-8`
-- **Autenticación prevista:** cabecera HTTP `Authorization: Bearer <API_KEY>`; debe extenderse la guardia actual, que solo cubre `/v1/*`.
+- **Autenticación:** `X-API-Key: <API_KEY>` o `Authorization: Bearer <API_KEY>` (misma guardia que `/v1/*`).
 
 ---
 

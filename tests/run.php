@@ -1158,16 +1158,28 @@ $check(
     'El contrato FHIR debe dejar las operaciones sin enrutar y el modelo vacío.'
 );
 $apiRouterSource = (string) file_get_contents($root . '/api/index.php');
-$check(!str_contains($apiRouterSource, '/fhir'), 'El enrutador no debe contener rutas /fhir.');
+$check(str_contains($apiRouterSource, '/fhir/'), 'El enrutador debe enrutar rutas /fhir/*.');
 $check(
-    str_contains($apiRouterSource, "str_starts_with(\$path, '/v1/')"),
-    'La guardia de autenticación debe seguir cubriendo solo /v1/*.'
+    str_contains($apiRouterSource, "str_starts_with(\$path, '/v1/') || str_starts_with(\$path, '/fhir/')"),
+    'La guardia de autenticación debe cubrir tanto /v1/* como /fhir/*.'
 );
 $fhirReadmeContracto = (string) file_get_contents($root . '/README-FHIR.md');
 $check(
     str_contains($fhirReadmeContracto, 'fase12-fhir-contrato.md')
-        && str_contains($fhirReadmeContracto, 'contrato propuesto, no implementado'),
-    'README-FHIR debe referenciar el contrato y mantener el aviso de no implementado.'
+        && str_contains($fhirReadmeContracto, 'OFTAR-PR')
+        && str_contains($fhirReadmeContracto, 'oftar-procedures'),
+    'README-FHIR debe referenciar el contrato y documentar OFTAR.'
+);
+$fhirServiceProbe = new ReflectionClass(\OrigenSalud\Api\Services\FhirTerminologyService::class);
+$check(
+    $fhirServiceProbe->hasMethod('capabilityStatement')
+        && $fhirServiceProbe->hasMethod('lookup')
+        && $fhirServiceProbe->hasMethod('expand')
+        && $fhirServiceProbe->hasMethod('validateCode')
+        && $fhirServiceProbe->hasMethod('translate')
+        && isset(\OrigenSalud\Api\Services\FhirTerminologyService::SYSTEM_MAP['https://origen.ar/fhir/CodeSystem/oftar-procedures'])
+        && isset(\OrigenSalud\Api\Services\FhirTerminologyService::SYSTEM_MAP['https://origen.ar/fhir/CodeSystem/oftar-diagnoses']),
+    'FhirTerminologyService debe exponer las operaciones FHIR R4 e incluir OFTAR-PR y OFTAR-DX.'
 );
 $check(!isset($spec['paths']['/fhir/metadata']), 'La OpenAPI no debe declarar /fhir como implementado.');
 $check(str_contains($architectureRaw, 'Preparada el 2026-11-20 como contrato'), 'El documento de arquitectura debe registrar la Fase 12 preparada.');
@@ -1451,7 +1463,7 @@ $legacyVerifier = (string) file_get_contents($root . '/tools/php/verificar_fase1
 $check(str_contains($legacyVerifier, 'INFORME LEGACY'), 'El verificador Fase 10 debe declararse como informe no vinculante.');
 $check(str_contains($legacyVerifier, 'no bloquea'), 'El verificador Fase 10 no debe bloquear la entrega.');
 $fhirReadme = (string) file_get_contents($root . '/README-FHIR.md');
-$check(str_contains($fhirReadme, 'contrato propuesto, no implementado'), 'README-FHIR.md debe declarar el estado no implementado.');
+$check(str_contains($fhirReadme, 'FhirController') && str_contains($fhirReadme, 'OFTAR-DX'), 'README-FHIR.md debe reflejar la implementación FHIR y OFTAR.');
 
 // 6. Navegación: enlace /cart roto resuelto y sitemap real.
 foreach (['header.php', 'footer.php', 'nav-links.php'] as $partial) {
@@ -7017,7 +7029,7 @@ $webhookControllerSource = (string) file_get_contents($root . '/api/controllers/
 $webhookServiceSource = (string) file_get_contents($root . '/api/services/OpenWaWebhookService.php');
 $webhookSignatureSource = (string) file_get_contents($root . '/api/services/OpenWaWebhookSignature.php');
 $webhookRoutePosition = strpos($apiIndexSource, "'/v1/integrations/openwa/webhook'");
-$apiKeyPosition = strpos($apiIndexSource, "if (str_starts_with(\$path, '/v1/'))");
+$apiKeyPosition = strpos($apiIndexSource, "if (str_starts_with(\$path, '/v1/')");
 $check(
     $webhookRoutePosition !== false
         && $apiKeyPosition !== false
