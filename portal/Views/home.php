@@ -16,6 +16,9 @@ $buttonGhost = 'inline-flex items-center justify-center rounded-full border bord
 <section class="relative overflow-hidden border-b border-line bg-gradient-to-b from-white via-paper to-white">
     <div class="pointer-events-none absolute -end-32 -top-40 size-[32rem] rounded-full bg-mint/70 blur-3xl" aria-hidden="true"></div>
     <div class="pointer-events-none absolute -bottom-48 start-[35%] size-[26rem] rounded-full bg-teal/10 blur-3xl" aria-hidden="true"></div>
+    <img src="/assets/logos/salud-bienestar.svg" alt="" aria-hidden="true" decoding="async"
+         style="opacity: 0.06;"
+         class="pointer-events-none absolute end-6 top-6 hidden size-56 select-none object-contain sm:block lg:end-[42%] lg:top-1/2 lg:size-[24rem] lg:-translate-y-1/2">
 
     <div class="relative mx-auto grid w-full max-w-[1500px] items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16 lg:py-28">
         <div class="max-w-2xl">
