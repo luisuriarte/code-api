@@ -5,8 +5,11 @@ declare(strict_types=1);
 use OrigenSalud\Web\I18n;
 
 ?>
-<section class="section">
-    <div class="container narrow">
+<section class="section relative overflow-hidden">
+    <img src="/assets/logos/salud-bienestar.svg" alt="" aria-hidden="true" decoding="async"
+         style="opacity: 0.05; width: 20rem; height: 20rem; left: calc(50% + 19rem); top: 0; transform: translateX(-50%); z-index: 0;"
+         class="pointer-events-none absolute hidden select-none object-contain sm:block">
+    <div class="container narrow" style="position: relative; z-index: 1;">
         <span class="eyebrow"><?= e($t('about.eyebrow')) ?></span>
         <h1><?= e($t('about.title')) ?></h1>
         <p class="lead"><?= e($t('about.lead')) ?></p>

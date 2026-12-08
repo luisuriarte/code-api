@@ -96,18 +96,24 @@ $contactEmail = is_string($contactEmail ?? null) ? $contactEmail : '';
                 </form>
             </div>
 
-            <aside class="surface-card bg-paper">
-                <span class="flex size-10 items-center justify-center rounded-xl bg-teal/10 text-teal">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                        <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
-                    </svg>
-                </span>
-                <h2 class="mt-4 text-lg font-semibold tracking-tight text-ink"><?= e($t('contact.direct_title')) ?></h2>
-                <p class="mt-2 text-sm leading-relaxed text-ink-soft"><?= e($t('contact.direct_text')) ?></p>
-                <?php if ($contactEmail !== ''): ?>
-                    <a class="mt-4 inline-flex break-all font-semibold text-teal transition hover:text-teal-dark" href="mailto:<?= e($contactEmail) ?>"><?= e($contactEmail) ?></a>
-                <?php endif; ?>
-            </aside>
+            <div class="flex flex-col gap-5">
+                <aside class="surface-card bg-paper">
+                    <span class="flex size-10 items-center justify-center rounded-xl bg-teal/10 text-teal">
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
+                        </svg>
+                    </span>
+                    <h2 class="mt-4 text-lg font-semibold tracking-tight text-ink"><?= e($t('contact.direct_title')) ?></h2>
+                    <p class="mt-2 text-sm leading-relaxed text-ink-soft"><?= e($t('contact.direct_text')) ?></p>
+                    <?php if ($contactEmail !== ''): ?>
+                        <a class="mt-4 inline-flex break-all font-semibold text-teal transition hover:text-teal-dark" href="mailto:<?= e($contactEmail) ?>"><?= e($contactEmail) ?></a>
+                    <?php endif; ?>
+                </aside>
+
+                <img src="/assets/logos/salud-bienestar.svg" alt="" aria-hidden="true" decoding="async"
+                     style="opacity: 0.05; width: 20rem; height: 20rem; margin-inline: auto;"
+                     class="pointer-events-none select-none object-contain">
+            </div>
         </div>
     </div>
 </section>

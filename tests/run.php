@@ -1831,6 +1831,14 @@ $check(
     'UVR debe incluir la marca de agua de salud y bienestar.'
 );
 $check(
+    str_contains((string) file_get_contents($root . '/portal/Views/about.php'), 'salud-bienestar.svg'),
+    'About debe incluir la marca de agua de salud y bienestar.'
+);
+$check(
+    str_contains((string) file_get_contents($root . '/portal/Views/contact.php'), 'salud-bienestar.svg'),
+    'Contacto debe incluir la marca de agua debajo del card de correo directo.'
+);
+$check(
     str_contains($headerSource, 'sticky top-0 z-40')
     && str_contains($headerSource, 'lg:hidden')
     && str_contains($headerSource, 'nav-links.php'),
