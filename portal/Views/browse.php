@@ -162,7 +162,7 @@ foreach ($filters as $key => $code) {
          data-msg-copy-error="<?= e($t('browse.copy_error')) ?>">
     <div class="relative mx-auto w-full max-w-[1700px] px-4 sm:px-6">
         <img src="/assets/logos/salud-bienestar.svg" alt="" aria-hidden="true" decoding="async"
-             style="opacity: 0.045; width: 24rem; height: 24rem; left: 50%; top: 11rem; transform: translateX(-50%); z-index: 0;"
+             style="opacity: 0.045; width: 18rem; height: 18rem; left: 50%; top: 0.5rem; transform: translateX(-50%); z-index: 0;"
              class="pointer-events-none absolute hidden select-none object-contain sm:block">
         <header class="relative z-10 mb-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div class="max-w-3xl">
