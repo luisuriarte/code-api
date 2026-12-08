@@ -703,7 +703,7 @@ JSON;
 
         <div class="docs-main" style="position: relative; overflow: hidden;">
             <img src="/assets/logos/salud-bienestar.svg" alt="" aria-hidden="true" decoding="async"
-                 style="pointer-events: none; position: absolute; left: calc(50% + 23rem); top: 14rem; transform: translateX(-50%); width: 20rem; height: 20rem; opacity: 0.05; object-fit: contain; user-select: none; z-index: 0;">
+                 style="pointer-events: none; position: absolute; left: calc(50% + 23rem); top: 8rem; transform: translateX(-50%); width: 20rem; height: 20rem; opacity: 0.05; object-fit: contain; user-select: none; z-index: 0;">
             <div class="docs-intro" style="position: relative; z-index: 1;">
                 <span class="docs-intro__badge"><?= $esc($t('docs.header.badge')) ?></span>
                 <h1><?= $esc($t('docs.header.title')) ?></h1>
