@@ -260,7 +260,7 @@ try {
         }
 
         if (!empty($client['is_trial'])) {
-            $dailyLimit = max(1, (int) env('API_TRIAL_DAILY_LIMIT', '100'));
+            $dailyLimit = max(1, (int) ($client['daily_limit'] ?? env('API_TRIAL_DAILY_LIMIT', '100')));
             $daily = ApiRateLimiter::hitWindow((int) $client['id'], $dailyLimit, 86400, 'daily');
             if (!$daily['allowed']) {
                 throw ApiException::tooManyRequests($daily['retry_after'], [

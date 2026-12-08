@@ -2056,6 +2056,7 @@ service_request:
     error_catalog_unavailable: "El catálogo de precios no está disponible en este momento."
     error_invalid_selection: "La selección no es válida. Elegí servicios disponibles."
     error_database_unavailable: "No pudimos registrar la solicitud. Intentá de nuevo en unos minutos."
+    error_trial_already_requested: "Ya existe una clave de prueba registrada para este correo electrónico."
     email_subject: "Nueva Solicitud de Servicios"
     email_reference: "Referencia"
     email_organization: "Organización"

@@ -112,6 +112,43 @@ final class ApiKeyAuthenticator
             $client = $statement->fetch();
         }
 
+        // Lectura de claves Demo / Trial (10 días por email) en public.api_trial_clients.
+        if ($client === false && str_starts_with($apiKey, 'org_demo_')) {
+            try {
+                $pepper = (string) env('API_KEY_PEPPER', '');
+                $trialStmt = $this->db->prepare(
+                    'SELECT id, organization_name, rate_limit_per_second, daily_limit, expires_at
+                       FROM public.api_trial_clients
+                      WHERE key_prefix = :prefix
+                        AND key_hash = :hash
+                        AND is_active = TRUE
+                      LIMIT 1'
+                );
+                $trialStmt->execute([
+                    ':prefix' => substr($apiKey, 0, 12),
+                    ':hash' => hash('sha256', $apiKey . "\0" . $pepper),
+                ]);
+                $trialRow = $trialStmt->fetch();
+                if ($trialRow !== false) {
+                    $expiresTs = strtotime((string) ($trialRow['expires_at'] ?? ''));
+                    if ($expiresTs === false || time() > $expiresTs) {
+                        throw ApiException::forbidden('trial_expired', 'La clave de prueba de 10 días ha expirado.');
+                    }
+
+                    return [
+                        'id' => -100000 - (int) $trialRow['id'],
+                        'institution_name' => 'Demo: ' . (string) $trialRow['organization_name'],
+                        'rate_limit_per_second' => max(1, (int) $trialRow['rate_limit_per_second']),
+                        'daily_limit' => max(1, (int) $trialRow['daily_limit']),
+                        'is_trial' => true,
+                        'trial_expires_at' => gmdate('Y-m-d\TH:i:s\Z', $expiresTs),
+                    ];
+                }
+            } catch (\PDOException) {
+                // La tabla api_trial_clients puede no existir en entornos aún no migrados.
+            }
+        }
+
         if ($client === false) {
             // Mismo mensaje para clave inexistente o inactiva: no se filtra
             // información sobre clientes registrados.

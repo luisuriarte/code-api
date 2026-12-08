@@ -2056,6 +2056,7 @@ service_request:
     error_catalog_unavailable: "The price catalog is not available right now."
     error_invalid_selection: "The selection is not valid. Please choose available services."
     error_database_unavailable: "We could not record the request. Try again in a few minutes."
+    error_trial_already_requested: "A trial API key has already been requested for this email address."
     email_subject: "New Service Request"
     email_reference: "Reference"
     email_organization: "Organization"

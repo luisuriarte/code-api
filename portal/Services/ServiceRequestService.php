@@ -79,6 +79,7 @@ final class ServiceRequestService
             }
             $items[] = [
                 'id' => (string) $id,
+                'key' => (string) ($products[$id]['key'] ?? ''),
                 'label' => (string) $products[$id]['label'],
                 'quantity' => $quantity,
                 'price' => $products[$id]['price'],
@@ -94,6 +95,24 @@ final class ServiceRequestService
 
         if (!PublicServiceRequestRepository::available()) {
             return self::failure('database_unavailable', $fields);
+        }
+
+        $includesDemo = TrialApiProvisioner::enabled() && TrialApiProvisioner::matchesSelection($items);
+        $apiDb = null;
+        if ($includesDemo) {
+            try {
+                if (!class_exists(\OrigenSalud\Api\Config\Database::class)) {
+                    require_once dirname(__DIR__, 2) . '/api/config/Database.php';
+                }
+                $apiDb = \OrigenSalud\Api\Config\Database::connection();
+                if (TrialApiProvisioner::hasExistingTrial($apiDb, $email)) {
+                    return self::failure('trial_already_requested', $fields);
+                }
+            } catch (\Throwable $e) {
+                error_log('trial api check failed: ' . $e->getMessage());
+
+                return self::failure('database_unavailable', $fields);
+            }
         }
 
         $dedupeSource = $taxId !== ''
@@ -144,6 +163,24 @@ final class ServiceRequestService
             return self::failure('database_unavailable', $fields);
         }
 
+        $trialResult = null;
+        if ($includesDemo && $apiDb instanceof \PDO) {
+            try {
+                $trialResult = TrialApiProvisioner::issueTrialKey($apiDb, [
+                    'email' => $email,
+                    'organization' => $organization,
+                    'contact_name' => $contactName,
+                    'country' => $country,
+                    'reference' => $reference,
+                ]);
+                if (empty($trialResult['ok']) && ($trialResult['error'] ?? '') === 'trial_already_requested') {
+                    return self::failure('trial_already_requested', $fields);
+                }
+            } catch (\Throwable $e) {
+                error_log('trial api issue failed: ' . $e->getMessage());
+            }
+        }
+
         $notification = self::notify(
             $locale,
             $reference,
@@ -164,6 +201,7 @@ final class ServiceRequestService
             );
             OpenWaClient::notify(
                 'Nueva solicitud de servicios (' . $reference . ')'
+                . ($trialResult !== null && !empty($trialResult['ok']) ? ' [DEMO 10D EMITIDA]' : '')
                 . "\nOrganización: " . $organization
                 . "\nContacto: " . $contactName . ' (' . $email . ')'
                 . "\nPaís: " . $country
@@ -171,6 +209,24 @@ final class ServiceRequestService
                 null,
                 $wa['to']
             );
+        }
+
+        if ($trialResult !== null && !empty($trialResult['ok'])) {
+            $trialSubject = 'Origen Salud — Acceso API Demo (' . (int) ($trialResult['days'] ?? 10) . ' días) [' . $reference . ']';
+            $trialBody = "Hola " . $contactName . ",\n\n"
+                . "Tu acceso de prueba a la API de Origen Salud fue activado.\n\n"
+                . "Referencia: " . $reference . "\n"
+                . "API Key Demo: " . (string) $trialResult['api_key'] . "\n"
+                . "Vence (UTC): " . (string) $trialResult['expires_at'] . "\n"
+                . "Endpoint ejemplo: https://api.origen.ar/v1/search?q=diabetes&limit=10\n"
+                . "Header: X-API-Key: " . (string) $trialResult['api_key'] . "\n\n"
+                . "Límites de la versión Demo:\n"
+                . "- Vigencia: " . (int) ($trialResult['days'] ?? 10) . " días\n"
+                . "- Velocidad: " . (int) ($trialResult['rate_per_second'] ?? 1) . " consulta/segundo\n"
+                . "- Cupo diario: " . (int) ($trialResult['daily_limit'] ?? 100) . " consultas/día\n"
+                . "- Paginación acotada (máx. 10 resultados por consulta, offset máx. 20)\n\n"
+                . "Equipo Origen Salud";
+            SmtpMailer::send($email, $trialSubject, $trialBody, nl2br(e($trialBody), false));
         }
 
         // La solicitud ya quedó registrada: se limpia la selección y se rota el
