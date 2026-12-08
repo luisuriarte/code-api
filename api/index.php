@@ -258,6 +258,43 @@ try {
                 'window_seconds' => 1,
             ]);
         }
+
+        if (!empty($client['is_trial'])) {
+            $dailyLimit = max(1, (int) env('API_TRIAL_DAILY_LIMIT', '100'));
+            $daily = ApiRateLimiter::hitWindow((int) $client['id'], $dailyLimit, 86400, 'daily');
+            if (!$daily['allowed']) {
+                throw ApiException::tooManyRequests($daily['retry_after'], [
+                    'limit' => $daily['limit'],
+                    'window_seconds' => 86400,
+                    'trial' => true,
+                ]);
+            }
+
+            $maxTrialLimit = max(1, (int) env('API_TRIAL_MAX_LIMIT', '10'));
+            $maxTrialOffset = max(0, (int) env('API_TRIAL_MAX_OFFSET', '20'));
+
+            if (isset($request->query['limit']) && ctype_digit((string) $request->query['limit']) && (int) $request->query['limit'] > $maxTrialLimit) {
+                throw ApiException::forbidden('trial_limit_exceeded', 'La API de prueba permite hasta ' . $maxTrialLimit . ' resultados por consulta.', [
+                    'max_limit' => $maxTrialLimit,
+                ]);
+            }
+
+            if (isset($request->query['offset']) && ctype_digit((string) $request->query['offset']) && (int) $request->query['offset'] > $maxTrialOffset) {
+                throw ApiException::forbidden('trial_pagination_limit', 'La API de prueba no permite paginar más allá de offset ' . $maxTrialOffset . '.', [
+                    'max_offset' => $maxTrialOffset,
+                ]);
+            }
+
+            if (!isset($request->query['limit'])) {
+                $request = new Request(
+                    $request->method,
+                    $request->path,
+                    array_merge($request->query, ['limit' => (string) $maxTrialLimit]),
+                    $request->headers,
+                    $request->requestId
+                );
+            }
+        }
     }
 
     // Catálogo de dominios clínicos disponibles.

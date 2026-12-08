@@ -85,9 +85,12 @@ final class ContactService
             return self::failure('error_text', $fields, $reason);
         }
 
-        if (OpenWaClient::configured()) {
+        $wa = Config::whatsAppNotifications()['contact'];
+        if (!empty($wa['enabled']) && $wa['to'] !== '' && OpenWaClient::configured()) {
             OpenWaClient::notify(
-                $t('whatsapp_prefix') . ': ' . $name . ' (' . $email . ")\n" . mb_substr($message, 0, 800)
+                $t('whatsapp_prefix') . ': ' . $name . ' (' . $email . ")\n" . mb_substr($message, 0, 800),
+                null,
+                $wa['to']
             );
         }
 

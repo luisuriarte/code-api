@@ -443,4 +443,37 @@ final class Config
             'require_https' => filter_var(env('ADMIN_REQUIRE_HTTPS', true), FILTER_VALIDATE_BOOL),
         ];
     }
+
+    /**
+     * Destinos y activación independiente de alertas WhatsApp para Contacto y Servicios.
+     *
+     * @return array{
+     *     contact: array{enabled: bool, to: string},
+     *     services: array{enabled: bool, to: string}
+     * }
+     */
+    public static function whatsAppNotifications(): array
+    {
+        $fallbackTo = trim((string) env('WHATSAPP_NOTIFY_TO', ''));
+        $contactTo = trim((string) env('WHATSAPP_CONTACT_TO', ''));
+        $servicesTo = trim((string) env('WHATSAPP_SERVICES_TO', ''));
+
+        $contactExplicit = env('WHATSAPP_CONTACT_ENABLED', null);
+        $servicesExplicit = env('WHATSAPP_SERVICES_ENABLED', null);
+
+        return [
+            'contact' => [
+                'enabled' => $contactExplicit === null
+                    ? ($fallbackTo !== '' || $contactTo !== '')
+                    : filter_var($contactExplicit, FILTER_VALIDATE_BOOL),
+                'to' => $contactTo !== '' ? $contactTo : $fallbackTo,
+            ],
+            'services' => [
+                'enabled' => $servicesExplicit === null
+                    ? false
+                    : filter_var($servicesExplicit, FILTER_VALIDATE_BOOL),
+                'to' => $servicesTo !== '' ? $servicesTo : $fallbackTo,
+            ],
+        ];
+    }
 }

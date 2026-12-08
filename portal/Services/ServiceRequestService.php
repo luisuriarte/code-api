@@ -156,6 +156,23 @@ final class ServiceRequestService
             $items
         );
 
+        $wa = Config::whatsAppNotifications()['services'];
+        if (!empty($wa['enabled']) && $wa['to'] !== '' && OpenWaClient::configured()) {
+            $itemLabels = array_map(
+                static fn (array $item): string => '- ' . (int) ($item['quantity'] ?? 1) . 'x ' . (string) ($item['label'] ?? $item['id'] ?? ''),
+                $items
+            );
+            OpenWaClient::notify(
+                'Nueva solicitud de servicios (' . $reference . ')'
+                . "\nOrganización: " . $organization
+                . "\nContacto: " . $contactName . ' (' . $email . ')'
+                . "\nPaís: " . $country
+                . "\n" . implode("\n", array_slice($itemLabels, 0, 10)),
+                null,
+                $wa['to']
+            );
+        }
+
         // La solicitud ya quedó registrada: se limpia la selección y se rota el
         // token para evitar reenvíos duplicados, informando el estado real.
         self::clearSelection();

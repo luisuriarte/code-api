@@ -280,9 +280,9 @@ final class OpenWaClient
      *
      * @return array{ok: bool, error: ?string}
      */
-    public static function notify(string $message, ?callable $transport = null): array
+    public static function notify(string $message, ?callable $transport = null, ?string $to = null): array
     {
-        $destination = self::normalizeChatId((string) env('WHATSAPP_NOTIFY_TO', ''));
+        $destination = self::normalizeChatId($to !== null && trim($to) !== '' ? $to : (string) env('WHATSAPP_NOTIFY_TO', ''));
 
         if (!self::configured() || $destination === '') {
             return ['ok' => false, 'error' => 'openwa_not_configured'];

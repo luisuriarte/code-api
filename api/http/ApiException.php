@@ -42,6 +42,14 @@ final class ApiException extends RuntimeException
     /**
      * @param array<string, mixed> $details
      */
+    public static function forbidden(string $errorCode, string $message, array $details = []): self
+    {
+        return new self(403, $errorCode, $message, $details);
+    }
+
+    /**
+     * @param array<string, mixed> $details
+     */
     public static function tooManyRequests(int $retryAfter, array $details = []): self
     {
         return new self(

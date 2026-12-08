@@ -61,6 +61,24 @@ final class ApiKeyAuthenticator
             ];
         }
 
+        // Clave demo / trial de 10 días desde .env (API_TRIAL_ENABLED + API_TRIAL_KEY).
+        $trialEnabled = filter_var(env('API_TRIAL_ENABLED', false), FILTER_VALIDATE_BOOL);
+        $trialKey = trim((string) env('API_TRIAL_KEY', ''));
+        if ($trialEnabled && $trialKey !== '' && hash_equals($trialKey, $apiKey)) {
+            $expiresTs = self::resolveTrialExpiration();
+            if ($expiresTs === null || time() > $expiresTs) {
+                throw ApiException::forbidden('trial_expired', 'La clave de prueba ha expirado.');
+            }
+
+            return [
+                'id'                    => -1,
+                'institution_name'      => 'Demo / Trial',
+                'rate_limit_per_second' => max(1, (int) env('API_TRIAL_RATE_LIMIT_PER_SECOND', '1')),
+                'is_trial'              => true,
+                'trial_expires_at'      => gmdate('Y-m-d\TH:i:s\Z', $expiresTs),
+            ];
+        }
+
         $client = false;
 
         // Lectura primaria: clave hasheada. Solo si hay pepper y la migración
@@ -105,5 +123,31 @@ final class ApiKeyAuthenticator
             'institution_name' => (string) $client['institution_name'],
             'rate_limit_per_second' => (int) $client['rate_limit_per_second'],
         ];
+    }
+
+    private static function resolveTrialExpiration(): ?int
+    {
+        $expiresRaw = trim((string) env('API_TRIAL_EXPIRES_AT', ''));
+        if ($expiresRaw !== '') {
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $expiresRaw) === 1) {
+                $expiresRaw .= ' 23:59:59 UTC';
+            }
+            $ts = strtotime($expiresRaw);
+
+            return $ts !== false ? $ts : null;
+        }
+
+        $startedRaw = trim((string) env('API_TRIAL_STARTED_AT', ''));
+        if ($startedRaw !== '') {
+            $days = max(1, min(90, (int) env('API_TRIAL_DAYS', '10')));
+            $baseTs = strtotime($startedRaw . (preg_match('/^\d{4}-\d{2}-\d{2}$/', $startedRaw) === 1 ? ' 23:59:59 UTC' : ''));
+            if ($baseTs === false) {
+                return null;
+            }
+
+            return $baseTs + ($days * 86400);
+        }
+
+        return null;
     }
 }
