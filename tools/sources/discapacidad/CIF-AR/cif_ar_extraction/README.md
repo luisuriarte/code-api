@@ -21,9 +21,13 @@ El PDF no contiene la CIF internacional completa. Es una normativa argentina tit
 - `criteria_pages_18_20.txt`: transcripción OCR de criterios y requisitos relacionados.
 - `extraction_summary.json` / `candidate_summary.json`: métricas y advertencias.
 - `03_reconcile_ar_codes.py`: coteja los códigos candidatos contra la CIF 2001 y la CIF-CY 2007 oficiales.
+- `cif_numbering_spanish_to_official.csv`: mapeo explícito y auditable entre la numeración de la edición española y la oficial.
 - `ar_code_reconciliation.csv`: una fila por código candidato con el estado del cotejo (sigue `pending` para revisión visual).
 - `ar_code_reconciliation_summary.json`: conteos por estado del cotejo.
 - `reconciliation_icf2001_icfcy.md`: explicación de los tres hallazgos (CIF-CY, renumeración española y un OCR sin resolver).
+
+El staging posterior se genera fuera de esta carpeta, en
+`../../staging/` (`build_staging.py` y `build_staging_ar.py`); ver su `README.md`.
 
 ## Estructura documental observada
 | Páginas PDF | Contenido identificado por OCR |

@@ -1,0 +1,38 @@
+{
+  "review_status": "pending",
+  "cif_ar": {
+    "rows": 182,
+    "unique_codes": 182,
+    "by_reconciliation_status": {
+      "icf_2001": 126,
+      "icf_cy": 50,
+      "renumbered_spanish_csv": 5,
+      "unresolved_ocr": 1
+    },
+    "blocked": 1,
+    "ready_for_review": 181,
+    "with_base_term": 181,
+    "without_base_term": 1,
+    "age_pending": 182
+  },
+  "cie10": {
+    "rows": 65,
+    "unique_normalized": 65,
+    "blocked": 65
+  },
+  "sources": {
+    "disp648_pdf": {
+      "path": "CIF-AR/disp648.pdf",
+      "sha256": "44d140e8991190c442218079da7f13bd1ce57c5c8c11bbaa1cc4449ea6a1a82f"
+    },
+    "reconciliation": {
+      "path": "CIF-AR/cif_ar_extraction/ar_code_reconciliation.csv",
+      "sha256": "0f0928a19ca84ea69628f27c7ca20238ea9866c9e3fee2741731865c2157adc6"
+    },
+    "cie10_candidates": {
+      "path": "CIF-AR/cif_ar_extraction/cie10_code_unique_candidates.csv",
+      "sha256": "4618d15bf037a1ff7b74ab419ff7bf682594fec81977150c0183b4f3e26e0989"
+    }
+  },
+  "note": "Staging sin validar. No importar directo a PostgreSQL."
+}

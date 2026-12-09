@@ -1,0 +1,97 @@
+{
+  "review_status": "pending",
+  "cif_2001": {
+    "rows": 1450,
+    "unique_codes": 1450,
+    "renumbered_rows": 25,
+    "chapter_rows": 30,
+    "chapter_pages_inferred": 30,
+    "missing_pages": [],
+    "unknown_parents": [],
+    "positional_overrides": {
+      "s7301": {
+        "page": 132,
+        "reason": "el PDF imprime el rotulo \"Estructura del antebrazo\" sin codigo, entre s7300 y s73010"
+      }
+    },
+    "level_counts": {
+      "1": 30,
+      "3": 358,
+      "4": 926,
+      "5": 136
+    },
+    "intermediate_codes_missing": {
+      "count": 211,
+      "sample": [
+        "b11",
+        "b12",
+        "b13",
+        "b14",
+        "b15",
+        "b16",
+        "b17",
+        "b18",
+        "b19",
+        "b21",
+        "b22",
+        "b23",
+        "b24",
+        "b25",
+        "b26",
+        "b27",
+        "b28",
+        "b29",
+        "b31",
+        "b32"
+      ],
+      "note": "La fuente española omite los códigos de bloque (nivel 2); no se sintetizan."
+    }
+  },
+  "cif_cy": {
+    "rows": 1655,
+    "unique_codes": 1655,
+    "chapter_rows": 0,
+    "parent_missing_in_staging": 30,
+    "parent_missing_sample": [
+      "b1",
+      "b2",
+      "b3",
+      "b4",
+      "b5",
+      "b6",
+      "b7",
+      "b8",
+      "d1",
+      "d2"
+    ],
+    "level_counts": {
+      "3": 380,
+      "4": 1094,
+      "5": 181
+    },
+    "untranslated_titles": 1655
+  },
+  "numbering_map": {
+    "path": "CIF-AR/cif_ar_extraction/cif_numbering_spanish_to_official.csv",
+    "sha256": "ac6a25601f6b5aa7f90e04156c2bdcb550ac172467b46f4035d653b5eb895d7a",
+    "entries": 25,
+    "used": 25
+  },
+  "sources": {
+    "spanish_pdf": {
+      "path": "CIF-OMS/e74e4-cif_2001.pdf",
+      "sha256": "b1c06f4cafcaab73175513d1686cabab6f4879df0759bdbd2ce20e1934179c2b"
+    },
+    "cy_pdf": {
+      "path": "CIF-CY/icf-cy_2007_en.pdf",
+      "sha256": "91b9ff1940c83c88063bb743872dbd12644910f07840f40157034b919243c8f5"
+    },
+    "csv": {
+      "cif_actividades_participacion.csv": "0a8aff83ca059de693ef467d5a5574049420839eb4cd62260f4a856710a6850b",
+      "cif_estructuras_corporales.csv": "cfc0c94d1b275a4c78f43527b8c8015706531d713872330f6bee46b4e2cd23c2",
+      "cif_factores_ambientales.csv": "be573aef82b25ef3a952a44a886fd9d6c44e8f68176a59c0164826e7d56251b7",
+      "cif_funciones_corporales.csv": "5cd2d1bcedee5ee0678896d19f6d16c923e090aa57a7d63a7147f2f870541d21"
+    }
+  },
+  "note": "Staging sin validar. No importar directo a PostgreSQL."
+}

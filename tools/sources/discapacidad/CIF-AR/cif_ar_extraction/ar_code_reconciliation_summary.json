@@ -13,5 +13,6 @@
     "e": 3
   },
   "spanish_csv_renumberings": 25,
+  "numbering_map": "D:\\docs\\luis\\Documentos\\sitios\\code-api\\tools\\sources\\discapacidad\\CIF-AR\\cif_ar_extraction\\cif_numbering_spanish_to_official.csv",
   "note": "Cotejo automático; no reemplaza la revisión visual ni la validación normativa."
 }

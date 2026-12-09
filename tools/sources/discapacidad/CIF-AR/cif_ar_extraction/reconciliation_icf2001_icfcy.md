@@ -96,9 +96,12 @@ por eso no coinciden. Mapeo detectado:
 | `d178` | `d177` |
 
 Los cinco códigos que afectan al inventario argentino son `b117`, `b147`,
-`b167`, `d170` y `d177`. Antes de importar hay que corregir la numeración de los
-CSV `CIF-OMS` o mapearla en el pipeline. No se debe cargar `b118`, `b148`,
-`b168`, `d169` ni `d178` como si fueran códigos oficiales.
+`b167`, `d170` y `d177`. La decisión del 2026-12-09 es **mapear en el pipeline**
+sin modificar los CSV de `CIF-OMS`: el mapeo vive en
+`cif_numbering_spanish_to_official.csv`, `03_reconcile_ar_codes.py` lo consume y
+la variante española se conserva como identificador secundario `CIF-2001-ES`. No
+se debe cargar `b118`, `b148`, `b168`, `d169` ni `d178` como si fueran códigos
+oficiales.
 
 ## Hallazgo 3 — Un candidato no resuelto
 

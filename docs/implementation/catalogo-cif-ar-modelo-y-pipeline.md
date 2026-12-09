@@ -1,11 +1,21 @@
 # Catálogo CIF-AR — modelo propuesto y pipeline de importación
 
 Fecha: 2026-12-09
-Estado: propuesta de diseño; sin DDL ejecutado, sin migraciones y sin carga de
-datos. No reemplaza la revisión normativa ni la validación profesional.
+Estado: diseño con decisiones 1–5 resueltas; staging 2001/CY/AR generado y
+**sin validar**; migración `domain_type` redactada pero **no ejecutada**, sin
+carga de datos. No reemplaza la revisión normativa ni la validación profesional.
 Antecedentes:
 - `tools/sources/discapacidad/CIF-AR/cif_ar_extraction/README.md`
 - `tools/sources/discapacidad/CIF-AR/cif_ar_extraction/reconciliation_icf2001_icfcy.md`
+
+Decisiones registradas (2026-12-09):
+1. Norma: **Disposición 648/2015** del ex Servicio Nacional de Rehabilitación;
+   anexo dictado el 27/07/2015 y publicado en el Boletín Oficial el 31/07/2015.
+2. Numeración: mapear español→oficial en el pipeline, sin modificar los CSV de
+   `CIF-OMS`.
+3. Aplicabilidad etaria: texto en `clinical_criteria`, sin tabla nueva.
+4. `domain_type`: migrar el `CHECK` para agregar `functioning`.
+5. Revisión normativa/profesional: **Luis A. Uriarte (Origen Salud)**.
 
 ## 1. Objetivo
 
@@ -30,6 +40,11 @@ reemplazar el catálogo ANDIS de prestaciones
 | `CIF-OMS/icf_2001_en.pdf` | CIF 2001 oficial en inglés | referencia de códigos (1424) |
 | `CIF-CY/icf-cy_2007_en.pdf` | CIF-CY 2007 oficial en inglés | referencia de códigos (1655); faltan títulos en español |
 | `disp648.pdf` + OCR | normativa argentina | 182 candidatos CIF, 100 % `pending` |
+| `cif_numbering_spanish_to_official.csv` | mapeo explícito español→oficial (25 códigos) | fuente única del pipeline |
+| `staging/staging_cif_2001.csv` | 1450 filas CIF 2001 con código oficial y página | generado, `pending` |
+| `staging/staging_cif_cy.csv` | 1655 filas CIF-CY con título inglés y página | generado, `pending` |
+| `staging/staging_cif_ar.csv` | 182 candidatos argentinos con término sugerido | generado, `pending`; 1 bloqueado |
+| `staging/staging_cie10_ar.csv` | 65 referencias CIE-10 candidatas | generado, todas `blocked` |
 | `ar_code_reconciliation.csv` | cotejo automático | 126 CIF 2001 + 5 renumerados + 50 CIF-CY + 1 sin resolver |
 
 El cotejo automático es un filtro de existencia, no una validación de contexto ni
@@ -49,13 +64,22 @@ Se reutiliza el motor existente (`sql/02_catalogs/origen_catalog_engine.sql`):
 | `cif` | family | marca paraguas; no publica ítems | — |
 | `cif-2001` | catalog | CIF 2001 completa (1450 códigos) | `2001-es` |
 | `cif-cy` | catalog | CIF-CY 2007 (1655 códigos) | `2007-en` (draft) |
-| `cif-ar` | catalog | selección y capa normativa argentina | `disp648` |
+| `cif-ar` | catalog | selección y capa normativa argentina | `disp648-2015` |
 
-Decisión pendiente: `os_catalog.domain_type` solo admite
-`dental|medical|biochemical|rehabilitation|mental_health|pharma|terminology`.
-Para no alterar el `CHECK` sin aprobación, la propuesta inicial usa
-`terminology` en las bases y `rehabilitation` en `cif-ar`. Si se prefiere un
-valor propio (`functioning`), requiere migración explícita y aprobación.
+`domain_type`: los tres catálogos usan **`functioning`**. El valor no existe hoy
+en el `CHECK`; la migración `sql/02_catalogs/cif_01_domain_functioning.sql`
+queda redactada y **no ejecutada**. El portal todavía no tiene un dominio
+navegable para `functioning`: publicar CIF en el portal es un paso posterior y
+separado de esta migración.
+
+Release `cif-ar`:
+
+| Campo | Valor |
+|---|---|
+| `version_tag` | `disp648-2015` |
+| `valid_from` | `2015-07-31` |
+| `official_norm_reference` | `Disposición 648/2015 SNR — anexo dictado 27/07/2015, BO 31/07/2015` |
+| `status` inicial | `review` hasta completar el cotejo visual |
 
 ### 3.2 Categorías
 
@@ -79,9 +103,11 @@ Cada ítem de `cif-2001`/`cif-cy` usa el código oficial como `permanent_code`
 | `CIF-2001-ES` | `b118` | rótulo de la edición española (solo cuando difiere) |
 | `CIF-CY` | `d2305` | código de la CIF-CY |
 
-Regla: **nunca** se renumera en silencio. Si se corrige `extrae.py` o los CSV,
-debe quedar el mapeo y la variante original registrada como identificador
-secundario.
+Regla: **nunca** se renumera en silencio. El mapeo vive en
+`cif_numbering_spanish_to_official.csv` (25 filas, con nivel y páginas del
+inventario argentino) y lo consume `03_reconcile_ar_codes.py`; los CSV de
+`CIF-OMS` no se modifican. La variante española queda como identificador
+secundario `CIF-2001-ES` cuando corresponde.
 
 Los ítems de `cif-ar` representan la selección normativa y se vinculan a la base
 internacional con `os_concept_mapping`:
@@ -98,16 +124,15 @@ internacional con `os_concept_mapping`:
   `os_catalog_item_version.clinical_criteria`, con prefijo de fuente
   (`disp648 p.18`) y sin convertirlos en reglas ejecutables.
 - Calificadores (escala 0–4): no tienen representación estructurada en el motor
-  actual. Se propone una tabla de aplicabilidad en una migración posterior; por
-  ahora quedan como categoría + texto, nunca como dato calculado.
+  actual. Quedan como categoría + texto, nunca como dato calculado.
 - CIE-10 (páginas 21–24): `os_concept_mapping` con
   `relationship_role = 'justifying_diagnosis'`, `mapping_type` explícito y
   `review_status = 'draft'`. No se cargan como equivalentes automáticos.
 - Aplicabilidad etaria: `os_catalog_item_version` admite una sola
-  `category_id`; un mismo código puede aparecer en varios grupos etarios. Es una
-  limitación real del esquema. Opciones: (a) categoría del grupo etario
-  principal + edad en `clinical_criteria`; (b) tabla
-  `os_catalog_item_applicability`. Decidir antes de importar actividades.
+  `category_id`; un mismo código puede aparecer en varios grupos etarios. Por
+  decisión del 2026-12-09, la edad va como texto en `clinical_criteria` (por
+  ejemplo `Aplicabilidad: 6–12 años; fuente disp648 p.11`) y no se crea una
+  tabla nueva. La categoría del ítem queda en el grupo etario principal.
 
 ## 4. Pipeline propuesto
 
@@ -124,15 +149,18 @@ PDF/CSV de origen
 
 ### 4.1 Etapas
 
-1. **Normalizar**: aplicar el mapeo español→oficial (`b118→b117`, etc.) solo en
-   el pipeline, conservando el valor original como identificador secundario.
+1. **Normalizar**: aplicar el mapeo de
+   `cif_numbering_spanish_to_official.csv` (`b118→b117`, etc.) solo en el
+   pipeline, conservando el valor original como identificador secundario.
 2. **Cotejar**: ejecutar `03_reconcile_ar_codes.py`; ningún código sin estado
    puede avanzar.
 3. **Revisar**: cotejo visual de cada candidato contra la página OCR/PDF;
    completar `review_status`, revisor y fecha. `d2605` sigue bloqueado hasta
    resolverlo (`d2305` es el candidato probable, no confirmado).
-4. **Staging**: CSV con claves deterministas
-   (`catalog|release|permanent_code|language`), sin inserciones directas.
+4. **Staging**: construido por `tools/sources/discapacidad/staging/build_staging.py`
+   (bases 2001/CY) y `build_staging_ar.py` (selección argentina y CIE-10);
+   claves deterministas (`catalog|release|permanent_code|language`), hashes de
+   fuente y `review_status=pending`. No hay inserciones directas.
 5. **Dry-run**: importar dentro de `BEGIN … ROLLBACK` y correr validaciones.
 6. **Importar**: release en `draft`/`review`; recién pasa a `published` con
    aprobación explícita.
@@ -146,21 +174,37 @@ PDF/CSV de origen
 - 0 códigos CIF-CY ofrecidos a población adulta sin advertencia de edad.
 - Idempotencia: reejecutar el import no duplica ítems ni versiones.
 
-## 5. Decisiones pendientes (bloquean la importación)
+## 5. Decisiones resueltas y próximos pasos
 
-1. Fijar la edición/vigencia de `disp648.pdf` como `official_norm_reference` del
-   release `cif-ar` (no inventar año ni número de norma).
-2. Elegir entre corregir los CSV de `CIF-OMS` o mapear en el pipeline; la
-   recomendación es mapear sin tocar la fuente y registrar `CIF-2001-ES`.
-3. Resolver aplicabilidad etaria (§3.4) antes de cargar actividades.
-4. Decidir si `domain_type` incorpora `functioning` o se reutiliza
-   `terminology`/`rehabilitation`.
-5. Definir quién firma la revisión normativa/profesional y con qué criterio de
-   aceptación.
+Las cinco decisiones que bloqueaban la importación quedaron resueltas
+(2026-12-09):
+
+| # | Decisión | Estado |
+|---|---|---|
+| 1 | Disposición 648/2015 SNR; anexo 27/07/2015, BO 31/07/2015 | resuelta |
+| 2 | Mapear numeración en el pipeline; no tocar los CSV de `CIF-OMS` | resuelta |
+| 3 | Edad en `clinical_criteria`; sin tabla nueva | resuelta |
+| 4 | Migrar `domain_type` para agregar `functioning` | resuelta (migración redactada, no ejecutada) |
+| 5 | Revisor: Luis A. Uriarte (Origen Salud) | resuelta |
+
+Orden de implementación propuesto:
+
+1. Aprobar y ejecutar `sql/02_catalogs/cif_01_domain_functioning.sql`.
+2. Validar el staging ya generado (`staging_cif_2001.csv`, `staging_cif_cy.csv`)
+   y resolver los 30 capítulos faltantes de CIF-CY. `s7301` ya quedó ubicado en
+   la p. 132 por posición (marcado en `notes`).
+3. Cotejo visual de los 182 candidatos argentinos (`staging_cif_ar.csv`);
+   completar edad, revisor y fecha.
+4. Resolver `d2605` (`d2305` probable) contra la página original.
+5. Generar el import de `cif-ar` en `review`, dry-run y validaciones.
+6. Publicar `cif-2001` y `cif-ar`; dejar `cif-cy` en `draft` hasta traducir sus
+   títulos al español.
+7. Evaluar la publicación de CIF en el portal (dominio navegable nuevo).
 
 ## 6. Fuera de alcance
 
-- No se ejecutó DDL ni migración.
+- No se ejecutó DDL ni migración: el archivo
+  `sql/02_catalogs/cif_01_domain_functioning.sql` es un borrador.
 - No se importó ningún dato a PostgreSQL.
 - No se modificó el core de FreeScout ni el motor de catálogos.
 - No se validaron clínicamente los criterios CUD ni las referencias CIE-10.

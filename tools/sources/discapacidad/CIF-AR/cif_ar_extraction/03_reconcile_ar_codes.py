@@ -3,6 +3,7 @@
 
 Entradas:
   - cif_code_unique_candidates.csv          (salida de 02_extract_candidates.py)
+  - cif_numbering_spanish_to_official.csv   (mapeo explícito español→oficial)
   - ../../CIF-OMS/cif_*.csv                  (CIF 2001 en español, extraída del PDF IMSERSO)
   - ../../CIF-OMS/icf_2001_en.pdf            (CIF 2001 oficial en inglés, referencia de códigos)
   - ../../CIF-CY/icf-cy_2007_en.pdf          (CIF-CY 2007 oficial en inglés)
@@ -30,25 +31,24 @@ import pypdf
 # La CIF en español (IMSERSO) que usamos como fuente numera distinto de la CIF
 # oficial en inglés en un puñado de códigos. El PDF argentino cita los códigos
 # oficiales, por lo que hay que mapear la variante en español al código oficial.
-SPANISH_TO_OFFICIAL = {
-    'b118': 'b117',
-    'b148': 'b147', 'b1480': 'b1470', 'b1481': 'b1471', 'b1488': 'b1478', 'b1489': 'b1479',
-    'b168': 'b167',
-    'b1680': 'b1670', 'b16800': 'b16700', 'b16801': 'b16701', 'b16802': 'b16702',
-    'b16808': 'b16708', 'b16809': 'b16709', 'b1681': 'b1671',
-    'b16810': 'b16710', 'b16811': 'b16711', 'b16812': 'b16712',
-    'b16818': 'b16718', 'b16819': 'b16719', 'b1682': 'b1672',
-    'b1688': 'b1678', 'b1689': 'b1679',
-    'b779': 'b789',
-    'd169': 'd170',
-    'd178': 'd177',
-}
-OFFICIAL_TO_SPANISH = {v: k for k, v in SPANISH_TO_OFFICIAL.items()}
+# El mapeo vive en un CSV para que sea auditable y reutilizable por el pipeline
+# de importación; la fuente original no se renumera.
+NUMBERING_MAP = Path(__file__).with_name('cif_numbering_spanish_to_official.csv')
 
 
 def normalize(code: str) -> str:
     """Deja solo el prefijo b/s/d/e y los dígitos (saca puntos, espacios, etc.)."""
     return re.sub(r'[^bsde0-9]', '', code.lower())
+
+
+def read_numbering_map(path: Path):
+    """Lee el mapeo español→oficial y lo devuelve en ambas direcciones."""
+    spanish_to_official = {}
+    with path.open(encoding='utf-8-sig', newline='') as fh:
+        for row in csv.DictReader(fh, delimiter=';'):
+            spanish_to_official[normalize(row['spanish_label'])] = normalize(row['official_code'])
+    official_to_spanish = {v: k for k, v in spanish_to_official.items()}
+    return spanish_to_official, official_to_spanish
 
 
 def read_spanish_catalog(base: Path):
@@ -97,6 +97,7 @@ def main():
     args = parser.parse_args()
 
     base = Path(__file__).resolve().parents[2]  # tools/sources/discapacidad
+    spanish_to_official, official_to_spanish = read_numbering_map(NUMBERING_MAP)
     spanish = read_spanish_catalog(base)
     icf2001_headings, icf2001 = read_english_codes(base / 'CIF-OMS' / 'icf_2001_en.pdf')
     cy_headings, cy = read_english_codes(base / 'CIF-CY' / 'icf-cy_2007_en.pdf')
@@ -112,8 +113,8 @@ def main():
         in_cy = code in cy
 
         spanish_variant = ''
-        if code in OFFICIAL_TO_SPANISH:
-            spanish_variant = OFFICIAL_TO_SPANISH[code]
+        if code in official_to_spanish:
+            spanish_variant = official_to_spanish[code]
 
         if in_icf2001:
             status = 'icf_2001' if in_spanish else 'renumbered_spanish_csv'
@@ -161,7 +162,8 @@ def main():
         'total_candidates': len(rows),
         'by_status': dict(sorted(counts.items())),
         'icf_cy_or_unresolved_by_component': dict(sorted(components.items())),
-        'spanish_csv_renumberings': len(SPANISH_TO_OFFICIAL),
+        'spanish_csv_renumberings': len(spanish_to_official),
+        'numbering_map': str(NUMBERING_MAP),
         'note': 'Cotejo automático; no reemplaza la revisión visual ni la validación normativa.',
     }
     args.summary.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
