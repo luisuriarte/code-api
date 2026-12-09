@@ -1,0 +1,69 @@
+139
+
+.
+
+Cap. 4: Actitudes
+
+e410 Familiares cercanos
+
+e415 Otros familiares: tíos, primos
+
+e420 Amigos
+
+e425 Conocidos, compañeros, colegas, vecinos
+
+e430 Personas en cargos de autoridad
+
+e460 Actitudes sociales
+
+Cap. 5: Servicios, sistemas y políticas
+
+e5502 Políticas legales: renovación CUD
+
+e 5700 Serv. de Seg. Social: pensión, jubilación, otros
+
+e5800 Servicios Sanitarios: hospitales públicos, salas de atención primaria
+
+e5801 Sistemas Sanitarios: obras sociales y prepagas
+
+e5400 Servicios de transporte
+
+C. Criterios para otorgar el Certificado Único de Discapacidad
+
+o
+
+ll
+
+ci
+
+n deficienci:
+
+in
+
+I
+
+Certificaran discapacidad con deficiencia intelectual aquellas personas que
+
+presenten a nivel de funciones corporales déficit de grado leve, con
+
+limitaciones en la capacidad de grado moderado, grave o completo en por lo
+
+menos el 75% de las categorías codificadas en el componente actividad y
+
+participación. El mismo criterio se tendrá en cuenta cuando en estructuras
+
+corporales no se pueda evaluar la magnitud de la lesión.
+
+II
+
+Certificaran discapacidad con deficiencia intelectual aquellas personas que
+
+presenten a nivel de funciones corporales déficit de grado moderado a
+
+completo, con limitaciones en la capacidad de grado moderado, grave o
+
+completo en por lo menos el 50% de las categorías codificadas en el
+
+componente actividad y participación. El mismo criterio se tendrá en cuenta
+
+cuando en estructuras corporales se pueda evaluar la magnitud de la lesión.

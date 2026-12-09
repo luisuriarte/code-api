@@ -1,0 +1,393 @@
+﻿codigo;nivel;codigo_padre;capitulo;titulo;descripcion;incluye;excluye
+d1;1;;1;Aprendizaje y aplicación del conocimiento;;;
+d110;2;d1;1;Mirar;Usar intencionadamente el sentido de la vista para apreciar estímulos visuales como ver un acontecimiento deportivo o niños jugando.;;
+d115;2;d1;1;Escuchar;Usar intencionadamente el sentido del oído para apreciar estímulos auditivos, como escuchar la radio, música o una lección.;;
+d120;2;d1;1;Otras experiencias sensoriales intencionadas;Usar intencionadamente otros sentidos básicos del cuerpo para apreciar estímulos, como la habilidad para tocar y sentir texturas, saborear dulces u oler flores.;;
+d129;2;d1;1;Experiencias sensoriales intencionadas, otras  especificadas y no especificadas;;;
+d130;2;d1;1;Copiar;Imitar o hacer mímica como un componente básico del aprendizaje, como copiar un gesto, un sonido, o las letras de un alf abeto.;;
+d135;2;d1;1;Repetir;Repetir una secuencia de hechos o símbolos como un componente básico del aprendizaje, como contar de 10 en 10 o ensayar cómo recitar un poema.;;
+d140;2;d1;1;Aprender a leer;Desarrollar la competencia para leer un texto escrito (incluid o Braille) con fluidez y exactitud, como reconocer caracteres y alfabetos, leer en voz alta con una correcta pronunciación y comprender las palabras y frases.;;
+d145;2;d1;1;Aprender a escribir;Desarrollar la competencia para utilizar símbolos que representen sonidos, palabras o frases de manera que tengan un significado (incluida escritura Braille), como deletrear con exactitud y usar la gramática correcta.;;
+d150;2;d1;1;Aprender a calcular;Desarrollar competencia para manipular números y realizar operaciones matemátic as simples y complejas, como la habilidad de usar signos matemáticos para sumar y restar, y aplicar la operación matemática apropiada en un problema.;;
+d155;2;d1;1;Adquisición de habilidades;Desarrollar competencias simples y complejas en un conjunto integrado de acciones o tareas, para iniciar y completar la adquisición de una habilidad, como manipular herramientas o jugar a juegos como el ajedrez.;adquisición de habilidades básicas y complejas.;
+d1550;3;d155;1;Adquisición de habilidades básicas;Aprender accione s elementales, intencionadas, como aprender a manipular utensilios para comer, un lápiz o una herramienta sencilla.;;
+d1551;3;d155;1;Adquisición de habilidades complejas;Aprender conjuntos integrados de acciones, tales como seguir reglas y secuenciar y coordinar lo s movimientos, tal como aprender a practicar deportes como el fútbol o utilizar una herramienta de construcción.;;
+d1558;3;d155;1;Adquisición de habilidades, otras especificadas;;;
+d1559;3;d155;1;Adquisición de habilidades, no especificadas;;;
+d159;2;d1;1;Aprendizaje básico, otro esp ecificado y no especificado;;;
+d160;2;d1;1;Centrar la atención;Centrarse intencionadamente en un estímulo específico, por ejemplo filtrando sonidos que provoquen distracción.;;
+d163;2;d1;1;Pensar;Formular y manipular ideas, conc eptos e imágenes, tanto orientadas a metas como no orientadas, y tanto agrupadas como aisladas, tales como crear una ficción, probar un teorema, jugar con ideas, hacer una sesión de “tormenta de ideas”, meditar, ponderar, especular o reflexionar.;;"resolver problemas (d175); tomar decisiones (d178)"
+d166;2;d1;1;Leer;Realizar actividades involucradas en la comprensión e interpretación de lenguaje escrito (ej., libros, instrucciones , periódicos, documentos escritos en lenguaje convencional o en Braille), c on el propósito de obtener conocimientos generales o información específica.;;aprender a leer (d140)
+d169;2;d1;1;Escribir;Usar o producir símbolos o lenguaje para transmitir información, como escribir una relación de hechos o ideas o hacer un borrador de una carta.;;aprender escribir (d145)
+d172;2;d1;1;Calcular;Realizar cálculos aplicando principios matemáticos para resolver problemas que se describen con palabras y producir o exponer los resultados, tales como calcular la suma de tres números o hal lar el resultado de dividir un número entre otro.;;aprender a calcular (d150)
+d175;2;d1;1;Resolver problemas;Encontrar soluciones a problemas o situaciones identificando y analizando los diferentes aspectos, desarrollando opciones y soluciones, evaluan do efectos potenciales de las soluciones, y ejecutando la solución escogida, como resolver una disputa entre dos personas.;resolver problemas simples y complejos;"pensar (d163); tomar decisiones (d178)"
+d1750;3;d175;1;Resolver problemas simples;Enc ontrar soluciones a un problema sencillo relacionado con un único asunto o cuestión identificando y analizando el asunto, desarrollando soluciones, evaluando los efectos potenciales de las soluciones y ejecutando la solución escogida.;;
+d1751;3;d175;1;Resolver probl emas complejos;Encontrar soluciones tanto a un problema complejo que involucre múltiples aspectos relacionados entre sí, como varios problemas relacionados, identificando y analizando el asunto, desarrollando soluciones, evaluando los efectos potenciales d e las soluciones y ejecutando la solución escogida.;;
+d1758;3;d175;1;Resolver problemas, otro especificado;;;
+d1759;3;d175;1;Resolver problemas, no especificado;;;
+d178;2;d1;1;Tomar decisiones;Elegir una opción entre varias, llevar a cabo la elección y evaluar los efectos de la elecc ión, como seleccionar y comprar un producto en particular, o decidir poner en práctica y realizar una tarea de entre varias que se deben hacer.;;"pensar (d163); resolver problemas (d175)"
+d179;2;d1;1;Aplicación del conocimiento, otra especificada y no especificada;;;
+d198;2;d1;1;Aprendizaje y aplicación del conocimiento, otro especificado;;;
+d199;2;d1;1;Aprendizaje y aplicación del conocimiento, no especificado;;;
+d2;1;;2;Tareas y demandas generales;;;
+d210;2;d2;2;Llevar a cabo una única tarea;Llevar a cabo, acciones sencillas o complejas y coordinadas relacionadas con los componentes mentales y físicos implicados en una tarea, como iniciar una tarea, organizar el tiempo, espacio y materiales para una realizarla, pautar su desarrollo y llevarla a cabo, mantenerla en marcha o completarla.;"llevar a cabo una tarea simple o compleja; llevar a cabo una única tarea independientemente o en grupo";"adquisic ión de habilidades (d155); resolver problemas (d 175); tomar decisiones (d178); llevar a cabo múltiples tareas (d220)"
+d2100;3;d210;2;Llevar a cabo una tarea sencilla;"Preparar, iniciar y organizar el tiempo y el espacio requeridos para una tarea sencilla; ejecutar una tarea simple con un componente principal único, como leer un libro, escribir una carta, o hacerse la cama.";;
+d2101;3;d210;2;Llevar a cabo una tarea compleja;"Preparar, iniciar, y organizar el tiempo y el espacio requeridos para una tarea compleja; ejecutar una ta rea compleja con más de un componente, que pueden ser ejecutados secuencial o simultáneamente, como colocar los muebles en su propia casa o completar unos deberes del colegio.";;
+d2102;3;d210;2;Llevar a cabo una única tarea independientemente;"Preparar, iniciar y orga nizar el tiempo y el espacio requeridos para una tarea sencilla o compleja; dirigir y ejecutar la tarea por uno mismo sin la ayuda de otros.";;
+d2103;3;d210;2;Llevar a cabo una única tarea en grupo;"Preparar, iniciar y organizar el tiempo y el espacio requeridos para una tarea sencilla o compleja; dirigir y ejecutar la tarea junto con otros que están involucrados en algunas o en todas sus fases.";;
+d2108;3;d210;2;Llevar a cabo una única tarea, otra especificada;;;
+d2109;3;d210;2;Llevar a cabo una única tarea, no especificada;;;
+d220;2;d2;2;Llevar a cabo múltiples tareas;Llevar a cabo acciones coordinadas sencillas o complejas que son componentes de tareas múltiples, integradas y complejas, tanto secuencial como simultáneamente.;"llevar a cabo tareas múltiples; completar tareas múltiples; ll evar a cabo tareas múltiples independientemente y en grupo";"adquisición de habilidades (d155); resolver problemas (d175); tomar decisiones (d178); llevar a cabo una única tarea (d210)"
+d2200;3;d220;2;Realizar múltiples tareas;Preparar, iniciar y organizar el tiempo y el espacio necesarios para varias tareas, dirigir y ejecutar varias tareas simultánea o secuencialmente.;;
+d2201;3;d220;2;Completar múltiples tareas;Completar varias tareas, simultánea o secuencialmente.;;
+d2202;3;d220;2;Llevar a cabo múltiples tareas independient emente;Preparar, iniciar, organizar el tiempo y el espacio necesarios para realizar múltiples tareas, dirigir y ejecutar varias tareas simultáneamente o en secuencia por uno mismo y sin la ayuda de nadie.;;
+d2203;3;d220;2;Llevar a cabo múltiples tareas en un grupo;Preparar, iniciar, organizar el tiempo y el espacio necesarios para realizar varias tareas, dirigir y ejecutar varias tareas simultánea o secuencialmente, junto con otros que están involucrados en algunas o todas las fases de esas tareas.;;
+d2208;3;d220;2;Llevar a ca bo múltiples tareas, otro especificado;;;
+d2209;3;d220;2;Llevar a cabo múltiples tareas, otro no especificado;;;
+d230;2;d2;2;Llevar a cabo rutinas diarias;Llevar a cabo, acciones coordinadas simples o complejas para planear, dirigir y completar los requerimientos de las obli gaciones o tareas diarias, como llevar la economía doméstica y hacer planes para distintas actividades a lo largo del día.;"dirigir y completar las rutinas diarias; dirigir el nivel de actividad personal";llevar a cabo múltiples tareas (d22 0)
+d2301;3;d230;2;Dirigir la rutina diaria;Llevar a cabo acciones coordinadas sencillas o complejas para planificar y dirigir las demandas de las obligaciones o tareas diarias.;;
+d2302;3;d230;2;Completar la rutina diaria;Llevar a cabo acciones coordinadas sencillas o comple jas para completar los requerimientos de las obligaciones o tareas diarias.;;
+d2303;3;d230;2;Dirigir el propio nivel de actividad;Llevar a cabo acciones y conductas para organizar la energía y el tiempo que serán necesarios para satisfacer las obligaciones o tareas diarias.;;
+d2308;3;d230;2;Llevar a cabo rutinas diarias, otro especificado;;;
+d2309;3;d230;2;Llevar a cabo la rutinas diarias, otro no especificado;;;
+d240;2;d2;2;Manejo del estrés y otras demandas psicológicas;Llevar a cabo acciones coordinadas sencillas o complejas dirigidas a mane jar y controlar las demandas psicológicas necesarias para llevar a cabo tareas que exigen responsabilidades importantes y que conllevan estrés, distracciones o momentos de crisis, tales como conducir un vehículo en circunstancias de tráfico denso o cuidar de muchos niños.;"manejo de responsabilidades; manejo de estrés y crisis";
+d2400;3;d240;2;Manejo de responsabilidades;Llevar a cabo acciones coordinadas sencillas o complejas para manejar las responsabilidades asociadas con el rendimiento en la realización d e tareas y evaluar los requerimientos de esas responsabilidades.;;
+d2401;3;d240;2;Manejo del estrés;Llevar a cabo acciones coordinadas sencillas o complejas para sobrellevar la presión, las emergencias o el estrés asociados con el rendimiento en la realización de t areas.;;
+d2402;3;d240;2;Manejo de crisis;Llevar a cabo acciones coordinadas sencillas o complejas para afrontar los momentos transcendentales de una situación o momentos de gran peligro o extremada dificultad.;;
+d2408;3;d240;2;Manejo del estrés y otras demandas psicológicas,  otra especificada;;;
+d2409;3;d240;2;Manejo del estrés y otras demandas psicológicas, no especificada;;;
+d298;2;d2;2;Tareas y demandas generales, otras especificadas;;;
+d299;2;d2;2;Tareas y demandas generales, no especificadas;;;
+d3;1;;3;Comunicación;;;
+d310;2;d3;3;Comunicación -recepción de mensajes  hablados;Comprender significados literales e implícitos de los mensajes en lenguaje oral, como distinguir si una frase tiene un significado literal o es una expresión fig urada.;;
+d315;2;d3;3;Comunicación -recepción de mensajes no verbales;Comprender el significado literal e implícito de mensajes expresados con gestos, símbolos y dibujos, como darse cuenta de que un niña está cansada cuando se frota los ojos o que el sonido de una alarma significa que hay fuego.;comunicación -recepción de gestos corporales, señales y símbolos generales, dibujos y fotografías;
+d3150;3;d315;3;Comunicación -recepción de gestos corporales;Comprender el significado expresado por los gestos faciales, movi mientos o signos hechos con las manos, posturas corporales y otras formas de lenguaje corporal.;;
+d3151;3;d315;3;Comunicación -recepción de señales y símbolos;Comprender el significado de señales públicas y símbolos, como señales de tráfico, avisos de peligro, notaci ones musicales o científicas e iconos.;;
+d3152;3;d315;3;Comunicación -recepción de dibujos y fotografías;Comprender el significado representado por medio de dibujos (ej., dibujo técnico, diseño gráfico, pinturas, representaciones tridimensionales), gráficos, diagrama s y fotografías, como entender que una línea ascendente en un gráfico de estatura indica que un niño va creciendo.;;
+d3158;3;d315;3;Comunicación -recepción de mensajes no verbales, otro especificado;;;
+d3159;3;d315;3;Comunicación -recepción de mensajes no verbales, no especificad o;;;
+d320;2;d3;3;Comunicación -recepción de mensajes en lenguaje de signos;convencional Recibir y comprender mensajes en lenguaje de signos convencional con un significado literal e implícito.;;
+d325;2;d3;3;Comunicación -recepción de mensajes escritos;Comprender los sign ificados literales e implícitos de mensajes expresados en lenguaje escrito (incluido Braille), como seguir acontecimientos políticos en el periódico o entender el mensaje implícito de un texto religioso.;;
+d329;2;d3;3;Comunicación -recepción, otra especificada y no especificada;;;
+d330;2;d3;3;Hablar;Mediante el lenguaje hablado, producir palabras, frases y discursos que tienen significado literal e implícito, como expresar un hecho o contar una historia en lenguaje oral.;;
+d335;2;d3;3;Producción de mensajes no verbales;Usar gestos, símbolos y dibujos para expresar mensajes, como negar con la cabeza para indicar desacuerdo o hacer un dibujo o un diagrama para ilustrar o expresar un hecho o una idea compleja.;producir gestos corp orales, señales, símbolos, dibujos y fotografías;
+d3350;3;d335;3;Producción de lenguaje corporal;La expresión de significados a través de movimientos corporales, como gestos faciales (ej. sonreir, fruncir el ceño, arquear las cejas), movimientos del brazo y de la m ano y adoptar ciertas posturas (ej., como abrazar a alguien para mostrar afecto).;;
+d3351;3;d335;3;Producción de señales y símbolos;La expresión de significados a través de signos y símbolos (ej. iconos, tablero Bliss, símbolos científicos) y sistemas de notación si mbólicos, como usar pentagramas para reproducir una melodía.;;
+d3352;3;d335;3;Producción de dibujos y fotografías;La expresión de significados dibujando, pintando o haciendo bocetos, diagramas y fotografías, como dibujar un mapa para indicar a alguien cómo llegar a un lugar.;;
+d3358;3;d335;3;Producción de mensajes no verbales, otro especificado;;;
+d3359;3;d335;3;Producción de mensajes no verbales, no especificado;;;
+d340;2;d3;3;Producción de mensajes en leguaje de signos convencional;Expresar mensajes en lenguaje de signos convencional, con si gnificado literal e implícito.;;
+d345;2;d3;3;Mensajes escritos;Expresar mediante el lenguaje escrito mensajes con significado literal e implícito, como escribir una carta a un amigo.;;
+d349;2;d3;3;Comunicación - producción, otra especificada y no especificada;Conver sación y utilización de aparatos y técnicas de;;
+d350;2;d3;3;Conversación;Iniciar, mantener y finalizar un intercambio de pensamientos e ideas, llevado a cabo a través de lenguaje hablado, escrito, de signos u otras formas de lenguaje, c on una o más personas conocidas o extraños, en un ambiente formal o informal.;"iniciar, mantener y finalizar una conversación; conversar con una o más personas";
+d3500;3;d350;3;Iniciar una conversación;Iniciar un diálogo o intercambio de ideas, como presenta rse, saludar del modo habitual, e introducir un tema de conversación o preguntar algo.;;
+d3501;3;d350;3;Mantener una conversación;Continuar y dar forma a un dialogo o intercambio de ideas, añadiendo puntos de vista, introduciendo un nuevo tema o retomando alguno que había sido previamente mencionado, y también respetando los turnos al hablar o al comunicarse en lenguaje de signos.;;
+d3502;3;d350;3;Finalizar una conversación;Terminar un dialogo o intercambio de ideas mediante fórmulas convencionales y que cierren el tema de co nversación.;;
+d3503;3;d350;3;Conversar con una sola persona;Iniciar, mantener, dar forma y terminar un diálogo o intercambio de ideas con una sola persona, como hablar sobre el tiempo con un amigo.;;
+d3504;3;d350;3;Conversar con muchas personas;Iniciar, mantener, dar forma y terminar un diálogo o intercambio de ideas con más de una persona, como empezar un intercambio de opiniones en un grupo y participar en él.;;
+d3508;3;d350;3;Conversación, otro especificado;;;
+d3509;3;d350;3;Conversación, no especificado;;;
+d355;2;d3;3;Discusión;Iniciar, mantener y fi nalizar la evaluación de un problema, con argumentos a favor o en contra, o llevar a cabo un debate mediante lenguaje hablado, escrito, de signos u otras formas de lenguaje, con una o más personas conocidas o extrañas, en un ambiente formal o informal. Inc luye: discusión con una o más personas;;
+d3550;3;d355;3;Discusión con una sola persona;Iniciar, mantener, dar forma o terminar una disputa o un debate con una sola persona.;;
+d3551;3;d355;3;Discusión con muchas personas;Iniciar, mantener, dar forma o terminar una disputa o un debate con más de una persona.;;
+d3558;3;d355;3;Discusión, otro especificado;;;
+d3559;3;d355;3;Discusión, no especificado;;;
+d360;2;d3;3;Utilización de dispositivos y técnicas de comunicación;Usar dispositivos, técnicas, y otros medios con el propósito de comunicarse, como cuando se llama a un amigo por teléfono.;uso de dispositivos de telecomunicación, dispositivos para escribir y técnicas de comunicación;
+d3600;3;d360;3;Utilización de dispositivos de telecomunicación;Utilización de teléfonos y otras máquinas como el facsímil o el telex, como medio de comunicación.;;
+d3601;3;d360;3;Utilización de dispositivos para escribir;Utilización de dispositivos para escribir, como máquinas de escribir, ordenadores/computadoras y las máquinas de Braille, como medio de comunicación.;;
+d3602;3;d360;3;Utilización de técnicas de comunicación;Realizar acciones y tareas relacionadas con las técnicas de comunicación, como la lectura labial.;;
+d3608;3;d360;3;Utilización de dispositivos y técnicas de comunicación, otros especificados;;;
+d3609;3;d360;3;Utilización de dispositivos y técnicas de c omunicación, otros no especificados;;;
+d369;2;d3;3;Conversación y utilización de dispositivos y técnicas de comunicación, otros especificados y no especificados;;;
+d398;2;d3;3;Comunicación, otra especificada;;;
+d399;2;d3;3;Comunicación, no especificada;;;
+d4;1;;4;Movilidad;;;
+d410;2;d4;4;Cambiar las posturas corporales básicas;Adoptar o abandonar una postura, pasar de un lugar a otro, como levantarse de una silla para tumbarse en una cama, y adoptar o abandonar posiciones determinadas, como arrodillarse o sentarse en cuclillas. Inc luye: cambiar la posición del cuerpo de acostado, de cuclillas o arrodillado, de sentado a estar de pie, inclinarse y cambiar el centro de gravedad del cuerpo;;“transferir el propio cuerpo” (d420)
+d4100;3;d410;4;Tumbarse;Adoptar y abandonar una posición tu mbada o cambiar la posición del cuerpo de la horizontal a cualquier otra, como ponerse de pie o sentarse.;adoptar una posición postrada;
+d4101;3;d410;4;Ponerse en cuclillas;Adoptar y abandonar la posición del cuerpo de estar sentado o agachado sobre los m iembros inferiores con las rodillas pegadas y sentado sobre los talones, como la que es necesaria en los inodoros/excusados que se encuentran a ras del suelo, o cambiar la postura de estar en cuclillas a cualquier posición, como levantarse.;;
+d4102;3;d410;4;Ponerse de rodillas;Adoptar y abandonar una posición en la que el cuerpo está apoyado sobre las rodillas con las piernas dobladas, como cuando se reza o cambiar la postura de estar arrodillado a cualquier otra posición, como levantarse.;;
+d4103;3;d410;4;Sentarse;Adoptar y abandonar la posición de sentado, y cambiar la posición del cuerpo de estar sentado a cualquier otra como levantarse o tumbarse.;"adoptar la posición de sentado con las piernas dobladas o cruzadas; adoptar una posición de sentado con los pies apoy ados o sin apoyar";
+d4104;3;d410;4;Permanecer de pie;Adoptar y abandonar la posición de estar de pie o cambiar la posición corporal de estar de pie a cualquier otra posición como tumbarse o sentarse.;;
+d4105;3;d410;4;Inclinarse;Inclinarse hacia adelante o hacia un lado, como al hacer una reverencia o al agacharse para alcanzar un objeto.;;
+d4106;3;d410;4;Cambiar el centro de gravedad del cuerpo;Colocar o desplazar el peso corporal de un lado a otro mientras estamos sentados, de pie o tumbados, como apoyándose cada vez sobre un pie al e star de pie.;;"“transferir el propio cuerpo” (d420); andar (d450)"
+d4108;3;d410;4;Cambiar las posturas corporales básicas, otras especificadas;;;
+d4109;3;d410;4;Cambiar las posturas corporales básicas, no especificadas;;;
+d415;2;d4;4;Mantener la posición del cuerpo;Mantener el cuerpo en la misma posición durante el tiempo necesario, como permanecer sentado o de pie en el trabajo o en el colegio.;mantenerse acostado, de pie, agachado, de rodillas, sentado y en cuclillas;
+d4150;3;d415;4;Permanecer acostado;Permanecer acostado durante el tiempo necesario, como estar en posición prona en una cama.;permanecer acostado en posición prona (boca abajo o postrado), supina (boca arriba) o de lado;
+d4151;3;d415;4;Permanecer en cuclillas;Permanecer en cuclillas durante el tiempo necesa rio, como cuando uno se sienta en el suelo sin un asiento.;;
+d4152;3;d415;4;Permanecer de rodillas;Permanecer de rodillas, con el cuerpo apoyado en las rodillas con las piernas dobladas durante el tiempo necesario, como cuando se reza en la iglesia.;;
+d4153;3;d415;4;Permanece r sentado;Permanecer sentado, en un asiento o en el suelo, durante el tiempo necesario, como sentarse en un pupitre o en una mesa.;permanecer sentado con las piernas estiradas o cruzadas, con los pies apoyados o sin apoyar;
+d4154;3;d415;4;Permanecer de p ie;Permanecer de pie, durante el tiempo necesario, como cuando se está en una cola.;permanecer de pie en superficies inclinadas, resbaladizas o firmes;
+d4158;3;d415;4;Mantener la posición del cuerpo, otra especificada;;;
+d4159;3;d415;4;Mantener la posición del cue rpo, no especificada;;;
+d420;2;d4;4;“Transferir el propio cuerpo”;Moverse de una superficie a otra, como deslizarse a lo largo de un banco o pasar de estar sentado en la cama a sentarse en una silla, sin cambiar la posición del cuerpo.;“transferir el pr opio cuerpo” mientras se está sentado o tumbado;cambiar las posturas corporales básicas (d410)
+d4200;3;d420;4;“Transferir el propio cuerpo” mientras se está sentado;Moverse, estando sentado, de un asiento a otro, en el mismo o diferente nivel, como movers e desde una silla a una cama.;"moverse de una silla a otro asiento, como el asiento del inodoro/excusado; moverse de una silla de ruedas al asiento de un vehículo";cambiar las posturas corporales básicas (d410)
+d4201;3;d420;4;“Transferir el propio cuerpo” mientras se está acostado;Moverse estando tumbado de un lugar a otro en el mismo o diferente nivel, como pasar de una cama a otra.;;cambiar las posturas corporales básicas (d410)
+d4208;3;d420;4;“Transferir el propio cuerpo”, otro especificado;;;
+d4209;3;d420;4;“Transferir el propio cuerpo”, no especificado;;;
+d429;2;d4;4;Cambiar y mantener la posición del cuerpo, otra especificada y no especificada;;;
+d430;2;d4;4;Levantar y llevar objetos;Levantar un objeto o llevar algo de un siti o a otro, como ocurre al levantar una taza o al llevar a un niño de una habitación a otra.;"levantar objetos, llevar objetos en las manos o en los brazos, en los hombros, en la cadera, en la cabeza o en la espalda; bajar objetos";
+d4300;3;d430;4;Levantar ob jetos;Levantar un objeto para moverlo de un nivel bajo a uno más alto, como ocurre al levantar un vaso de una mesa.;;
+d4301;3;d430;4;Llevar objetos en las manos;Llevar o transportar un objeto de un lugar a otro utilizando las manos, como ocurre al llevar un vaso o una maleta.;;
+d4302;3;d430;4;Llevar objetos en los brazos;Llevar o transportar un objeto de un lugar a otro utilizando los brazos y las manos, como ocurre al llevar a un niño en brazos.;;
+d4303;3;d430;4;Llevar objetos en los hombros, cadera y espalda;Llevar o transportar un o bjeto de un lugar a otro, utilizando los hombros, la cadera, o la espalda, o utilizando varios de estos miembros a la vez, como ocurre al llevar un gran paquete.;;
+d4304;3;d430;4;Llevar objetos en la cabeza;Llevar o transportar un objeto de un lugar a otro utilizan do la cabeza, como ocurre al transportar un recipiente de agua en la cabeza.;;
+d4305;3;d430;4;Posar objetos;Utilizar las manos, brazos u otra parte del cuerpo para posar un objeto sobre una superficie o lugar, como ocurre al bajar un recipiente de agua al suelo.;;
+d4308;3;d430;4;Levantar y llevar objetos, otras especificadas;;;
+d4309;3;d430;4;Levantar y llevar objetos, no especificadas;;;
+d435;2;d4;4;Mover objetos con las extremidades inferiores;Realizar las acciones coordinadas precisas para mover un objeto utilizando las piernas y los pies, c omo ocurre al dar patadas/patear a un balón y al pedalear en una bicicleta.;"empujar con las extremidades inferiores; dar patadas/patear";
+d4350;3;d435;4;Empujar con las extremidades inferiores;Utilizar las piernas y pies para ejercer fuerza sobre un objeto, con el fin de alejarlo de uno mismo, como ocurre al apartar una silla con el pie.;;
+d4351;3;d435;4;Dar patadas/patear;Utilizar las piernas y los pies para impulsar algo lejos, como ocurre al dar patadas/patear a un balón.;;
+d4358;3;d435;4;Mover objetos con las extremidades  inferiores, otras especificadas;;;
+d4359;3;d435;4;Mover objetos con las extremidades inferiores, no especificadas;;;
+d440;2;d4;4;Uso fino de la mano;Realizar acciones coordinadas relacionadas con manejar, recoger, manipular y soltar objetos, utilizando la mano y los dedos incluyendo el pulgar, como es necesario para coger monedas de una mesa, o girar el mando de sintonía de una radio o el pomo de una puerta.;recoger, manipular y soltar;levantar y llevar objetos (d430)
+d4400;3;d440;4;Recoger objetos;Recoger o levan tar un objeto pequeño con las manos y los dedos, como recoger un lápiz.;;
+d4401;3;d440;4;Agarrar;Utilizar una o ambas manos para sujetar o sostener un objeto, como por ejemplo agarrar una herramienta o el pomo de la puerta.;;
+d4402;3;d440;4;Manipular;Utilizar los dedos y las manos para controlar, dirigir o guiar un objeto, como ocurre al manipular monedas u otros objetos pequeños.;;
+d4403;3;d440;4;Soltar;Utilizar los dedos y las manos para soltar o dejar caer un objeto, de manera que caiga o cambie de posición, como ocurre al dejar ca er un objeto o una prenda de vestir.;;
+d4408;3;d440;4;Uso fino de la mano, otro especificado;;;
+d4409;3;d440;4;Uso fino de la mano, no especificado;;;
+d445;2;d4;4;Uso de la mano y el brazo;Realizar las acciones coordinadas que se requieren para manipular y mover objetos utilizando l as manos y los brazos, como ocurre al girar picaportes/tiradores o lanzar o atrapar un objeto en movimiento.;"tirar/halar o empujar objetos; alcanzar; girar o torcer las manos o los brazos; lanzar; atrapar un objeto en movimiento";uso fino de la mano (d440)
+d4450;3;d445;4;Tirar/Halar;Utilizar los dedos, las manos y los brazos con el fin de acercar un objeto hacia uno mismo, o moverlos de un sitio a otro, como ocurre al tirar/halar de una puerta cerrada.;;
+d4451;3;d445;4;Empujar;Utilizar los dedos, las manos y los brazos con el fin de alejar un o objeto, o moverlo de un sitio a otro, como ocurre al apartar a un animal.;;
+d4452;3;d445;4;Alcanzar;Utilizar los dedos, las manos y los brazos estirándose para llegar a tocar o sujetar algo, como ocurre al estirarse para alcanz ar un libro que está al otro lado de un pupitre o de una mesa.;;
+d4453;3;d445;4;Girar o torcer las manos o los brazos;Utilizar los dedos, las manos y los brazos para girar, torcer o doblar un objeto, como es necesario para emplear ciertas herramientas o utensilios.;;
+d4454;3;d445;4;Lanzar;Utilizar los dedos, las manos y los brazos para levantar un objeto y arrojarlo con determinada fuerza, como en el lanzamiento de un balón.;;
+d4455;3;d445;4;Atrapar;Utilizar de los dedos, las manos y los brazos para agarrar un objeto en movimiento con el fin de pararlo y sujetarlo, como ocurre al atrapar una pelota.;;
+d4458;3;d445;4;Uso de la mano y el brazo, otro especificado;;;
+d4459;3;d445;4;Uso de la mano y el brazo, no especificado;;;
+d449;2;d4;4;Llevar, mover y usar objetos, otro especificado y no especificado;;;
+d450;2;d4;4;Andar;Avanzar sobre una superficie a pie, paso a paso, de manera que al menos un pie esté siempre en el suelo, como pasear, deambular, caminar hacia adelante, hacia atrás o de lado.;"andar distancias cortas o largas; andar so bre diferentes superficies; andar alrededor de obstáculos";"“transferir el propio cuerpo” (d420); desplazarse por el entorno (d455)"
+d4500;3;d450;4;Andar distancias cortas;Andar menos de un kilómetro, como caminar por habitaciones y pasillos, dentro de un e dificio o pequeñas distancias en el exterior.;;
+d4501;3;d450;4;Andar distancias largas;Andar más de un kilómetro, como al recorrer un pueblo o ciudad, al ir de un pueblo a otro, o al andar en espacios abiertos.;;
+d4502;3;d450;4;Andar sobre diferentes superficies;Andar en supe rficies inclinadas, desiguales o que se mueven, como en hierba, grava o hielo y nieve o andar a bordo de un barco, en el tren u otro vehículo en movimiento.;;
+d4503;3;d450;4;Andar sorteando obstáculos;Andar de la forma necesaria para esquivar objetos tanto estáticos como en movimiento, personas, animales y vehículos, como andar en el mercado o en una tienda, alrededor o a través del tráfico o en espacios llenos de gente.;;
+d4508;3;d450;4;Andar, otro especificado;;;
+d4509;3;d450;4;Andar, no especificado;;;
+d455;2;d4;4;Desplazarse por el entorno;Mover todo el cuerpo de un sitio a otro siempre que no sea andando, como escalar una roca, correr por una calle, brincar, corretear, saltar, dar volteretas o correr esquivando obstáculos.;arrastrarse, trepar, correr, moverse despacio, saltar, nad ar;"“transferir el propio cuerpo” (d420); andar (d450)"
+d4550;3;d455;4;Arrastrarse;Mover todo el cuerpo de un sitio a otro estando boca abajo, utilizando las manos, las manos y los brazos, y las rodillas.;;
+d4551;3;d455;4;Trepar;Mover todo el cuerpo hacia arriba o hacia abajo sobre superficies u objetos como escalones, rocas, escalas o escaleras, bordillos u otros objetos.;;
+d4552;3;d455;4;Correr;Moverse con pasos rápidos de modo que ambos pies pueden estar a la vez sin tocar el suelo.;;
+d4553;3;d455;4;Saltar;Elevarse desde el suelo doblando y estirando las piernas, como saltar sobre una pierna, brincar, saltar omitiendo un paso y saltar o zambullirse en el agua.;;
+d4554;3;d455;4;Nadar;Impulsar el cuerpo a través del agua mediante el movimiento de las extremidades y de todo el cuerpo, sin a poyarse en el suelo.;;
+d4558;3;d455;4;Desplazarse por el entorno, otra especificada;;;
+d4559;3;d455;4;Desplazarse por el entorno, especificada;;;
+d460;2;d4;4;Desplazarse por distintos lugares;Andar y moverse por varios lugares y situaciones, como andar por las habitaciones de una c asa, dentro de un edificio o por la calle de una ciudad.;"desplazarse dentro de la vivienda, arrastrarse o trepar dentro de la vivienda; andar o moverse dentro de edificios que no sean la propia vivienda, y fuera de la vivienda y otros edificios";
+d4600;3;d460;4;Desplazarse dentro de la casa;Andar y moverse dentro de la propia casa, dentro de una habitación, entre diferentes habitaciones, y alrededor de toda la casa o zona de residencia.;moverse de un piso a otro, por un balcón, patio, porche o ja rdín;
+d4601;3;d460;4;Desplazarse dentro de edificios que no son la propia;vivienda Andar y moverse dentro de edificios que no son la propia residencia, como desplazarse por las casas de otras personas, otros edificios privados, edificios privados o públicos y de la comunidad y áreas cerradas.;desplazarse por todas las partes de un edificio y espacios cerrados, entre pisos, dentro, fuera y alrededor de edificios, tanto privados como públicos;
+d4602;3;d460;4;Desplazarse fuera del hogar y de otros edificios;Caminar y m overse, cerca o lejos de la propia vivienda y de otros edificios, sin utilizar medios de transporte, públicos o privados, como caminar distancias cortas o largas alrededor de una ciudad o pueblo.;"caminar o desplazarse por las calles en el vecindar io, el pueblo o la ciudad; moverse entre ciudades y distancias largas, sin utilizar medios de transporte";
+d4608;3;d460;4;Desplazarse por distintos lugares, otro especificado;;;
+d4609;3;d460;4;Desplazarse por distintos lugares, no especificado;;;
+d465;2;d4;4;Desplazarse utilizando a lgún tipo de equipamiento;Mover todo el cuerpo de un lugar a otro, sobre cualquier superficie o espacio, utilizando dispositivos específicos diseñados para facilitar el movimiento o desarrollar métodos distintos de moverse, como patines, esquís o equipo pa ra bucear, o moverse por una calle en una silla de ruedas o con un andador.;;"“transferir el propio cuerpo” (d420); andar (d450); desplazarse por el entorno (d455); utilización de medios de transporte (d470); conducción (d475)"
+d469;2;d4;4;Andar y mover se, otro especificado y no especificado;Desplazarse utilizando medios de transporte;;
+d470;2;d4;4;Utilización de medios de transporte;Utilizar medios de transporte para desplazarse como pasajero, como ser llevado en un coche, autobús, omnibús, carro de culi (rickshaw), minibús, animal o vehículo de tracción animal, taxi, tren, tranvía, metro, barco o avión.;"usar vehículos de tracción humana; utilizar medios de transporte privado con motor o públicos";"desplazarse utilizando algún tipo de equipamiento (d465); conducción (d475)"
+d4700;3;d470;4;Utilización de vehículos de tracción humana;Ser transportado como pasajero por un medio de transporte impulsado por una o más personas, como un bote de remos o un carro de culi (rickshaw).;;
+d4701;3;d470;4;Utilizació n de un medio de transporte con motor;Ser transportado como pasajero por medio de vehículos de motor privados por tierra, mar o aire, como en un taxi, o en un bote o avión privados.;;
+d4702;3;d470;4;Utilización de transporte público;Ser transportado como pasajero po r un vehículo de motor diseñado para transporte público, por tierra, mar o aire, como ser pasajero en un autobús, tren, metro o avión.;;
+d4708;3;d470;4;Utilización de medios de transporte, otro especificado;;;
+d4709;3;d470;4;Utilización de medios de transporte, no especificado;;;
+d475;2;d4;4;Conducción;Dirigir y mover un vehículo o el animal que tira de él, viajar en vehículos controlados por uno mismo o tener a nuestra disposición cualquier medio de transporte, como un coche, una bicicleta, un barco o montar animales.;"condu cir un medio de transporte de tracción humana, vehículos con motor, vehículos de tracción animal; montar animales";"desplazarse utilizando algún tipo de equipamiento (d465); utilización de medios de transporte (d470)"
+d4750;3;d475;4;medios de transporte de  tracción humana;un vehículo de tracción humana, como una bicicleta, un triciclo o un bote de remos.;;
+d4751;3;d475;4;vehículos con motor;un vehículo con motor, como un automóvil, una motocicleta, barco a motor o un avión.;;
+d4752;3;d475;4;vehículos de tracción animal;Co nducir un vehículo de tracción animal, como una carreta arrastrada por caballos o un carruaje.;;
+d4758;3;d475;4;Conducción, otro especificado;;;
+d4759;3;d475;4;Conducción, no especificado;;;
+d480;2;d4;4;Montar en animales como medio de transporte;Viajar en el lomo de un animal, como un caballo, un buey, un camello o un elefante.;;"conducción (d475); tiempo libre y ocio (d920)"
+d489;2;d4;4;Desplazarse utilizando medios de transporte, otro especificado y no especificado;;;
+d498;2;d4;4;Movilidad, otro especificado;;;
+d499;2;d4;4;Movilidad, no espec ificado;;;
+d5;1;;5;Autocuidado;;;
+d510;2;d5;5;Lavarse;Lavarse y secarse todo el c uerpo, o partes del cuerpo, utilizando agua y materiales o métodos apropiados de lavado y secado, como bañarse, ducharse, lavarse las manos y los pies, la cara y el pelo, y secarse con una toalla.;"lavarse las partes del cuerpo, todo el cuerpo; y s ecarse";"cuidado de las partes del cuerpo (d520); higiene personal relacionada con los procesos de excreción (d530)"
+d5100;3;d510;5;Lavar partes individuales del cuerpo;Aplicar agua, jabón y otros productos sobre partes del cuerpo, como manos, cara, pies, pe lo o uñas, con el fin de limpiarlas.;;
+d5101;3;d510;5;Lavar todo el cuerpo;Aplicar agua, jabón y otros productos de limpieza sobre todo el cuerpo, con el fin de limpiarlo, como darse un baño o una ducha.;;
+d5102;3;d510;5;Secarse;Usar una toalla u otro medio para secar alguna parte o partes del cuerpo o todo el cuerpo, como después de lavarse.;;
+d5108;3;d510;5;Lavarse, otro especificado;;;
+d5109;3;d510;5;Lavarse, no especificado;;;
+d520;2;d5;5;Cuidado de partes del cuerpo;Cuidado de partes del cuerpo, como por ejemplo la piel, la cara, los dientes, el cue ro cabelludo, las uñas y genitales, que requieren un nivel de cuidado mayor que el mero hecho de lavarse y secarse.;cuidado de la piel, dientes, pelo, uñas de las manos y los pies;"lavarse (d510); higiene personal relacionada con los proce sos de excreción (d530)"
+d5200;3;d520;5;Cuidado de la piel;Cuidado de la textura e hidratación de la piel, como la eliminación de callosidades o durezas y usar lociones hidratantes o cosméticos.;;
+d5201;3;d520;5;Cuidado de los dientes;Cuidado de la higiene dental, como cepil larse los dientes, utilizar seda/hilo dental, y ocuparse del cuidado de prótesis y órtesis dentales.;;
+d5202;3;d520;5;Cuidado del pelo;Cuidado del pelo de la cabeza y la cara, como peinarse, ir a la peluquería, afeitarse o cortarse el pelo.;;
+d5203;3;d520;5;Cuidado de las uña s de las manos;Lavar, cortar o pintar las uñas de las manos.;;
+d5204;3;d520;5;Cuidado de las uñas de los pies;Lavar, cortar o pintar las uñas de los pies.;;
+d5208;3;d520;5;Cuidado de partes del cuerpo, otro especificado;;;
+d5209;3;d520;5;Cuidado de partes del cuerpo, no especificado;;;
+d530;2;d5;5;Higiene personal relacionada con los procesos de excreción;relacionada con los procesos de excreción Planificación y realización de la eliminación de deshechos humanos (flujo menstrual, orina y heces) y la propia limpieza posterior.;regulació n de la micción, defecación y cuidado menstrual;"lavarse (d510); cuidado de partes del cuerpo (d520)"
+d5300;3;d530;5;Regulación de la micción;Coordinar y manejar la micción, tal como indicar la necesidad, adoptar la postura adecuada, elegir y acudir a un lu gar adecuado para orinar, manipular la ropa antes y después de orinar, y limpiarse después de orinar.;;
+d5301;3;d530;5;Regulación de la defecación;Coordinar y manejar la defecación, tal como indicar la necesidad, adoptar la postura adecuada, elegir y acudir a un lugar adecuado para defecar, manipular la ropa antes y después de defecar, y limpiarse después de defecar.;;
+d5302;3;d530;5;Cuidado menstrual;Coordinar, planificar y cuidar de la menstruación, como anticipar la menstruación y usar toallas sanitarias y compresas.;;
+d5308;3;d530;5;Higiene personal relacionada con los procesos de excreción relacionada con los procesos de excreción, otro especificado;;;
+d5309;3;d530;5;Higiene personal relacionada con los procesos de excreción relacionada con los procesos de excreción, no especificado;;;
+d540;2;d5;5;Vestirse;Llevar a cabo las acciones y tareas coordinadas precisas para ponerse y quitarse ropa y el calzado en el orden correcto y de acuerdo con las condiciones climáticas, y las condiciones sociales, tales como ponerse, abrocharse y quitarse camisas, fald as, blusas, pantalones, ropa interior, saris, kimonos, medias, sombreros, guantes, abrigos, zapatos, botas, sandalias y zapatillas.;ponerse o quitarse la ropa y el calzado y elegir una vestimenta apropiada;
+d5400;3;d540;5;Ponerse la ropa;"Llevar a cabo las tareas coordinadas precisas para ponerse ropa en diferentes partes del cuerpo, como ponerse ropa por la cabeza, o por los brazos, o los hombros, o por la parte superior e inferior del cuerpo; ponerse guantes y el sombrero.";;
+d5401;3;d540;5;Quitarse la ropa;"Llevar a cabo las tareas coordinadas precisas para quitarse ropa de las diferentes partes del cuerpo, como quitarse ropa por la cabeza, de los brazos y los hombros, y de la parte superior e inferior del cuerpo; quitarse guantes y el sombrero.";;
+d5402;3;d540;5;Ponerse calzado;Llevar a cabo las tareas coordinadas precisas para ponerse calcetines, medias y calzado.;;
+d5403;3;d540;5;Quitarse calzado;Llevar a cabo las tareas coordinadas precisas para quitarse calcetines, medias y calzado.;;
+d5404;3;d540;5;Elección de vestimenta adecuada;Seguir las no rmas, implícitas o explícitas, y los códigos del vestir existentes en una sociedad o cultura y vestirse de acuerdo a las condiciones climáticas.;;
+d5408;3;d540;5;Vestirse, otro especificado;;;
+d5409;3;d540;5;Vestirse, no especificado;;;
+d550;2;d5;5;Comer;Llevar a cabo las tareas y ac ciones coordinadas relacionadas con comer los alimentos servidos, llevarlos a la boca y consumirlos de manera adecuada para la cultura local, cortar o partir la comida en trozos, abrir botellas y latas, usar cubiertos, reunirse para comer, en banquetes o cenas.;;beber (d560)
+d560;2;d5;5;Beber;"Sujetar el vaso, llevarlo a la boca y beber de manera adecuada para la cultura local, mezclar, revolver y servir líquidos para beber, abrir botellas y latas, beber a través de una paja/popote/sorbete o beber agua corriente como de un grifo o fuente; mamar/lactar.";;comer (d550)
+d570;2;d5;5;Cuidado de la propia salud;Asegurar la salud y el bienestar físico y mental, como manteniendo una dieta equilibrada, realizando actividad física a un nivel adecuado, manteniend o una temperatura adecuada, evitando daños para la salud, adoptando prácticas sexuales seguras, incluyendo el uso de preservativos, siguiendo los planes de vacunación y haciéndose chequeos médicos de forma regular.;"asegurar el propio bienestar fís ico; control de la dieta y la forma física; mantener la propia salud";
+d5700;3;d570;5;Asegurar el propio bienestar físico;Cuidar de uno mismo, siendo consciente que uno debe tomar medidas, y tomándolas, para que el cuerpo esté en una postura cómoda, sin sentir dema siado calor o frío y que se dispone de la luz adecuada.;;
+d5701;3;d570;5;Control de la dieta y la forma física;Cuidar de uno mismo siendo consciente de las propias necesidades, por ejemplo seleccionando y consumiendo comida nutritiva y manteniendo la forma física.;;
+d5702;3;d570;5;Mantenimiento de la salud;"Cuidar de uno mismo siendo consciente de las propias necesidades y haciendo lo necesario para cuidar de la propia salud, tanto para reaccionar frente a los riesgos sobre la salud, como para prevenir enfermedades, tal como bu scar asistencia médica; seguir consejos médicos y de otros profesionales de la salud; y evitar riesgos para la salud, como lesiones físicas, enfermedades transmisibles, consumo de drogas y enfermedades de transmisión sexual.";;
+d5708;3;d570;5;Cuidado de la propia sal ud, otro especificado;;;
+d5709;3;d570;5;Cuidado de la propia salud, no especificado;;;
+d598;2;d5;5;Autocuidado, otro especificado;;;
+d599;2;d5;5;Autocuidado, no especificado;;;
+d6;1;;6;Vida doméstica;;;
+d610;2;d6;6;Adquisición de un lugar para vivir;Comprar, alquilar, amueblar y organizar una casa, apartamento u otra vivienda.;comprar o alquilar un lugar para vivir y amueblarlo;"adquisición de bienes y servicios (d620); cu idado de los objetos del hogar (d650)"
+d6100;3;d610;6;Comprar un lugar para vivir;Adquirir una casa, apartamento u otra vivienda en propiedad.;;
+d6101;3;d610;6;Alquilar un lugar para vivir;Vivir en una casa, apartamento u otra vivienda de otra persona a cambio de una renta.;;
+d6102;3;d610;6;Amueblar un lugar para vivir;Equipar y acondicionar la vivienda haciendo pequeñas reparaciones y arreglos, amueblando y decorando las habitaciones.;;
+d6108;3;d610;6;Adquisición de un lugar para vivir, otro especificado;;;
+d6109;3;d610;6;Adquisición de un lugar para vivi r, otro no especificado;;;
+d620;2;d6;6;Adquisición de bienes y servicios;"Seleccionar, obtener y transportar todos los bienes y servicios necesarios para la vida diaria, como seleccionar, obtener, transportar y almacenar comida, bebida, ropa, productos de limpieza , combustible, artículos para la casa, utensilios, baterías de cocina, aparatos domésticos y herramientas; procurarse servicios y utilidades domésticas.";comprar y almacenar para satisfacer las necesidades diarias;adquisición de un lugar d onde vivir (d610)
+d6200;3;d620;6;Comprar;"Conseguir a cambio de dinero bienes y servicios necesarios para la vida diaria (incluyendo enseñar y supervisar a otra persona para que haga la compra), como la selección de alimentos, bebidas, productos de limpieza, artíc ulos para la casa o ropa en un mercado o tienda; comparar la calidad y precio de los productos necesarios, negociar y pagar por los bienes o servicios seleccionados y transportar los bienes.";;
+d6201;3;d620;6;Recolectar bienes para satisfacer las necesidades diarias;Obtener, sin intercambio de dinero, bienes y servicios necesarios para la vida diaria (incluyendo enseñar y supervisar a una persona que recolecte los productos adecuados para satisfacer las necesidades diarias), como cosechar vegetales y frutas y conseguir agua y combustible.;;
+d6208;3;d620;6;Adquisición de bienes y servicios, otro especificado;;;
+d6209;3;d620;6;Adquisición de bienes y servicios, no especificado;;;
+d629;2;d6;6;Adquisición de lo necesario para vivir, otra especificada y no especificada;;;
+d630;2;d6;6;Preparar comidas;Idear, organizar, cocinar y servir comidas sencillas y complicadas para uno mismo o para otras personas, como decidir el menú, seleccionar alimentos y bebidas, reunir los ingredientes para preparar una comida, poner al fuego los ali mentos y preparar comidas y bebidas frías, y servir la comida.;preparar comidas sencillas y complicadas;"comer (d550); beber (d560); adquisición de bienes y servicios (d620); realizar los quehaceres de la casa (d640); cuidado de los objeto s del hogar (d650); ayudar a los demás (d660)"
+d6300;3;d630;6;Preparar comidas sencillas;Organizar, cocinar y servir comidas con un reducido número de ingredientes que sean fáciles de preparar y servir, como hacer un aperitivo o una pequeña comida, y transformar in gredientes cortando y removiendo, cociendo o asando alimentos como arroz o patatas.;;
+d6301;3;d630;6;Preparar comidas complicadas;Idear, organizar, cocinar y servir comidas con un gran número de ingredientes que sean complicadas de preparar y servir, como organizar una comida que conste de varios platos, y transformar los ingredientes mediante técnicas más complejas, como pelar, cortar, mezclar, amasar, revolver, presentar y servir la comida de una manera apropiada a la ocasión y la cultura.;;utilización de a paratos domésticos (d6403)
+d6308;3;d630;6;Preparar comidas, otro especificado;;;
+d6309;3;d630;6;Preparar comidas, no especificado;;;
+d640;2;d6;6;Realizar los quehaceres de la casa;"Ocuparse de la casa limpiándola, lavando la ropa, usando aparatos domésticos, almacenando comida y eli minando la basura, como barrer, pasar la fregona/trapeador, limpiar las encimeras, paredes y otras superficies; recoger y eliminar la basura de la casa; ordenar habitaciones, armarios y cajones; recoger, lavar, secar, doblar y planchar ropa; limpiar calzad o; utilizar escobas, cepillos y aspiradoras; utilizar lavadoras, secadoras y planchas.";"lavar y secar prendas de vestir; limpiar la zona de cocina y los utensilios; limpieza de la vivienda; utilización de aparatos domésticos, almacenado de producto s para satisfacer las necesidades diarias y eliminación de la basura";"adquisición de un lugar para vivir (d610); adquisición de bienes y servicios (d620); preparar comidas (d630); cuidado de los objetos del hogar (d650); ayudar a los demás (d660)"
+d6400;3;d640;6;Lavar y secar ropa;Lavar ropa a mano y tenderla para que se seque al aire.;;
+d6401;3;d640;6;Limpiar la zona de cocina y los utensilios;Limpiar después de cocinar, como lavar los platos, sartenes, cazuelas y los utensilios de cocina, y limpiar las mesas y suelo s alrededor del área donde se come y cocina.;;
+d6402;3;d640;6;Limpieza de la vivienda;Limpiar la vivienda, como ordenar y quitar el polvo, barrer, fregar y pasar la fregona/trapeador a los suelos, limpiar ventanas y paredes, limpiar cuartos de baño e inodoros/excusa dos, limpiar muebles.;;
+d6403;3;d640;6;Utilización de aparatos domésticos;Utilizar todo tipo de aparatos domésticos como lavadoras, secadoras, planchas, aspiradoras y lavavajillas.;;
+d6404;3;d640;6;Almacenado de productos para satisfacer las necesidades;"diarias Almacenar comi da, bebida, ropa y otros objetos domésticos necesarios para la vida cotidiana; preparar la comida para su conservación, enlatándola, salándola o metiéndola en la nevera, manteniéndola fresca y fuera del alcance de los animales.";;
+d6405;3;d640;6;Eliminación de la bas ura;"Eliminar la basura de la casa, como recogiéndola, preparándola para su eliminación, usar los contenedores de basura; quemar la basura.";;
+d6408;3;d640;6;Realizar los quehaceres de la casa, otro especificado;;;
+d6409;3;d640;6;Realizar los quehaceres de la casa, otro especifi cado;;;
+d649;2;d6;6;Tareas del hogar, otras especificadas y no especificadas;Cuidado de los objetos del hogar y ayudar a los demás;;
+d650;2;d6;6;Cuidado de los objetos del hogar;Mantener y reparar los objetos del hogar y otros objetos personales, incluyend o la casa y su contenido, la ropa, los vehículos y los dispositivos de ayuda, y el cuidado de plantas y animales, como pintar o empapelar las habitaciones, reparar los muebles, reparar las cañerías, asegurarse de que los vehículos funcionan adecuadamente, regar las plantas, cuidar y alimentar mascotas y animales domésticos.;"hacer y remendar ropas; mantenimiento de la vivienda, de los muebles y aparatos domésticos; mantenimiento de vehículos; mantenimiento de los dispositivos de ayuda; cuidar de pla ntas (interiores y exteriores) y animales";"adquisición de un lugar donde vivir (d610); adquisición de bienes y servicios (d620); realizar los quehaceres de la casa (d640); ayudar a los demás (d660); trabajo remunerado (d850)"
+d6500;3;d650;6;Hacer y remendar  ropas;"Hacer y remendar las ropas, por ejemplo diseñando, cosiendo o remendando ropa; coser los botones y las cremalleras/cierres; planchar ropa, reparar y abrillantar calzado.";;utilización de aparatos domésticos (d6403)
+d6501;3;d650;6;Mantenimiento de la vivienda y de los muebles;Reparar y cuidar la vivienda, su exterior, su interior y sus contenidos, como pintar, reparar muebles e instalaciones de la casa, y utilizar las herramientas apropiadas para ese trabajo.;;
+d6502;3;d650;6;Mantenimiento de los aparatos domést icos;Mantenimiento y cuidado de los aparatos domésticos utilizados para cocinar, limpiar y hacer reparaciones, como engrasar y arreglar las herramientas y el mantenimiento de la lavadora.;;
+d6503;3;d650;6;Mantenimiento de vehículos;Reparar y cuidar de los vehículos con o sin motor de uso personal, incluyendo bicicletas carretas, automóviles y barcos.;;
+d6504;3;d650;6;Mantenimiento de los dispositivos de ayuda;"Reparar y cuidar de los dispositivos de ayuda, como prótesis, ortesis y de herramientas especializadas y de dispositivo s de ayuda para la casa y el autocuidado; mantenimiento y reparación de dispositivos de ayuda para la movilidad personal como bastones, andadores, sillas de ruedas y ciclomotores; y mantenimiento de dispositivos de ayuda para la comunicación y el tiempo li bre.";;
+d6505;3;d650;6;Cuidado de las plantas, interiores y exteriores;"Cuidar de las plantas de dentro y fuera de la casa, como plantar, regar y poner fertilizante a las plantas; trabajos de jardinería y cultivo de alimentos para uso personal.";;
+d6506;3;d650;6;Cuidado de los a nimales;"Cuidar de los animales domésticos y las mascotas, como alimentar, limpiar, cepillar y sacar a hacer ejercicio a las mascotas; cuidar de la salud de animales y mascotas; asegurarse del bienestar y cuidado de animales o mascotas cuando uno está ausen te.";;
+d6508;3;d650;6;Cuidado de los objetos del hogar, otro especificado;;;
+d6509;3;d650;6;Cuidado de los objetos del hogar, no especificado;;;
+d660;2;d6;6;Ayudar a los demás;"Ayudar a miembros de la casa y a otras personas en su aprendizaje, en la comunicación, en el autocuidado o en el desplazamiento dentro o fuera de la casa; preocuparse por el “bienestar” de los miembros de la casa y de otras personas.";ayudar a los demás en el autocuidado, a desplazarse, en la comunicación, en las relaciones interpersonales, en la nutrició n y en el mantenimiento de la salud;empleo remunerado (d850)
+d6600;3;d660;6;Ayudar a los demás en el autocuidado;"Ayudar a miembros de la casa y a otras personas a desempeñar las actividades relacionadas con el autocuidado, incluyendo la ayuda para comer, bañarse y vestirse; cuidado de los niños, o el cuidado de miembros de la casa que están enfermos o tienen dificultades para llevar a cabo su autocuidado básico; ayudar a los demás con su higiene personal relacionada con los procesos de excreción relacionad a con los procesos de excreción.";;
+d6601;3;d660;6;Ayudar a los demás a desplazarse;Ayudar a miembros de la casa y a otras personas en sus desplazamientos y a moverse en el exterior de la casa, como en el vecindario o en la ciudad, a ir y volver de la escuela, al lug ar de trabajo o a otros lugares.;;
+d6602;3;d660;6;Ayudar a los demás en la comunicación;Ayudar a miembros de la casa y a otras personas en los aspectos relacionados con la comunicación, ayudándoles con el lenguaje, la escritura o la lectura.;;
+d6603;3;d660;6;Ayudar a los demás en las relaciones interpersonales;Ayudar a miembros de la casa y a otras personas en sus interacciones interpersonales, ayudándoles a iniciar, mantener o terminar relaciones amistosas.;;
+d6604;3;d660;6;Ayudar a los demás en la nutrición;Ayudar a miembros de la cas a y a otras personas en los aspectos relacionados con la nutrición, como ayudar a los demás a preparar los alimentos y a comerlos.;;
+d6605;3;d660;6;Ayudar a los demás en el mantenimiento de la salud;Ayudar a miembros de la casa y a otras personas en el cuidado forma l e informal de la salud, como asegurándose de que un niño se le hagan chequeos médicos regulares o que un familiar anciano tome la medicación que necesita.;;
+d6608;3;d660;6;Ayudar a los demás, otro especificado;;;
+d6609;3;d660;6;Ayudar a los demás, no especificado;;;
+d669;2;d6;6;Cui dado de los objetos del hogar y ayudar a los demás, otro especificado y no especificado;;;
+d698;2;d6;6;Vida doméstica, otras especificadas;;;
+d699;2;d6;6;Vida doméstica, no especificadas;;;
+d7;1;;7;Interacciones y relaciones interpersonales;;;
+d710;2;d7;7;Interacciones interpersonales básicas;Interactuar con otras personas de manera adecuada para el contexto y el entorno social, como demostrar aprecio y consideración cuando sea apropiado, o responder a los sentimientos de otros.;"mostrar respeto, afecto, aprecio, y tolerancia en las relaciones; responder a las criticas y a los indicios sociales en las relaciones; y usar un adecuado contacto físico en las relaciones";
+d7100;3;d710;7;Respeto y afecto en las  relaciones;Mostrar y responder a la consideración y a la estima, de manera adecuada para el contexto y el entorno social.;;
+d7101;3;d710;7;Aprecio en las relaciones;Mostrar y responder a la satisfacción y la gratitud, de manera adecuada para el contexto y el entorno social.;;
+d7102;3;d710;7;Tolerancia en las relaciones;Mostrar y responder a la comprensión y aceptación del comportamiento, de manera adecuada para el contexto y el entorno social.;;
+d7103;3;d710;7;Actitud crítica en las relaciones;Mostrar y responder a las diferencias de opinión explícitas e implícitas o desacuerdos, de manera adecuada para el contexto y el entorno social.;;
+d7104;3;d710;7;Indicios sociales en las relaciones;Emitir y reaccionar adecuadamente a los signos y a las indirectas que se dan en las interacciones sociales, d e manera adecuada para el contexto y el entorno social.;;
+d7105;3;d710;7;Contacto físico en las relaciones;Establecer y responder al contacto físico con los demás, de manera adecuada para el contexto y el entorno social.;;
+d7108;3;d710;7;Interacciones interpersonales básicas,  otras especificadas;;;
+d7109;3;d710;7;Interacciones interpersonales básicas, no especificadas;;;
+d720;2;d7;7;Interacciones interpersonales complejas;Mantener y manejar las interacciones con otras personas, de manera adecuada para el contexto y el entorno social, como contr olar las emociones y los impulsos o las manifestaciones agresivas verbales o físicas, actuar de manera autónoma en las interacciones sociales, actuar de acuerdo a normas y convenciones sociales.;"establecer y finalizar relaciones; regular los compo rtamientos en las interacciones; interactuar de acuerdo a las reglas sociales; y mantener la distancia social";
+d7200;3;d720;7;Establecer relaciones;Comenzar y mantener interacciones adecuadas con otras personas, durante un periodo corto o largo de tiempo, de manera adecuada para el contexto y el entorno social, como presentarse a otra persona, encontrar y establecer amistades y relaciones profesionales, comenzar una relación que puede convertirse en permanente, sentimental o íntima.;;
+d7201;3;d720;7;Finalizar relaciones;Fina lizar interacciones, de manera adecuada para el contexto y el entorno social, como finalizar una relación temporal al final de una visita, finalizar relaciones a largo plazo con amigos cuando se mudan a una nueva ciudad o finalizar relaciones con compañero s de trabajo, profesionales y proveedores de servicios, y finalizar relaciones sentimentales o íntimas.;;
+d7202;3;d720;7;Regulación del comportamiento en las interacciones;Regular las emociones e impulsos, o las manifestaciones agresivas verbales o físicas en las in teracciones con otros, de manera adecuada para el contexto y el entorno social.;;
+d7203;3;d720;7;Interactuar de acuerdo a las reglas sociales;Actuar de manera autónoma en las interacciones sociales y ajustarse a las normas sociales que rigen el papel de cada uno, su posición o estatus social en las interacciones con otros.;;
+d7204;3;d720;7;Mantener la distancia social;Ser consciente de la necesidad de mantener la distancia social adecuada, en el contexto cultural, entre uno mismo y los demás, y mantenerla.;;
+d7208;3;d720;7;Interaccione s interpersonales complejas, otras especificadas;;;
+d7209;3;d720;7;Interacciones interpersonales complejas, no especificadas;;;
+d729;2;d7;7;Interacciones interpersonales generales, otras especificadas y no especificadas;Interacciones interpersonales particulares (d730 -d779 );;
+d730;2;d7;7;Relacionarse con extraños;Establecer contactos y vínculos temporales con desconocidos con propósitos específicos, como cuando se pregunta una dirección o se compra algo.;;
+d740;2;d7;7;Relaciones formales;Crear y mantener relaciones específicas en ambie ntes formales, como con el empresario/patrón, profesionales o con proveedores de servicios.;relacionarse con personas con cargos superiores, subordinados y con iguales;
+d7400;3;d740;7;Relacionarse con personas en posición de autoridad;Crear y mantener rela ciones específicas en ambientes formales con personas en puestos de poder o que socialmente tengan mayor rango o prestigio que nosotros mismos, como el empresario/patrón.;;
+d7401;3;d740;7;Relacionarse con subordinados;Crear y mantener relaciones formales con persona s en puestos subordinados o que socialmente tengan menor rango o prestigio que nosotros mismos, como un empleado o sirviente.;;
+d7402;3;d740;7;Relaciones entre iguales;Crear y mantener relaciones formales con gente que socialmente esté en la misma posición de autoridad, rango o prestigio que nosotros mismos.;;
+d7408;3;d740;7;Relaciones formales, otra especificada;;;
+d7409;3;d740;7;Relaciones formales, otra no especificada;;;
+d750;2;d7;7;Relaciones sociales informales;Establecer relaciones con otros, como relaciones casuales con personas que vi ven en la misma comunidad o residencia, con compañeros de trabajo, con estudiantes, con compañeros de juego, y con gente con nivel cultural o profesional similar al nuestro.;relaciones informales con amigos, vecinos, conocidos, compañeros de vivie nda, e iguales;
+d7500;3;d750;7;Relaciones informales con amigos;Crear y mantener relaciones amistosas que se caracterizan por la estima mutua y los intereses comunes.;;
+d7501;3;d750;7;Relaciones informales con vecinos;Crear y mantener relaciones informales con gente que vive en las proximidades.;;
+d7502;3;d750;7;Relaciones informales con conocidos;Crear y mantener relaciones informales con gente que uno conoce pero que no son amigos íntimos.;;
+d7503;3;d750;7;Relaciones informales con compañeros de vivienda;Crear y mantener relaciones informales con gente con la que compartimos la casa o la vivienda, de propiedad pública o privada, con cualquier propósito.;;
+d7504;3;d750;7;Relaciones informales con iguales;Crear y mantener relaciones informales con gente de nuestra misma edad, intereses o con las que tenemo s otras cosas en común.;;
+d7508;3;d750;7;Relaciones sociales informales, otras especificadas;;;
+d7509;3;d750;7;Relaciones sociales informales, no especificadas;;;
+d760;2;d7;7;Relaciones familiares;Crear y mantener, relaciones de parentesco, como con los miembros del núcleo familiar, con otros familiares, con la familia adoptiva o de acogida y con padrastros, madrastras, hijastros y hermanastros, relaciones más distantes como primos segundos o responsables legales de la custodia.;relaciones padre -hijo e hijo -padre, relaciones con hermanos y con otros miembros de la familia;
+d7600;3;d760;7;Relaciones padre -hijo;Llegar a ser y ser padre, tanto natural como adoptivo, como tener un hijo y relacionarse con él como padre o desarrollar y mantener relaciones parentales con un hijo adoptivo, y c uidar y educar física, intelectual y emocionalmente a un hijo natural o adoptivo.;;
+d7601;3;d760;7;Relaciones hijo -padre;Desarrollar y mantener una relación filial con los padres, como un hijo joven que obedece a sus padres o como un hijo adulto que cuida de sus pad res ancianos.;;
+d7602;3;d760;7;Relaciones fraternales;Desarrollar y mantener relaciones con hermanos, con una persona con la que se comparte uno o ambos padres desde el nacimiento, la adopción o el matrimonio.;;
+d7603;3;d760;7;Relaciones con otros familiares;Desarrollar y man tener una relación familiar con otros miembros de la familia, como primos, tíos y abuelos.;;
+d7608;3;d760;7;Relaciones familiares, otras especificadas;;;
+d7609;3;d760;7;Relaciones familiares, no especificadas;;;
+d770;2;d7;7;Relaciones íntimas;Crear y mantener relaciones cercanas o se ntimentales entre individuos, como entre marido y mujer, entre amantes o entre parejas sexuales.;relaciones sentimentales, conyugales y sexuales;
+d7700;3;d770;7;Relaciones sentimentales;Desarrollar y mantener relaciones basadas en la atracción física y emo cional, que es posible que acaben siendo relaciones íntimas duraderas.;;
+d7701;3;d770;7;Relaciones conyugales;Desarrollar y mantener relaciones íntimas de naturaleza legal con otra persona, como en el matrimonio, incluyendo estar casados o ser pareja de hecho.;;
+d7702;3;d770;7;Relaciones sexuales;Desarrollar y mantener una relación de naturaleza sexual, con el cónyuge u otra pareja.;;
+d7708;3;d770;7;Relaciones íntimas, otras especificadas;;;
+d7709;3;d770;7;Relaciones íntimas, no especificada;;;
+d779;2;d7;7;Relaciones interpersonales particulares, otras e specificadas y no especificadas;;;
+d798;2;d7;7;Interacciones y relaciones interpersonales, otras especificadas;;;
+d799;2;d7;7;Interacciones y relaciones interpersonales, no especificadas;;;
+d8;1;;8;Áreas principales de la vida;;;
+d810;2;d8;8;Educación no reglada;Aprender en el hogar o en algún otro ámbito no inst itucionalizado, como las enseñanzas dadas por los padres u otros familiares, o la escolarización en la casa.;;
+d815;2;d8;8;Educación preescolar;Aprender en un nivel básico de instrucción reglada, diseñado principalmente para introducir al niño en el ambiente es colar y prepararlo para la educación obligatoria, como adquiriendo destrezas en una guardería o centro similar como fase preparatoria para la incorporación a la escuela.;;
+d820;2;d8;8;Educación escolar;Conseguir ser admitido en la escuela, participar en todas la s responsabilidades y privilegios relacionados con ella, y aprender los contenidos o temas esenciales y otros elementos curriculares en un programa de educación primaria o secundaria. Incluye acudir regularmente a la escuela, trabajar conjuntamente con otr os estudiantes, seguir las indicaciones de los profesores, organizar, estudiar y completar tareas y proyectos que le sean asignados, y avanzar hacia etapas superiores de la educación.;;
+d825;2;d8;8;Formación profesional;Participar en todas las actividades de un programa de formación profesional y aprender el contenido curricular que permitirá obtener un empleo en una empresa, negocio o profesión.;;
+d830;2;d8;8;Educación superior;Participar en las actividades de los programas educativos avanzados en universidades, facul tades y colegios profesionales y aprender todos los elementos curriculares necesarios para licenciarse, doctorarse, diplomarse o conseguir otras acreditaciones, como completar una diplomatura universitaria, un programa máster, los estudios de medicina u otra licenciatura o doctorado.;;
+d839;2;d8;8;Educación, otra especificada y no especificada;;;
+d840;2;d8;8;Aprendizaje (preparación para el trabajo);Participar en programas relacionados con la preparación para el trabajo, como realizar las t areas necesarias para un aprendizaje, internado, tener un contrato de aprendizaje.;;formación profesional (d825)
+d845;2;d8;8;Conseguir, mantener y finalizar un trabajo;Buscar, encontrar y elegir un empleo, ser contratado y aceptar el empleo, mantener y lograr ascender en el puesto de trabajo, negocio, ocupación y profesión, y dejar un trabajo de forma apropiada.;"buscar empleo; preparar una memoria o curriculum vitae; contactar con un empresario/patrón y preparar entrevistas; mantener un empleo; supervisar la actuación en el propio trabajo; destacar en el trabajo; y finalizar un empleo";
+d8450;3;d845;8;Buscar trabajo;Encontrar y elegir un trabajo, en un negocio, profesión o empleo de otro tipo, y realizar las tareas necesarias para ser contratado, tales co mo presentarse en el lugar de trabajo o participar en una entrevista de trabajo.;;
+d8451;3;d845;8;Mantener un trabajo;Realizar las tareas laborales precisas para mantener una ocupación, negocio, profesión u otra forma de empleo, y obtener ascensos y progresar en el puesto laboral.;;
+d8452;3;d845;8;Finalizar un trabajo;Dejar o abandonar un trabajo de forma apropiada.;;
+d8458;3;d845;8;Conseguir, mantener y finalizar un trabajo, otros especificados;;;
+d8459;3;d845;8;Conseguir, mantener y finalizar un trabajo, no especificados;;;
+d850;2;d8;8;Trabajo remune rado;Participar en todos los aspectos del trabajo remunerado (en una ocupación, negocio, profesión u otra forma de empleo), estando empleado a tiempo parcial o a jornada completa, o trabajando como autónomo. Incluyendo buscar y conseguir trabajo, cumplir l as obligaciones del trabajo, ser puntual, supervisar a otros trabajadores o ser supervisado y cumplir las obligaciones solo o en grupo.;trabajo como autónomo, empleo a tiempo parcial y a jornada completa;
+d8500;3;d850;8;Trabajo como autónomo;Participar en un trabajo remunerado buscado o creado por el propio individuo, o contratado por otros sin una relación de empleo formal, tales como trabar como temporero en la agricultura, trabajo como un escritor o consultor autónomo, contrato a corto plazo, trabajo como artista o artesano, teniendo y dirigiendo una tienda u otro negocio.;;trabajo a tiempo parcial y a jornada completa (d8501, d8502)
+d8501;3;d850;8;Trabajo a tiempo parcial;Participar como persona contratada en todos los aspectos de un trabajo remunerado a tiempo parcial, como buscar y conseguir trabajo, cumplir las obligaciones del trabajo, ser puntual, supervisar a otros trabajadores o ser supervisado y cumplir las obligaciones solo o en grupo.;;
+d8502;3;d850;8;Trabajo a jornada completa;Participar como persona co ntratada en todos los aspectos de un trabajo remunerado a jornada completa, como buscar y conseguir trabajo, cumplir las obligaciones del trabajo, ser puntual, supervisar a otros trabajadores o ser supervisado y cumplir las obligaciones solo o en grupo.;;
+d8508;3;d850;8;Trabajo remunerado, otro especificado;;;
+d8509;3;d850;8;Trabajo remunerado, no especificado;;;
+d855;2;d8;8;Trabajo no remunerado;Participar en todos los aspectos del trabajo en el que no se recibe una paga, a tiempo parcial o jornada completa, incluyendo organizar acti vidades, buscar y conseguir trabajo, cumplir las obligaciones del trabajo, ser puntual, supervisar a otros trabajadores o ser supervisado y cumplir las obligaciones solo o en grupo, tal como ocurre en el trabajo de voluntariado, trabajo en obras de caridad , trabajar en una comunidad o grupo religioso sin remuneración, trabajar en el hogar sin remuneración económica.;;Capítulo 6 Vida Domestica
+d859;2;d8;8;Trabajo y empleo, otro especificado y no especificado;;;
+d860;2;d8;8;Transaccion es económicas básicas;"Participar en cualquier forma de transacción económica básica, como usar dinero para comprar comida o hacer trueques, intercambiar bienes o servicios; o ahorrar dinero.";;
+d865;2;d8;8;Transacciones económicas complejas;Participar en cualquie r forma de transacciones económicas complejas que implican el intercambio de capital o de propiedades y la creación de beneficios o valor económico, como comprar un negocio, fábrica, o equipo, mantener una cuenta bancaria, o comerciar con mercancías.;;
+d870;2;d8;8;Autosuficiencia económica;Tener el control sobre recursos económicos, obtenidos de fondos públicos o privados, con el objetivo de garantizar una seguridad económica para las necesidades presentes y futuras.;recursos económicos personales y dere chos sobre economía pública;
+d8700;3;d870;8;Recursos económicos personales;Tener el control de recursos económicos personales o privados, con el objetivo de garantizar una seguridad económica para las necesidades presentes y futuras.;;
+d8701;3;d870;8;Derechos sobre economía pública;Tener control sobre recursos económicos públicos, con el objetivo de garantizar una seguridad económica para necesidades presentes y futuras.;;
+d8708;3;d870;8;Autosuficiencia económica, otra especificada;;;
+d8709;3;d870;8;Autosuficiencia económica no especificada;;;
+d879;2;d8;8;Vida económica, otra especificada y no especificada;;;
+d898;2;d8;8;Áreas principales de la vida, otras especificadas;;;
+d899;2;d8;8;Áreas principales de la vida no especificadas;;;
+d9;1;;9;Vida comunitaria, social y cívica;;;
+d910;2;d9;9;Vida comunitaria;Participar en todos los aspectos de la vida social comunitaria, tales como participar en organizaciones benéficas, clubes u organizaciones sociales profesionales.;"asociaciones formales e informales; ceremonias";"trabajo no remunerado (d855); tiempo libre y ocio (d920); religión y espiritualidad (d930); vida política y ciudadanía (d950)"
+d9100;3;d910;9;Asociaciones informales;Participar en asociaciones sociales o comunitarias organizadas por personas con intereses comunes, como clubes sociales locales o grupos étnicos.;;
+d9101;3;d910;9;Asociaciones formales;Participar en grupos profesionales u otros grupos sociales exclusivos, como asociaciones de abogados, médicos, o académicos.;;
+d9102;3;d910;9;Ceremonias;Participar en ritos no religiosos o ceremonias sociales, como matrimonios, funerales, o ceremonias de iniciación.;;
+d9108;3;d910;9;Vida comunitaria, otra especificad a;;;
+d9109;3;d910;9;Vida comunitaria, no especificada;;;
+d920;2;d9;9;Tiempo libre y ocio;"Participar en cualquier tipo de juego, actividad recreativa o de ocio, tales como juegos y deportes informales u organizados, programas de ejercicio físico, relajación, diversión o entr etenimiento, ir a galerías de arte, museos, cines o teatros; participar en manualidades o aficiones, leer por entretenimiento, tocar instrumentos musicales; ir de excursión, de turismo y viajar por placer.";juegos, deportes, arte y cultura, manuali dades, aficiones y socialización;"religión y espiritualidad (d930); vida política y ciudadanía (d950); trabajo remunerado y no remunerado (d850 y d855); montar animales como medio de transporte (d480)"
+d9200;3;d920;9;Juego;Participar en juegos tanto con reg las definidas como sin ellas o en una actividad lúdica, como jugar al ajedrez o a las cartas o un juego de niños.;;
+d9201;3;d920;9;Deportes;Participar, solo o en equipo, en juegos o acontecimientos deportivos organizados o informales en los que se compita con los demás, como jugar a los bolos, al fútbol o hacer gimnasia.;;
+d9202;3;d920;9;Arte y cultura;Participar en acontecimientos artísticos o culturales, activamente o como espectador, como ir al teatro, cine, museo o galerías de arte, o actuar en una obra, leer por entret enimiento o tocar un instrumento musical.;;
+d9203;3;d920;9;Manualidades;Realizar manualidades, como hacer objetos de cerámica, hacer punto, tejer.;;
+d9204;3;d920;9;Aficiones;Participar en pasatiempos, como coleccionar sellos, monedas o antigüedades.;;
+d9205;3;d920;9;Socialización;Pa rticipar en reuniones informales o casuales con otros, tales como visitar amigos o familiares o encontrarse con otras personas en lugares públicos.;;
+d9208;3;d920;9;Tiempo libre y ocio, otro especificado;;;
+d9209;3;d920;9;Tiempo libre y ocio, no especificado;;;
+d930;2;d9;9;Religión y  espiritualidad;Participar en actividades, organizaciones o prácticas religiosas o espirituales, organizaciones y prácticas encaminadas a promover la realización personal, encontrar un significado, un valor religioso o espiritual, establecer conexiones co n un poder divino, como al acudir a una iglesia, templo, mezquita o sinagoga, rezando o cantando con un motivo religioso, y la contemplación espiritual.;religión organizada y espiritualidad;
+d9300;3;d930;9;Religión organizada;Participar en ceremonias, acti vidades y eventos religiosos organizados.;;
+d9301;3;d930;9;Espiritualidad;Participar en acontecimientos y actividades espirituales, sin relación con una religión organizada.;;
+d9308;3;d930;9;Religión y espiritualidad, otro especificado;;;
+d9309;3;d930;9;Religión y espiritualidad, no esp ecificado;;;
+d940;2;d9;9;Derechos humanos;"Disfrutar de todos los derechos reconocidos nacional e internacionalmente que debe tener toda persona por el mero hecho de existir, como los derechos humanos reconocidos por las Naciones Unidas en la Declaración Universal de los Derechos Humanos (1948) y las Normas Uniformes sobre la Igualdad de Oportunidades para Personas con Discapacidades (1993); el derecho a la autodeterminación o autonomía; y el derecho de controlar el propio destino.";;vida política y ciudadan ía (d950)
+d950;2;d9;9;Vida política y ciudadanía;"Participar en la vida social, política y gubernamental de un ciudadano, disponer de un status legal como ciudadano, y disfrutar los derechos, protecciones, privilegios y responsabilidades asociadas con ese papel , como el derecho a votar y a presentarse a elecciones, el de formar asociaciones políticas; disfrutar de derechos y libertades asociadas a ser ciudadano (ej. el derecho a la libertad de expresión, asociación, religión, de protección contra búsqueda y dete nción no justificada, el derecho a ser asistido por un abogado, a un juicio justo y otros derechos legales y protección contra la discriminación); disfrutar de un marco legal por el hecho de ser ciudadano.";;derechos humanos (d940)
+d998;2;d9;9;Vida comunitaria, social y cívica, otra especificada;;;

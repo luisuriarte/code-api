@@ -1,0 +1,59 @@
+A
+
+E. Listado de condiciones de salud con códigos CIE 10
+
+La Clasificación Estadística Internacional
+
+de enfermedades y problemas
+
+relacionados con la salud, décima revisión, CIE 10, se utiliza para la descripción de la /s
+
+condiciones de salud que presenta la persona (secuelas y etiología).
+
+A continuación se detalla, los códigos de la CIE-10 que se utilizan con mayor frecuencia.
+
+El diagnóstico por sí solo no determina el otorgamiento del certificado, es el perfil de
+
+funcionamiento que la persona tiene, a partir de una determinada condición de salud, lo
+
+que va a determinar si le corresponde o no el otorgamiento del certificado único de
+
+discapacidad.
+
+A81.0 Enfermedad de Creutzfedt- Jacob.
+
+F00*Demencia en la enfermedad de Alrzheimer (G30.- t).
+
+F00.1* Demencia en la Enfermedad de Alzheimer de comienzo temprano.
+
+FO00.1* Demencia en la Enfermedad de Alzheimer de comienzo tardío.
+
+F00.2* Demencia en la enfermedad de Alzheimer de tipo mixto.
+
+F01Demencia vascular.
+
+FO01.1 Demencia multi-infarto.
+
+F00.2 Demencia Vascular subcortical.
+
+F00.3 Demencia Vascular mixta, cortical y subcortical.
+
+F01.8 Otras Demencias Vasculares.
+
+F02*Demencia en otras enfermedades clasificadas.
+
+F02.0 *Demencia en la enfermedad de Pick (G31.- +).
+
+F02.1*Demencia en la enfermedad de Creutzfeldt-Jakob (A81.0- t).
+
+F02.2 Demencia en la enfermedad de Huntington (G10 f).
+
+F02.3 Demencia en la enfermedad de Parkinson (G20 t).
+
+F02.8 Demencias en otras enfermedades clasificadas en otra parte.
+
+F03 Demencia sin especificar.
+
+AA
+
+AP

@@ -1,0 +1,101 @@
+478
+
+les: Califi
+
+Estructur:
+
+éricos que indi
+
+n la magnitud de |
+
+deficiencia, la naturaleza y la localización
+
+Primer calificador
+
+Segundo calificador
+
+Tercer calificador
+
+Extensión de la deficiencia
+
+Naturaleza de deficiencia
+
+Localización de
+
+deficiencia
+
+0 No existe deficiencia (0-4%)
+
+0 No hay cambio en la
+
+0 Más de una región
+
+estructura
+
+1 Deficiencia LEVE (5-24%)
+
+1 Derecha
+
+1 Ausencia total
+
+2 Deficiencia MODERADA
+
+2 Izquierda
+
+2 Ausencia parcial
+
+3 Ambos Lados
+
+(25-49%)
+
+3 Parte adicional
+
+3 Deficiencia GRAVE (50-95%)
+
+4 Parte delantera
+
+4 Dimensiones aberrantes
+
+4 Deficiencia COMPLETA
+
+5 Parte trasera
+
+5 Discontinuidad
+
+(96-100%)
+
+6 Proximal
+
+6 Posición desviada
+
+8 no especificada
+
+7 Distal
+
+7 Cambios cualitativos en la
+
+9 no aplicable
+
+8 No especificado
+
+estructura, incluyendo
+
+acumulación de fluido.
+
+9 No aplicable
+
+8 No especificado
+
+9 No aplicable
+
+A. Actividad y Participación
+
+Categorías de la CIF sugeridas por grupo etario. Las categorías marcadas con
+
+asterisco (*) pertenecen a la Clasificación Internacional del Funcionamiento, de la
+
+Discapacidad y de la Salud, Versión para la Infancia y Adolescencia (CIF-IA).
+
+aus
+
+A

@@ -1,0 +1,71 @@
+﻿page,code_candidate,line,review_status
+21,A81.0,A81.0 Enfermedad de Creutzfedt- Jacob.,pending
+21,F00,F00*Demencia en la enfermedad de Alrzheimer (G30.- t).,pending
+21,G30,F00*Demencia en la enfermedad de Alrzheimer (G30.- t).,pending
+21,F00.1,F00.1* Demencia en la Enfermedad de Alzheimer de comienzo temprano.,pending
+21,F00.2,F00.2* Demencia en la enfermedad de Alzheimer de tipo mixto.,pending
+21,F01,F01Demencia vascular.,pending
+21,F00.2,F00.2 Demencia Vascular subcortical.,pending
+21,F00.3,"F00.3 Demencia Vascular mixta, cortical y subcortical.",pending
+21,F01.8,F01.8 Otras Demencias Vasculares.,pending
+21,F02,F02*Demencia en otras enfermedades clasificadas.,pending
+21,F02.0,F02.0 *Demencia en la enfermedad de Pick (G31.- +).,pending
+21,G31,F02.0 *Demencia en la enfermedad de Pick (G31.- +).,pending
+21,F02.1,F02.1*Demencia en la enfermedad de Creutzfeldt-Jakob (A81.0- t).,pending
+21,A81.0,F02.1*Demencia en la enfermedad de Creutzfeldt-Jakob (A81.0- t).,pending
+21,F02.2,F02.2 Demencia en la enfermedad de Huntington (G10 f).,pending
+21,G10,F02.2 Demencia en la enfermedad de Huntington (G10 f).,pending
+21,F02.3,F02.3 Demencia en la enfermedad de Parkinson (G20 t).,pending
+21,G20,F02.3 Demencia en la enfermedad de Parkinson (G20 t).,pending
+21,F02.8,F02.8 Demencias en otras enfermedades clasificadas en otra parte.,pending
+21,F03,F03 Demencia sin especificar.,pending
+22,F04,"F04 Síndrome amnésico orgánico, no inducido por alcohol o por otros psicotrópicos.",pending
+22,F06.3,F06.3 Trastornos del humor (afectivos) orgánicos.,pending
+22,F20,F20 Esquizofrenia.,pending
+22,F21,F21 Trastorno esquizotípico.,pending
+22,F22,F22 Trastornos delirantes persistentes.,pending
+22,F25,F25 Trastornos esquizoafectivos.,pending
+22,F29,F29 Psicosis no orgánica sin especificación Incluye: Psicosis sin especificar. Psicosis de,pending
+22,F31,F31 Trastorno bipolar. (Bipolar 1).,pending
+22,F31.8,F31.8 Otros trastornos bipolares. (Bipolar IT).,pending
+22,F33,F33 Trastorno depresivo recurrente.,pending
+22,F42,F42 Trastorno obsesivo-compulsivo.,pending
+22,F43,F43 Reacciones a estrés grave y trastornos de adaptación.,pending
+22,F43.1,F43.1 Trastorno de estrés post-traumático.,pending
+22,F50.0,F50.0 Anorexia nerviosa.,pending
+22,F60,F60-69 Trastornos de la personalidad y del comportamiento del adulto.,pending
+22,F60.0,F60.0 Trastorno paranoide de la personalidad.,pending
+22,F60.3,F60.3 Trastorno de la personalidad emocionalmente inestable.,pending
+22,F70,F70-79 Retraso mental. (Discapacidad con deficiencia intelectual).,pending
+22,F70.9,F70.9 Retraso mental leve.,pending
+22,F71.9,F71.9 Retraso mental moderado.,pending
+22,F72.9,F72.9 Retraso mental grave.,pending
+22,F73.9,F73.9 Retraso mental profundo.,pending
+23,F79.9,F79.9 Retraso mental no especificado.,pending
+23,F80,F80 Trastornos específicos del desarrollo del habla y del lenguaje.,pending
+23,F81,F81 Trastornos específicos del desarrollo de las habilidades escolares.,pending
+23,F82,F82 Trastorno específico del desarrollo psicomotor.,pending
+23,F83,F83 Trastornos específicos mixtos del desarrollo.,pending
+23,F84,F84 Trastornos generalizados del desarrollo.,pending
+23,F84.0,F84.0 Autismo en la niñez.,pending
+23,F84.1,F84.1 Autismo atípico.,pending
+23,F84.2,F84.2 Síndrome de Rett.,pending
+23,F84.3,F84.3 Otro trastorno desintegrativo de la niñez.,pending
+23,F84.4,F84.4 Trastorno hiperactivo asociado con retraso mental y movimientos,pending
+23,F84.5,F84.5 Síndrome de Asperger.,pending
+23,F84.8,F84.8 Otros trastornos generalizados del desarrollo.,pending
+23,F84.9,F84.9 Trastorno generalizado del desarrollo sin especificación.,pending
+23,F90,F90 Trastornos hipercinéticos.,pending
+23,F90.0,F90.0 Perturbación de la actividad y de la atención.,pending
+23,F91,F91 Trastornos de la conducta.,pending
+23,F91.3,F91.3 Trastorno opositor desafiante.,pending
+23,F91.8,F91.8 Otros trastornos de la conducta.,pending
+23,F95,F95 Trastornos por tics.,pending
+23,G10,G10 Enfermedad de Huntington.,pending
+23,G20,G20 Enfermedad de Parkinson.,pending
+24,G31,"G31 Otras enfermedades degenerativas del sistema nervioso, no clasificadas en otra",pending
+24,G31.1,G31.1 Atrofia cerebral circunscripta (incluye Afasia Progresiva Aislada y Enfermedad,pending
+24,G40,G40 Epilepsia.,pending
+24,R40,"R40 Somnolencia, Estupor y Coma.",pending
+24,R40.1,R40.1 Estupor.,pending
+24,R40.2,"R40.2 Coma, no especificado.",pending

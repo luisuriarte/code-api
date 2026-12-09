@@ -1,0 +1,145 @@
+A>
+
+Niños de0a5
+
+Niños de 6 a 12 años
+
+Adolescentes de |
+
+Adultos
+
+años
+
+13 a 18 años
+
+Cap. 2: Tareas y demandas generales
+
+-Llevar a cabo una
+
+-Llevar a cabo una única
+
+-Llevar a cabo una única tarea:
+
+Unica tarea:
+
+tarea:
+
+d2100 Sencilla
+
+d2100 Sencilla
+
+d2100 Sencilla
+
+d2101 Compleja
+
+d2102
+
+d2101 Compleja
+
+d2103 En grupo
+
+Independientemen
+
+d2102 Independiente
+
+*d2104 Completar una tarea sencilla
+
+te
+
+d2103 En grupo
+
+*d2105 Completar una tarea compleja
+
+*d2104 Completar una
+
+d220 Llevar a cabo múltiples tareas
+
+tarea sencilla
+
+*d2204 Completar múltiples tareas
+
+*d2105 Completar una
+
+independientemente
+
+tarea compleja
+
+d230 Llevar a cabo rutinas diarias
+
+*d2204 Completar
+
+*d2304; *d2305; *d2306
+
+múltiples tareas
+
+d240 Manejo del estrés y otras demandas
+
+independientemente
+
+psicológicas
+
+*d2205 Completar
+
+*d250 Manejo del comportamiento propio:
+
+múltiples tareas en
+
+*d2501; *d2502; *d2503; *d2504
+
+grupo
+
+*d2304 Dirigir cambios
+
+en la rutina diaria
+
+*d2605 Dirigir el propio
+
+tiempo
+
+d240 Manejo del estrés y
+
+otras demandas
+
+psicológicas
+
+*d250 Manejo del
+
+comportamiento propio
+
+Cap.3: Comunicación
+
+d310
+
+d310 Comunicación-Recepción: mensajes hablados
+
+Comunicación-
+
+d330 Comunicación-Producción: hablar
+
+Recepción
+
+d350 Conversación:
+
+mensajes hablados
+
+d3500 Iniciar
+
+d330
+
+d3501 Mantener
+
+Comunicación-
+
+d3502 Finalizar una conversación
+
+Producción: hablar
+
+Cap.4: Movilidad
+
+d440 Uso fino de la mano
+
+d4153 Permanecer sentado
+
+d4702 Utilización de transporte público con motor
+
+oe

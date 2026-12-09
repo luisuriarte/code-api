@@ -1,0 +1,59 @@
+Jue
+
+F04 Síndrome amnésico orgánico, no inducido por alcohol o por otros psicotrópicos.
+
+FO6 Otros trastornos mentales debidos a lesión y disfunción cerebral y enfermedades
+
+físicas.
+
+F06.3 Trastornos del humor (afectivos) orgánicos.
+
+FO7 Trastornos de la personalidad y del comportamiento debidos a enfermedad, lesión o
+
+disfunción cerebral.
+
+F20 Esquizofrenia.
+
+F21 Trastorno esquizotípico.
+
+F22 Trastornos delirantes persistentes.
+
+F25 Trastornos esquizoafectivos.
+
+F29 Psicosis no orgánica sin especificación Incluye: Psicosis sin especificar. Psicosis de
+
+origen incierto.
+
+F31 Trastorno bipolar. (Bipolar 1).
+
+F31.8 Otros trastornos bipolares. (Bipolar IT).
+
+F33 Trastorno depresivo recurrente.
+
+F42 Trastorno obsesivo-compulsivo.
+
+F43 Reacciones a estrés grave y trastornos de adaptación.
+
+F43.1 Trastorno de estrés post-traumático.
+
+F50.0 Anorexia nerviosa.
+
+F60-69 Trastornos de la personalidad y del comportamiento del adulto.
+
+F60.0 Trastorno paranoide de la personalidad.
+
+F60.3 Trastorno de la personalidad emocionalmente inestable.
+
+F70-79 Retraso mental. (Discapacidad con deficiencia intelectual).
+
+F70.9 Retraso mental leve.
+
+F71.9 Retraso mental moderado.
+
+F72.9 Retraso mental grave.
+
+F73.9 Retraso mental profundo.
+
+A
+
+po

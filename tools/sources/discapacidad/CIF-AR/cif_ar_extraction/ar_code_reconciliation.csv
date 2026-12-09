@@ -1,0 +1,183 @@
+﻿code_candidate,normalized,pages,first_context,component,in_spanish_cif_2001_csv,in_official_icf_2001_en,in_official_icf_cy_2007_en,spanish_csv_variant,status,catalog_target,note,review_status
+b110,b110,"1, 5",b110,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b1101,b1101,5,| b1101 Crisis esporádicas,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b114,b114,"1, 5",b114,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b117,b117,"2, 5",b117,b,0,1,1,b118,renumbered_spanish_csv,,Código oficial CIF 2001; la fuente en español lo rotula como b118.,pending
+b122,b122,"2, 6",b 122,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b126,b126,2,b 126,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b130,b130,2,b 130,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b1304,b1304,6,b1304 Sin Manifestaciones Actitud Se manifiestan Rechazo,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b134,b134,2,b 134,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b140,b140,"2, 6",b 140,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b144,b144,"2, 7",b 144,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b147,b147,"2, 7",b 147,b,0,1,1,b148,renumbered_spanish_csv,,Código oficial CIF 2001; la fuente en español lo rotula como b148.,pending
+b152,b152,"3, 7",b 152,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b156,b156,"3, 8",b 156,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b160,b160,"3, 8",b 160,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b163,b163,8,| *b163 | Sin Dificultades en la Dificultades en la Dificultades en la | No logra la,b,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+b164,b164,"3, 9",b 164,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b167,b167,3,b 167,b,0,1,1,b168,renumbered_spanish_csv,,Código oficial CIF 2001; la fuente en español lo rotula como b168.,pending
+b172,b172,"3, 9",b 172,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b176,b176,3,b176,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b180,b180,4,b 180,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b7652,b7652,4,b7652,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+b7653,b7653,4,b7653,b,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d110,d110,11,d110 Mirar,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d120,d120,11,d120 Otras,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d1200,d1200,11,*d1200 Chupar,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d1201,d1201,11,*d1201 Tocar,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d1202,d1202,11,*d1202 Oler,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d1203,d1203,11,*d1203 Saborear,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d130,d130,11,d130 Copiar,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d131,d131,11,*d131 Aprender,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d1313,d1313,11,"d1313, d1314",d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d1314,d1314,11,"d1313, d1314",d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d132,d132,11,*d132 Adquirir,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d133,d133,11,*d133 Adquirir el,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d1332,d1332,11,*d1332 Adquirir la,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d134,d134,11,*d134 Adquirir el,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d135,d135,11,d135 Repetir,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d137,d137,11,*d137 Adquirir,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d1370,d1370,11,d1370 Básicos;,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d1371,d1371,11,*d1371 Adquirir,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d140,d140,11,d140 Aprender a leer,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d145,d145,11,*d145 Adquirir,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d1550,d1550,11,d1550 Básicas,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d1551,d1551,11,d1551 Adquirir,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d160,d160,11,d160 Centrar la,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d1600,d1600,11,*d1600; *d1601,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d1601,d1601,11,*d1600; *d1601,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d161,d161,11,*d161 Dirigir la,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d163,d163,11,d163 Pensar,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d1630,d1630,11,*d1630 Imitar,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d1631,d1631,11,*d1631; *d1632,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d1632,d1632,11,*d1631; *d1632,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d166,d166,11,d166 Leer,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d1661,d1661,11,*d1661 Comprensión del,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d170,d170,11,d170 Escribir,d,0,1,1,d169,renumbered_spanish_csv,,Código oficial CIF 2001; la fuente en español lo rotula como d169.,pending
+d172,d172,11,d172 Calcular,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d175,d175,11,d175 Resolver,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d1750,d1750,11,d1750 Simples,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d1751,d1751,11,d1751 Complejos.,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d177,d177,11,d177 Tomar decisiones,d,0,1,1,d178,renumbered_spanish_csv,,Código oficial CIF 2001; la fuente en español lo rotula como d178.,pending
+d2100,d2100,12,d2100 Sencilla,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d2101,d2101,12,d2101 Compleja,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d2102,d2102,12,d2102,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d2103,d2103,12,d2103 En grupo,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d2104,d2104,12,*d2104 Completar una tarea sencilla,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d2105,d2105,12,*d2105 Completar una tarea compleja,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d220,d220,12,d220 Llevar a cabo múltiples tareas,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d2204,d2204,12,*d2204 Completar múltiples tareas,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d2205,d2205,12,*d2205 Completar,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d230,d230,12,d230 Llevar a cabo rutinas diarias,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d2304,d2304,12,*d2304; *d2305; *d2306,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d2305,d2305,12,*d2304; *d2305; *d2306,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d2306,d2306,12,*d2304; *d2305; *d2306,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d240,d240,12,d240 Manejo del estrés y otras demandas,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d250,d250,12,*d250 Manejo del comportamiento propio:,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d2501,d2501,12,*d2501; *d2502; *d2503; *d2504,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d2502,d2502,12,*d2501; *d2502; *d2503; *d2504,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d2503,d2503,12,*d2501; *d2502; *d2503; *d2504,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d2504,d2504,12,*d2501; *d2502; *d2503; *d2504,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d2605,d2605,12,*d2605 Dirigir el propio,d,0,0,0,,unresolved_ocr,,No aparece en CIF 2001 ni en CIF-CY: probable error de OCR; requiere cotejo visual.,pending
+d310,d310,12,d310,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d330,d330,12,d330 Comunicación-Producción: hablar,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d350,d350,12,d350 Conversación:,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d3500,d3500,12,d3500 Iniciar,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d3501,d3501,12,d3501 Mantener,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d3502,d3502,12,d3502 Finalizar una conversación,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d4153,d4153,12,d4153 Permanecer sentado,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d440,d440,12,d440 Uso fino de la mano,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d4702,d4702,12,d4702 Utilización de transporte público con motor,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d510,d510,13,d510 Lavarse,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d520,d520,13,d520 Cuidado de partes,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d5201,d5201,13,del cuerpo: d5201,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d530,d530,13,d530 Higiene personal relacionada con los,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d540,d540,13,d540 Vestirse,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d550,d550,13,d550 Comer,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d560,d560,13,d560 Beber:,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d5601,d5601,13,*d5601 Llevar a,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d5602,d5602,13,*d5602 Llevar a,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d570,d570,13,d570 Cuidado de la propia salud:,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d5702,d5702,13,*d5702 Mantenimiento de la salud:,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d57020,d57020,13,*d57020; *d57021; *d57022,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d57021,d57021,13,*d57020; *d57021; *d57022,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d57022,d57022,13,*d57020; *d57021; *d57022,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d571,d571,13,*d571 Cuidado de la propia seguridad,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d610,d610,13,d610 Adquisición de un,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d620,d620,13,d620 Adquisición de,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d6200,d6200,13,d6200 Comprar,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d630,d630,13,d630 Preparar,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d6300,d6300,13,d6300 preparar comidas,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d640,d640,13,d640 Realizar los,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d6403,d6403,13,d6403 Utilización de,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d650,d650,13,d650 Cuidado de los,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d660,d660,13,objetos del hogar. d660,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d710,d710,13,d710 Básicas,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d7102,d7102,13,d7102 Tolerancia en las relaciones,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d720,d720,13,d720 Interacciones interpersonales Complejas |,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d7200,d7200,13,d7200 Establecer relaciones,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d730,d730,13,d730 Relacionarse con extraños,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d750,d750,"13, 14",d750 Relaciones sociales informales,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d7504,d7504,"13, 14",d7504 Relaciones informales con iguales,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d760,d760,13,d760 Relaciones familiares,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d770,d770,13,d770 Relaciones intimas,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d810,d810,14,d810 Educación no,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d815,d815,14,d815 Educación,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d816,d816,14,*d816 Vida,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d820,d820,14,d820 Educación,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d825,d825,14,d825 Formación,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d830,d830,14,d830 Educación,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d835,d835,14,d835 Vida escolar y,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d840,d840,14,d840 Aprendizaje,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d845,d845,14,"d845 Conseguir,",d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d850,d850,14,d850 Trabajo,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d855,d855,14,d855 Trabajo no,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d860,d860,14,d860 Transacciones,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d870,d870,14,d870 Autosuficiencia,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d880,d880,14,*d880 Participación en el,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d8800,d8800,14,juego: *d8800; *d8801;,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d8801,d8801,14,juego: *d8800; *d8801;,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d8802,d8802,14,*d8802; *d8803,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d8803,d8803,14,*d8802; *d8803,d,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+d910,d910,14,d910 Vida,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d920,d920,14,d920 Tiempo libre y,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d9200,d9200,14,d9200 Juego,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d9201,d9201,14,d9201 Deportes,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d9202,d9202,14,d9202 Arte y cultura,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d9203,d9203,14,d9203 Manualidades,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d9205,d9205,14,d9205,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d930,d930,14,d930 Religión y espiritualidad,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+d940,d940,14,d940 Derechos,d,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e1100,e1100,16,e1100 Comida,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e1152,e1152,16,*e1152 Productos y tecnología utilizados para el juego: *e11520; *e11521,e,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+e11520,e11520,16,*e1152 Productos y tecnología utilizados para el juego: *e11520; *e11521,e,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+e11521,e11521,16,*e1152 Productos y tecnología utilizados para el juego: *e11520; *e11521,e,0,0,1,,icf_cy,CIF-CY 2007,Código de la CIF-CY (niños y adolescentes); no existe en la CIF 2001.,pending
+e1200,e1200,16,"e1200 Autobuses, coches, transporte de tracción animal",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e1201,e1201,16,"e1201 Coches, vehículos adaptados, sillas de ruedas, motocicletas",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e1250,e1250,16,"e1250 Equipamiento para transmitir y recibir información: ópticos, auditivos,",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e1251,e1251,16,"e1251 Equipamiento para enviar y recibir información: visión, escritura, hardware y",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e1351,e1351,16,e1351 Equipamiento adaptados en el ámbito laboral: escritorio,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e1551,e1551,16,"e 1551 Arquitectura interna de ambientes privados: baños, teléfonos, circuito",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e2150,e2150,16,e2150 Cambio demográfico,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e2151,e2151,16,e2151 Densidad de población,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e225,e225,16,e225 Clima,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e310,e310,16,e310 Familiares cercanos,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e315,e315,16,"e315 Otros familiares: tíos, primos",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e320,e320,16,e320 Amigos,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e330,e330,16,"e330 Personas en cargos de autoridad: profesores, empresarios, gestores, tutores o",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e340,e340,16,"e340 Cuidadores y personal de ayuda: voluntarios, privados, niñeras, cuidadores,",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e355,e355,16,"e355 Profesionales de la salud: médicos, enfermeras, fisioterapeutas, terapistas",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e360,e360,16,"e360 Otros profesionales: trabajadores sociales, profesores, arquitectos",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e410,e410,17,e410 Familiares cercanos,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e415,e415,17,"e415 Otros familiares: tíos, primos",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e420,e420,17,e420 Amigos,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e425,e425,17,"e425 Conocidos, compañeros, colegas, vecinos",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e430,e430,17,e430 Personas en cargos de autoridad,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e460,e460,17,e460 Actitudes sociales,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e5400,e5400,17,e5400 Servicios de transporte,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e5502,e5502,17,e5502 Políticas legales: renovación CUD,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e5700,e5700,17,"e 5700 Serv. de Seg. Social: pensión, jubilación, otros",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e5800,e5800,17,"e5800 Servicios Sanitarios: hospitales públicos, salas de atención primaria",e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+e5801,e5801,17,e5801 Sistemas Sanitarios: obras sociales y prepagas,e,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending
+s110,s110,9,"s110 TAC, RM.",s,1,1,1,,icf_2001,,Coincide con la CIF 2001 (español y oficial en inglés).,pending

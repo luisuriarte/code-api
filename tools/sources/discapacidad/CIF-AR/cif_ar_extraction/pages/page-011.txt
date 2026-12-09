@@ -1,0 +1,247 @@
+ma
+
+Niños de 0a 5
+
+Niños de 6a 12 años | Adolescentes de
+
+Adultos
+
+años
+
+13 a 18 años
+
+Cap. 1: Aprendizaje y aplicación del conocimiento
+
+-Experiencias
+
+-Aprendizaje básico:
+
+-Aprendizaje básico:
+
+-Aplicación del
+
+sensoriales
+
+d130 Copiar
+
+*d132 Adquirir
+
+conocimiento:
+
+intencionadas:
+
+*d131 Aprender
+
+información
+
+d160 Centrar la
+
+d110 Mirar
+
+mediante acciones con
+
+*d134 Adquirir el
+
+atención
+
+d120 Otras
+
+objetos
+
+lenguaje adicional
+
+*d161 Dirigir la
+
+experiencias
+
+*d132 Adquirir
+
+*d1371 Adquirir
+
+atención
+
+sensoriales
+
+información
+
+onceptos complejos
+
+d163 Pensar
+
+intencionadas:
+
+*d1332 Adquirir la
+
+*d145 Adquirir
+
+d172 Calcular
+
+*d1200 Chupar
+
+sintaxis
+
+habilidades para
+
+d175 Resolver
+
+*d1201 Tocar
+
+utilizar utensilios de
+
+*d134 Adquirir el
+
+problemas
+
+*d1202 Oler
+
+lenguaje adicional
+
+escritura (Ej.
+
+d177 Tomar decisiones
+
+*d1203 Saborear
+
+d135 Repetir
+
+regleta Braille)
+
+-Aprendizaje
+
+*d137 Adquirir
+
+d1551 Adquirir
+
+básico:
+
+conceptos
+
+habilidades
+
+d130 Copiar
+
+d140 Aprender a leer
+
+Complejas
+
+*d131 Aprender
+
+d145 Aprender a escribir
+
+-Aplicación del
+
+mediante acciones
+
+di50 Aprender a
+
+conocimiento:
+
+con objetos:
+
+calcular
+
+d160 Centrar la
+
+atención
+
+d1313, d1314
+
+-Adquirir habilidades:
+
+*d133 Adquirir el
+
+d1550 Básicas
+
+*d161 Dirigir la
+
+lenguaje
+
+d1551 Complejas
+
+atención
+
+d163 Pensar:
+
+d135 Repetir
+
+-Aplicación del
+
+|
+
+*d137 Adquirir
+
+conocimiento: d160
+
+*d1631; *d1632
+
+conceptos:
+
+Centrar la atención:
+
+d166 Leer
+
+d1370 Básicos;
+
+*d1600; *d1601
+
+d170 Escribir
+
+d1371 Complejos
+
+*d161 Dirigir la atención
+
+d172 Calcular
+
+d1550 Adquirir
+
+d163 Pensar: *d1631;
+
+d175 Resolver
+
+habilidades
+
+*d1632
+
+problemas:
+
+básicas.
+
+d166 Leer:
+
+d1750 Simples
+
+-Aplicación del
+
+*d1661 Comprensión del
+
+d1751 Complejos.
+
+conocimiento:
+
+lenguaje escrito
+
+d177 Tomar
+
+decisiones
+
+d160 Centrar la
+
+d170 Escribir
+
+atención:
+
+d172 Calcular
+
+*d1600; *d1601
+
+d1750 Resolver
+
+*d161 Dirigir la
+
+problemas simples
+
+atención
+
+d160 Pensar
+
+*d1630 Imitar

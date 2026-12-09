@@ -1,0 +1,66 @@
+﻿code_candidate,mentions,pages,first_context,review_status
+A81.0,2,21,A81.0 Enfermedad de Creutzfedt- Jacob.,pending
+F00,1,21,F00*Demencia en la enfermedad de Alrzheimer (G30.- t).,pending
+F00.1,1,21,F00.1* Demencia en la Enfermedad de Alzheimer de comienzo temprano.,pending
+F00.2,2,21,F00.2* Demencia en la enfermedad de Alzheimer de tipo mixto.,pending
+F00.3,1,21,"F00.3 Demencia Vascular mixta, cortical y subcortical.",pending
+F01,1,21,F01Demencia vascular.,pending
+F01.8,1,21,F01.8 Otras Demencias Vasculares.,pending
+F02,1,21,F02*Demencia en otras enfermedades clasificadas.,pending
+F02.0,1,21,F02.0 *Demencia en la enfermedad de Pick (G31.- +).,pending
+F02.1,1,21,F02.1*Demencia en la enfermedad de Creutzfeldt-Jakob (A81.0- t).,pending
+F02.2,1,21,F02.2 Demencia en la enfermedad de Huntington (G10 f).,pending
+F02.3,1,21,F02.3 Demencia en la enfermedad de Parkinson (G20 t).,pending
+F02.8,1,21,F02.8 Demencias en otras enfermedades clasificadas en otra parte.,pending
+F03,1,21,F03 Demencia sin especificar.,pending
+F04,1,22,"F04 Síndrome amnésico orgánico, no inducido por alcohol o por otros psicotrópicos.",pending
+F06.3,1,22,F06.3 Trastornos del humor (afectivos) orgánicos.,pending
+F20,1,22,F20 Esquizofrenia.,pending
+F21,1,22,F21 Trastorno esquizotípico.,pending
+F22,1,22,F22 Trastornos delirantes persistentes.,pending
+F25,1,22,F25 Trastornos esquizoafectivos.,pending
+F29,1,22,F29 Psicosis no orgánica sin especificación Incluye: Psicosis sin especificar. Psicosis de,pending
+F31,1,22,F31 Trastorno bipolar. (Bipolar 1).,pending
+F31.8,1,22,F31.8 Otros trastornos bipolares. (Bipolar IT).,pending
+F33,1,22,F33 Trastorno depresivo recurrente.,pending
+F42,1,22,F42 Trastorno obsesivo-compulsivo.,pending
+F43,1,22,F43 Reacciones a estrés grave y trastornos de adaptación.,pending
+F43.1,1,22,F43.1 Trastorno de estrés post-traumático.,pending
+F50.0,1,22,F50.0 Anorexia nerviosa.,pending
+F60,1,22,F60-69 Trastornos de la personalidad y del comportamiento del adulto.,pending
+F60.0,1,22,F60.0 Trastorno paranoide de la personalidad.,pending
+F60.3,1,22,F60.3 Trastorno de la personalidad emocionalmente inestable.,pending
+F70,1,22,F70-79 Retraso mental. (Discapacidad con deficiencia intelectual).,pending
+F70.9,1,22,F70.9 Retraso mental leve.,pending
+F71.9,1,22,F71.9 Retraso mental moderado.,pending
+F72.9,1,22,F72.9 Retraso mental grave.,pending
+F73.9,1,22,F73.9 Retraso mental profundo.,pending
+F79.9,1,23,F79.9 Retraso mental no especificado.,pending
+F80,1,23,F80 Trastornos específicos del desarrollo del habla y del lenguaje.,pending
+F81,1,23,F81 Trastornos específicos del desarrollo de las habilidades escolares.,pending
+F82,1,23,F82 Trastorno específico del desarrollo psicomotor.,pending
+F83,1,23,F83 Trastornos específicos mixtos del desarrollo.,pending
+F84,1,23,F84 Trastornos generalizados del desarrollo.,pending
+F84.0,1,23,F84.0 Autismo en la niñez.,pending
+F84.1,1,23,F84.1 Autismo atípico.,pending
+F84.2,1,23,F84.2 Síndrome de Rett.,pending
+F84.3,1,23,F84.3 Otro trastorno desintegrativo de la niñez.,pending
+F84.4,1,23,F84.4 Trastorno hiperactivo asociado con retraso mental y movimientos,pending
+F84.5,1,23,F84.5 Síndrome de Asperger.,pending
+F84.8,1,23,F84.8 Otros trastornos generalizados del desarrollo.,pending
+F84.9,1,23,F84.9 Trastorno generalizado del desarrollo sin especificación.,pending
+F90,1,23,F90 Trastornos hipercinéticos.,pending
+F90.0,1,23,F90.0 Perturbación de la actividad y de la atención.,pending
+F91,1,23,F91 Trastornos de la conducta.,pending
+F91.3,1,23,F91.3 Trastorno opositor desafiante.,pending
+F91.8,1,23,F91.8 Otros trastornos de la conducta.,pending
+F95,1,23,F95 Trastornos por tics.,pending
+G10,2,"21, 23",F02.2 Demencia en la enfermedad de Huntington (G10 f).,pending
+G20,2,"21, 23",F02.3 Demencia en la enfermedad de Parkinson (G20 t).,pending
+G30,1,21,F00*Demencia en la enfermedad de Alrzheimer (G30.- t).,pending
+G31,2,"21, 24",F02.0 *Demencia en la enfermedad de Pick (G31.- +).,pending
+G31.1,1,24,G31.1 Atrofia cerebral circunscripta (incluye Afasia Progresiva Aislada y Enfermedad,pending
+G40,1,24,G40 Epilepsia.,pending
+R40,1,24,"R40 Somnolencia, Estupor y Coma.",pending
+R40.1,1,24,R40.1 Estupor.,pending
+R40.2,1,24,"R40.2 Coma, no especificado.",pending

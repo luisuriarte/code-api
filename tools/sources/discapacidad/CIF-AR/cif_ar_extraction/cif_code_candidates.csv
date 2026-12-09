@@ -1,0 +1,278 @@
+﻿page,code_candidate,line,context_before,context_after,review_status
+1,b110,b110,,,pending
+1,b114,b114,,,pending
+2,b117,b117,,,pending
+2,b122,b 122,,,pending
+2,b126,b 126,,,pending
+2,b130,b 130,,,pending
+2,b134,b 134,,,pending
+2,b140,b 140,,,pending
+2,b144,b 144,,,pending
+2,b147,b 147,,,pending
+3,b152,b 152,,,pending
+3,b156,b 156,,,pending
+3,b160,b 160,,,pending
+3,b164,b 164,,,pending
+3,b167,b 167,,,pending
+3,b172,b 172,,,pending
+3,b176,b176,,,pending
+4,b180,b 180,,,pending
+4,b7652,b7652,,,pending
+4,b7653,b7653,,,pending
+5,b110,b110 Estado vigil | Estado confusional | Obnubilado Estuporoso Alteración,|,Funciones de | (plena persistente,pending
+5,b1101,| b1101 Crisis esporádicas,| conciencia),| ntinuidad | Ausencia de Una o más crisis Una o más crisis | Una o más crisis,pending
+5,b114,b114 Completa- | Algunas dificultades | Habitualmente con | Orientación solo | Sin Orientación,conciencia,Funciones de | mente en relación a la desorientación respecto a la global,pending
+5,b117,| b 117 | EI Ci de 70-55 Ci de 54-35 Ci de 34-20 Menor a 20,geográfica,¡ Funciones promedio Lenguaje funcional. | Vocabulario Lenguaje Comunicación,pending
+6,b122,| b 122 Sin Dificultad en la Limitada Inicio muy Interacción social,deficiencia | PSclencia love moderada grave profunda,| Funciones alteración regulación de la interacción social y | limitado de las sumamente,pending
+6,b1304,b1304 Sin Manifestaciones Actitud Se manifiestan Rechazo,— — ingenuidad habituales o ],"Control de los | alteración indirectas O abiertamente hostil | notablemente, de la interacción",pending
+6,b140,b 140 Euprosexia | Dificultades para Le cuesta prestar Le cuesta Le cuesta seguir,semana,"Funciones de mantener la atención a detalles, | mantenerse instrucciones. No",pending
+7,b144,b144 Sin pérdida | Olvidos Pérdida de Dificultad grave: | Gran pérdida de |,| deficiencia Deficiencia leve moderada grave profunda,"Funciones de | de memoria | consistentes leves: | memoria Pérdida rápida de | memoria, solo",pending
+7,b147,¡b147 Sin Retraso psicomotor | Retraso psicomotor | Retraso Trastorno |,,Funciones alteraciones | leve moderado psicomotor grave | psicomotor,pending
+7,b152,"| b 152 Sin Expresa algo de Claro humor Marcado humor Llanto frecuente,",,,pending
+8,b156,b156 Sin La alteración La alteración La alteración Las alteraciones,| deficiencia Deficiencia lave moderada grave profunda,Funciones de | alteraciones | perceptiva se perceptiva se perceptiva se perceptivas son,pending
+8,b160,| b160 Sin Existen algunas Dificultades para El pensamiento Los,o al 95%,| nciones del | alteraciones | dificultades para organizar los está seriamente pensamientos,pending
+8,b163,| *b163 | Sin Dificultades en la Dificultades en la Dificultades en la | No logra la,Fantásticos.,| Funciones | alteraciones | adquisición del adquisición del adquisición del adquisición del,pending
+9,b164,| b164 Sin Dificultad en la Dificultad en la Dificultad en la No logra |,| deficiencia Deficiencia leve moderada grave profunda,"| Funciones alteraciones | abstracción, toma abstracción, toma | abstracción, toma | responder a",pending
+9,b172,b172 Sin Realiza cálculos Dificultad para Dificultad para No logra realizar,parcialmente. con ayuda.,Funciones alteraciones | matemáticos realizar cálculos realizar cálculos cálculos,pending
+9,s110,"s110 TAC, RM.",e Estructuras Corporales,Estructura del cerebro,pending
+11,d130,d130 Copiar,,,pending
+11,d132,*d132 Adquirir,,,pending
+11,d131,*d131 Aprender,,,pending
+11,d160,d160 Centrar la,,,pending
+11,d110,d110 Mirar,,,pending
+11,d134,*d134 Adquirir el,,,pending
+11,d120,d120 Otras,,,pending
+11,d161,*d161 Dirigir la,,,pending
+11,d132,*d132 Adquirir,,,pending
+11,d1371,*d1371 Adquirir,,,pending
+11,d163,d163 Pensar,,,pending
+11,d1332,*d1332 Adquirir la,,,pending
+11,d145,*d145 Adquirir,,,pending
+11,d172,d172 Calcular,,,pending
+11,d1200,*d1200 Chupar,,,pending
+11,d175,d175 Resolver,,,pending
+11,d1201,*d1201 Tocar,,,pending
+11,d134,*d134 Adquirir el,,,pending
+11,d1202,*d1202 Oler,,,pending
+11,d177,d177 Tomar decisiones,,,pending
+11,d1203,*d1203 Saborear,,,pending
+11,d135,d135 Repetir,,,pending
+11,d137,*d137 Adquirir,,,pending
+11,d1551,d1551 Adquirir,,,pending
+11,d130,d130 Copiar,,,pending
+11,d140,d140 Aprender a leer,,,pending
+11,d131,*d131 Aprender,,,pending
+11,d145,d145 Aprender a escribir,,,pending
+11,d160,d160 Centrar la,,,pending
+11,d1313,"d1313, d1314",,,pending
+11,d1314,"d1313, d1314",,,pending
+11,d133,*d133 Adquirir el,,,pending
+11,d1550,d1550 Básicas,,,pending
+11,d161,*d161 Dirigir la,,,pending
+11,d1551,d1551 Complejas,,,pending
+11,d163,d163 Pensar:,,,pending
+11,d135,d135 Repetir,,,pending
+11,d137,*d137 Adquirir,,,pending
+11,d160,conocimiento: d160,,,pending
+11,d1631,*d1631; *d1632,,,pending
+11,d1632,*d1631; *d1632,,,pending
+11,d166,d166 Leer,,,pending
+11,d1370,d1370 Básicos;,,,pending
+11,d1600,*d1600; *d1601,,,pending
+11,d1601,*d1600; *d1601,,,pending
+11,d170,d170 Escribir,,,pending
+11,d1371,d1371 Complejos,,,pending
+11,d161,*d161 Dirigir la atención,,,pending
+11,d172,d172 Calcular,,,pending
+11,d1550,d1550 Adquirir,,,pending
+11,d163,d163 Pensar: *d1631;,,,pending
+11,d1631,d163 Pensar: *d1631;,,,pending
+11,d175,d175 Resolver,,,pending
+11,d1632,*d1632,,,pending
+11,d166,d166 Leer:,,,pending
+11,d1750,d1750 Simples,,,pending
+11,d1661,*d1661 Comprensión del,,,pending
+11,d1751,d1751 Complejos.,,,pending
+11,d177,d177 Tomar,,,pending
+11,d160,d160 Centrar la,,,pending
+11,d170,d170 Escribir,,,pending
+11,d172,d172 Calcular,,,pending
+11,d1600,*d1600; *d1601,,,pending
+11,d1601,*d1600; *d1601,,,pending
+11,d1750,d1750 Resolver,,,pending
+11,d161,*d161 Dirigir la,,,pending
+11,d160,d160 Pensar,,,pending
+11,d1630,*d1630 Imitar,,,pending
+12,d2100,d2100 Sencilla,,,pending
+12,d2100,d2100 Sencilla,,,pending
+12,d2100,d2100 Sencilla,,,pending
+12,d2101,d2101 Compleja,,,pending
+12,d2102,d2102,,,pending
+12,d2101,d2101 Compleja,,,pending
+12,d2103,d2103 En grupo,,,pending
+12,d2102,d2102 Independiente,,,pending
+12,d2104,*d2104 Completar una tarea sencilla,,,pending
+12,d2103,d2103 En grupo,,,pending
+12,d2105,*d2105 Completar una tarea compleja,,,pending
+12,d2104,*d2104 Completar una,,,pending
+12,d220,d220 Llevar a cabo múltiples tareas,,,pending
+12,d2204,*d2204 Completar múltiples tareas,,,pending
+12,d2105,*d2105 Completar una,,,pending
+12,d230,d230 Llevar a cabo rutinas diarias,,,pending
+12,d2204,*d2204 Completar,,,pending
+12,d2304,*d2304; *d2305; *d2306,,,pending
+12,d2305,*d2304; *d2305; *d2306,,,pending
+12,d2306,*d2304; *d2305; *d2306,,,pending
+12,d240,d240 Manejo del estrés y otras demandas,,,pending
+12,d2205,*d2205 Completar,,,pending
+12,d250,*d250 Manejo del comportamiento propio:,,,pending
+12,d2501,*d2501; *d2502; *d2503; *d2504,,,pending
+12,d2502,*d2501; *d2502; *d2503; *d2504,,,pending
+12,d2503,*d2501; *d2502; *d2503; *d2504,,,pending
+12,d2504,*d2501; *d2502; *d2503; *d2504,,,pending
+12,d2304,*d2304 Dirigir cambios,,,pending
+12,d2605,*d2605 Dirigir el propio,,,pending
+12,d240,d240 Manejo del estrés y,,,pending
+12,d250,*d250 Manejo del,,,pending
+12,d310,d310,,,pending
+12,d310,d310 Comunicación-Recepción: mensajes hablados,,,pending
+12,d330,d330 Comunicación-Producción: hablar,,,pending
+12,d350,d350 Conversación:,,,pending
+12,d3500,d3500 Iniciar,,,pending
+12,d330,d330,,,pending
+12,d3501,d3501 Mantener,,,pending
+12,d3502,d3502 Finalizar una conversación,,,pending
+12,d440,d440 Uso fino de la mano,,,pending
+12,d4153,d4153 Permanecer sentado,,,pending
+12,d4702,d4702 Utilización de transporte público con motor,,,pending
+13,d540,d540 Vestirse,,,pending
+13,d510,d510 Lavarse,,,pending
+13,d510,d510 Lavarse,,,pending
+13,d550,d550 Comer,,,pending
+13,d520,d520 Cuidado de partes,,,pending
+13,d520,d520 Cuidado de partes,,,pending
+13,d560,d560 Beber:,,,pending
+13,d5201,del cuerpo: d5201,,,pending
+13,d530,d530 Higiene personal relacionada con los,,,pending
+13,d5601,*d5601 Llevar a,,,pending
+13,d530,d530 Higiene personal,,,pending
+13,d540,d540 Vestirse,,,pending
+13,d550,d550 Comer,,,pending
+13,d5602,*d5602 Llevar a,,,pending
+13,d540,d540 Vestirse,,,pending
+13,d570,d570 Cuidado de la propia salud:,,,pending
+13,d550,d550 Comer,,,pending
+13,d5702,*d5702 Mantenimiento de la salud:,,,pending
+13,d57020,*d57020; *d57021; *d57022,,,pending
+13,d57021,*d57020; *d57021; *d57022,,,pending
+13,d57022,*d57020; *d57021; *d57022,,,pending
+13,d571,*d571 Cuidado de la propia seguridad,,,pending
+13,d6300,d6300 preparar comidas,,,pending
+13,d6200,d6200 Comprar,,,pending
+13,d610,d610 Adquisición de un,,,pending
+13,d6403,d6403 Utilización de,,,pending
+13,d630,d630 Preparar,,,pending
+13,d620,d620 Adquisición de,,,pending
+13,d640,d640 Realizar los,,,pending
+13,d630,-Tareas del hogar: d630,,,pending
+13,d640,d640 Realizar los,,,pending
+13,d650,d650 Cuidado de los,,,pending
+13,d650,d650 Cuidado de los,,,pending
+13,d660,objetos del hogar. d660,,,pending
+13,d710,d710 Básicas,,,pending
+13,d7102,d7102 Tolerancia en las relaciones,,,pending
+13,d710,| d710 Básicas,,,pending
+13,d710,d710 Básicas,,,pending
+13,d720,d720 Interacciones interpersonales Complejas |,,,pending
+13,d7102,d7102 Tolerancia en las,,,pending
+13,d7200,d7200 Establecer relaciones,,,pending
+13,d720,d720 Interacciones,,,pending
+13,d730,d730 Relacionarse con extraños,,,pending
+13,d750,d750 Relaciones sociales informales,,,pending
+13,d7504,d7504 Relaciones informales con iguales,,,pending
+13,d7200,d7200 Establecer,,,pending
+13,d760,d760 Relaciones familiares,,,pending
+13,d770,d770 Relaciones intimas,,,pending
+13,d730,d730 Relacionarse con,,,pending
+14,d750,d750 Relaciones sociales,,,pending
+14,d7504,d7504 Relaciones,,,pending
+14,d810,d810 Educación no,,,pending
+14,d810,d810 Educación no,,,pending
+14,d820,d820 Educación,,,pending
+14,d825,d825 Formación,,,pending
+14,d815,d815 Educación,,,pending
+14,d820,d820 Educación escolar,,,pending
+14,d830,d830 Educación,,,pending
+14,d835,d835 Vida escolar y,,,pending
+14,d816,*d816 Vida,,,pending
+14,d860,d860 Transacciones,,,pending
+14,d845,"d845 Conseguir,",,,pending
+14,d880,*d880 Participación en el,,,pending
+14,d840,d840 Aprendizaje,,,pending
+14,d8800,juego: *d8800; *d8801;,,,pending
+14,d8801,juego: *d8800; *d8801;,,,pending
+14,d880,*d880,,,pending
+14,d8802,*d8802; *d8803,,,pending
+14,d8803,*d8802; *d8803,,,pending
+14,d860,d860 Transacciones,,,pending
+14,d850,d850 Trabajo,,,pending
+14,d8800,juego: *d8800;,,,pending
+14,d880,*d880 Participación,,,pending
+14,d855,d855 Trabajo no,,,pending
+14,d8802,*d8802,,,pending
+14,d8803,en el juego: *d8803,,,pending
+14,d860,d860 Transacciones,,,pending
+14,d870,d870 Autosuficiencia,,,pending
+14,d910,d910 Vida,,,pending
+14,d910,d910 Vida comunitaria,,,pending
+14,d910,d910 Vida comunitaria,,,pending
+14,d920,d920 Tiempo libre y,,,pending
+14,d920,d920 Tiempo libre y ocio:,,,pending
+14,d9200,d9200 Juego,,,pending
+14,d9200,d9200 Juego,,,pending
+14,d9201,d9201 Deportes,,,pending
+14,d9200,d9200 Juego,,,pending
+14,d9201,d9201 Deportes,,,pending
+14,d9202,d9202 Arte y cultura,,,pending
+14,d9201,d9201 Deportes,,,pending
+14,d9202,d9202 Arte y cultura,,,pending
+14,d9203,d9203 Manualidades,,,pending
+14,d9205,d9205,,,pending
+14,d9203,d9203 Manualidades,,,pending
+14,d9205,d9205 Socialización,,,pending
+14,d9205,d9205 Socialización,,,pending
+14,d930,d930 Religión y espiritualidad,,,pending
+14,d940,d940 Derechos,,,pending
+14,d940,d940 Derechos Humanos,,,pending
+14,d940,d940 Derechos Humanos,,,pending
+16,e1100,e1100 Comida,,,pending
+16,e1152,*e1152 Productos y tecnología utilizados para el juego: *e11520; *e11521,,,pending
+16,e11520,*e1152 Productos y tecnología utilizados para el juego: *e11520; *e11521,,,pending
+16,e11521,*e1152 Productos y tecnología utilizados para el juego: *e11520; *e11521,,,pending
+16,e1200,"e1200 Autobuses, coches, transporte de tracción animal",,,pending
+16,e1201,"e1201 Coches, vehículos adaptados, sillas de ruedas, motocicletas",,,pending
+16,e1250,"e1250 Equipamiento para transmitir y recibir información: ópticos, auditivos,",,,pending
+16,e1251,"e1251 Equipamiento para enviar y recibir información: visión, escritura, hardware y",,,pending
+16,e1351,e1351 Equipamiento adaptados en el ámbito laboral: escritorio,,,pending
+16,e1551,"e 1551 Arquitectura interna de ambientes privados: baños, teléfonos, circuito",,,pending
+16,e2150,e2150 Cambio demográfico,,,pending
+16,e2151,e2151 Densidad de población,,,pending
+16,e225,e225 Clima,,,pending
+16,e310,e310 Familiares cercanos,,,pending
+16,e315,"e315 Otros familiares: tíos, primos",,,pending
+16,e320,e320 Amigos,,,pending
+16,e330,"e330 Personas en cargos de autoridad: profesores, empresarios, gestores, tutores o",,,pending
+16,e340,"e340 Cuidadores y personal de ayuda: voluntarios, privados, niñeras, cuidadores,",,,pending
+16,e355,"e355 Profesionales de la salud: médicos, enfermeras, fisioterapeutas, terapistas",,,pending
+16,e360,"e360 Otros profesionales: trabajadores sociales, profesores, arquitectos",,,pending
+17,e410,e410 Familiares cercanos,,,pending
+17,e415,"e415 Otros familiares: tíos, primos",,,pending
+17,e420,e420 Amigos,,,pending
+17,e425,"e425 Conocidos, compañeros, colegas, vecinos",,,pending
+17,e430,e430 Personas en cargos de autoridad,,,pending
+17,e460,e460 Actitudes sociales,,,pending
+17,e5502,e5502 Políticas legales: renovación CUD,,,pending
+17,e5700,"e 5700 Serv. de Seg. Social: pensión, jubilación, otros",,,pending
+17,e5800,"e5800 Servicios Sanitarios: hospitales públicos, salas de atención primaria",,,pending
+17,e5801,e5801 Sistemas Sanitarios: obras sociales y prepagas,,,pending
+17,e5400,e5400 Servicios de transporte,,,pending
