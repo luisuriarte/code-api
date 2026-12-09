@@ -190,7 +190,7 @@ $buttonGhost = 'inline-flex items-center justify-center rounded-full border bord
             </dl>
 
             <a class="mt-8 inline-flex items-center justify-center rounded-full bg-mint px-5 py-3 text-sm font-semibold text-teal-dark transition hover:bg-white focus:outline-none focus-visible:ring-4 focus-visible:ring-white/30"
-               href="<?= e($accessMailto) ?>"><?= e($t('api.docs')) ?></a>
+               href="<?= e($contactUrl) ?>"><?= e($t('api.docs')) ?></a>
         </div>
 
         <div class="overflow-hidden rounded-3xl border border-white/10 bg-[#08182a] shadow-panel">

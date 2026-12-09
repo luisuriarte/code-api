@@ -1481,6 +1481,11 @@ $check(
 );
 $homeSource = (string) file_get_contents($root . '/portal/Views/home.php');
 $check(!str_contains($homeSource, '/cart'), 'home.php no debe conservar la ruta rota /cart.');
+$check(
+    !str_contains($homeSource, '$accessMailto')
+    && str_contains($homeSource, "href=\"<?= e(\$contactUrl) ?>\"><?= e(\$t('api.docs')) ?>"),
+    'El botón Solicitar credenciales debe abrir el formulario de contacto, no un mailto.'
+);
 
 // 6b. Rediseño Tailwind de la home y del shell público.
 foreach (['id="buscador"', 'id="plataforma"', 'id="api"', 'id="contacto"'] as $homeAnchor) {
