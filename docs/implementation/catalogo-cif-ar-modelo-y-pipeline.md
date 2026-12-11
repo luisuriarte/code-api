@@ -45,10 +45,19 @@ reemplazar el catálogo ANDIS de prestaciones
 | `staging/staging_cif_cy.csv` | 1655 filas CIF-CY con título inglés y página | generado, `pending` |
 | `staging/staging_cif_ar.csv` | 182 candidatos argentinos con término sugerido | generado, `pending`; 1 bloqueado |
 | `staging/staging_cie10_ar.csv` | 65 referencias CIE-10 candidatas | generado, todas `blocked` |
+| `staging/review_cif_ar.csv` | 182 candidatos con página argentina y página de definición base | generado, `pending` |
+| `staging/review_cif_ar_rubrics.csv` | 24 rúbricas argentinas (métodos de evaluación y calibración 0–4) | generado, `pending` |
+| `staging/review_cif_cy_chapters.csv` | 30 capítulos de CIF-CY sin código impreso | generado, `pending` |
 | `ar_code_reconciliation.csv` | cotejo automático | 126 CIF 2001 + 5 renumerados + 50 CIF-CY + 1 sin resolver |
 
 El cotejo automático es un filtro de existencia, no una validación de contexto ni
 de criterio clínico.
+
+`disp648.pdf` fue reemplazado por una versión de 37 páginas con capa de texto
+(OCR). El staging sigue apuntando al hash anterior (`44d140e8…`); la paginación
+no cambió, y el hash se actualizará recién cuando se re-extraiga y reconcilie
+contra el PDF nuevo (`df86fe1d…`). La capa de texto se usa para navegar, no para
+transcribir descriptores clínicos.
 
 ## 3. Modelo propuesto
 
@@ -123,8 +132,16 @@ internacional con `os_concept_mapping`:
 - Criterios CUD (páginas 18–20): texto en
   `os_catalog_item_version.clinical_criteria`, con prefijo de fuente
   (`disp648 p.18`) y sin convertirlos en reglas ejecutables.
-- Calificadores (escala 0–4): no tienen representación estructurada en el motor
-  actual. Quedan como categoría + texto, nunca como dato calculado.
+- Calificadores: no tienen representación estructurada en el motor actual. Hay
+  que distinguir dos capas. La CIF-OMS define la escala genérica `0` (0–4 %),
+  `1` (5–24 %), `2` (25–49 %), `3` (50–95 %), `4` (96–100 %), `8` y `9`. La
+  Disposición 648/2015 trae, además, un cuadro argentino de calibración con
+  descriptores propios por dominio en las pp. 5–9, y tablas de métodos de
+  evaluación en las pp. 2–4. Ambas capas quedan como texto en
+  `review_cif_ar_rubrics.csv`, separadas de la selección de códigos y nunca como
+  dato calculado ni regla clínica ejecutable. El cotejo visual recuperó dos
+  escalas que el OCR había perdido (`b134`, p. 6, y `b167`, p. 9): la planilla
+  queda con 17 escalas y 7 métodos.
 - CIE-10 (páginas 21–24): `os_concept_mapping` con
   `relationship_role = 'justifying_diagnosis'`, `mapping_type` explícito y
   `review_status = 'draft'`. No se cargan como equivalentes automáticos.
@@ -155,8 +172,10 @@ PDF/CSV de origen
 2. **Cotejar**: ejecutar `03_reconcile_ar_codes.py`; ningún código sin estado
    puede avanzar.
 3. **Revisar**: cotejo visual de cada candidato contra la página OCR/PDF;
-   completar `review_status`, revisor y fecha. `d2605` sigue bloqueado hasta
-   resolverlo (`d2305` es el candidato probable, no confirmado).
+   completar `review_status`, revisor y fecha. `d2605` fue confirmado el
+   2026-12-11 como error de OCR o errata: el código correcto es `d2305`
+   (“Dirigir el propio tiempo”), conservando `source_label=d2605`; falta la
+   firma y la aplicación al staging.
 4. **Staging**: construido por `tools/sources/discapacidad/staging/build_staging.py`
    (bases 2001/CY) y `build_staging_ar.py` (selección argentina y CIE-10);
    claves deterministas (`catalog|release|permanent_code|language`), hashes de
@@ -193,8 +212,17 @@ Orden de implementación propuesto:
 2. Validar el staging ya generado (`staging_cif_2001.csv`, `staging_cif_cy.csv`)
    y resolver los 30 capítulos faltantes de CIF-CY. `s7301` ya quedó ubicado en
    la p. 132 por posición (marcado en `notes`).
-3. Cotejo visual de los 182 candidatos argentinos (`staging_cif_ar.csv`);
-   completar edad, revisor y fecha.
+3. Cotejo visual de los 182 candidatos argentinos (`staging_cif_ar.csv` y
+   `review_cif_ar.csv`); completar `decision`, edad, revisor y fecha. La planilla
+   distingue el índice de segundo nivel (`base_outline_page`) de la definición
+   real (`base_definition_page`). Cuando `ar_context` viene cortado o mezclado
+   por el OCR, el texto impreso se corrige en `reviewed_context` (no en
+   `ar_context`). Las columnas de revisión se conservan al regenerarse. En
+   paralelo, `review_cif_ar_rubrics.csv` transcribe las pp. 1–9: métodos de
+   evaluación y descriptores argentinos 0–4 (con 8/9 solo si la fila los
+   imprime). Las decisiones todavía no se vuelcan solas al staging: ese paso
+   se hace aparte y con respaldo. Los 30 capítulos de CIF-CY quedan en
+   `review_cif_cy_chapters.csv` para decidir si se agregan al staging.
 4. Resolver `d2605` (`d2305` probable) contra la página original.
 5. Generar el import de `cif-ar` en `review`, dry-run y validaciones.
 6. Publicar `cif-2001` y `cif-ar`; dejar `cif-cy` en `draft` hasta traducir sus
