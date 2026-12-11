@@ -7241,9 +7241,14 @@ $seoLayoutSource = (string) file_get_contents($root . '/portal/Views/layouts/mai
 $check(
     str_contains($seoLayoutSource, '$isErrorPage = !empty($isErrorPage);')
         && str_contains($seoLayoutSource, '$pageRobots = isset($pageRobots)')
-        && str_contains($seoLayoutSource, 'if (!$isErrorPage):')
-        && str_contains($seoLayoutSource, "!str_contains(\$pageRobots, 'noindex')"),
+        && str_contains($seoLayoutSource, '$hasNoindex = $pageRobots !== \'\'')
+        && str_contains($seoLayoutSource, 'if (!$isErrorPage && !$hasNoindex):')
+        && str_contains($seoLayoutSource, "if (!\$isErrorPage):"),
     'SEO-03/SEO-12: el layout debe omitir canonical/hreflang/OG en 404 y en páginas noindex.'
+);
+$check(
+    !str_contains($seoLayoutSource, '<link rel="canonical"') || str_contains($seoLayoutSource, '!$hasNoindex'),
+    'SEO-05/SEO-12: ninguna página noindex debe emitir canonical.'
 );
 
 $seoBrowseSource = (string) file_get_contents($root . '/portal/Controllers/BrowseController.php');

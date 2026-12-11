@@ -48,17 +48,19 @@ if (!isset($activeNav) || !is_string($activeNav) || $activeNav === '') {
     <meta name="description" content="<?= e($pageDescription) ?>">
     <?php $isErrorPage = !empty($isErrorPage); ?>
     <?php $pageRobots = isset($pageRobots) && is_string($pageRobots) ? $pageRobots : ''; ?>
+    <?php $hasNoindex = $pageRobots !== '' && str_contains($pageRobots, 'noindex'); ?>
     <?php if ($pageRobots !== ''): ?>
     <meta name="robots" content="<?= e($pageRobots) ?>">
     <?php endif; ?>
-    <?php if (!$isErrorPage): ?>
+    <?php // Un canonical solo tiene sentido si la URL puede indexarse. En
+    // búsquedas, filtros y páginas noindex se omite: un canonical hacia una
+    // URL noindex es contradictorio y no consolida nada. ?>
+    <?php if (!$isErrorPage && !$hasNoindex): ?>
     <link rel="canonical" href="<?= e($baseUrl . $currentPath) ?>">
-    <?php if ($pageRobots === '' || !str_contains($pageRobots, 'noindex')): ?>
     <?php foreach (I18n::alternateLinks($currentPath, $baseUrl) as $alternate): ?>
     <link rel="alternate" hreflang="<?= e($alternate['hreflang']) ?>" href="<?= e($alternate['href']) ?>">
     <?php endforeach; ?>
     <link rel="alternate" hreflang="x-default" href="<?= e($baseUrl . I18n::localizedPath(I18n::DEFAULT_LOCALE, $currentPath)) ?>">
-    <?php endif; ?>
     <?php endif; ?>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Origen Salud">

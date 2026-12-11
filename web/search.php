@@ -33,14 +33,7 @@ header('Content-Language: ' . $locale);
 
 $t = static fn (string $key, array $parameters = []): string => trans($key, $parameters, $locale);
 
-$requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/search'), PHP_URL_PATH);
-$currentPath = is_string($requestPath) && $requestPath !== '' ? $requestPath : '/search';
 $apiLocale = I18n::metadata($locale)['api_language'];
-
-$baseUrl = rtrim((string) env('WEB_BASE_URL', 'https://med.origen.ar'), '/');
-if ($baseUrl === '') {
-    $baseUrl = 'https://med.origen.ar';
-}
 
 $domains = [
     'snomed', 'cie10', 'odontologia', 'anmat', 'laboratorio',
@@ -106,8 +99,9 @@ foreach ($fields as $field) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($t('search.title')) ?> | Origen Salud</title>
     <meta name="description" content="<?= e($t('search.lead')) ?>">
-    <link rel="canonical" href="<?= e($baseUrl . $currentPath) ?>">
-    <!-- SEO-04: /search es una página legacy no indexable; no se publican alternates que resuelvan a rutas inexistentes. -->
+    <!-- SEO-04: /search es una página funcional no indexable. Las búsquedas
+         internas no llevan canonical ni alternates: no hay una URL indexable
+         a la que consolidarlas. -->
     <meta name="robots" content="noindex,follow">
     <meta property="og:type" content="website">
     <meta property="og:title" content="<?= e($t('search.title')) ?>">
