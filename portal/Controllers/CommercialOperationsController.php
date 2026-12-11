@@ -415,6 +415,7 @@ final class CommercialOperationsController
             'currentPath' => $path,
             'current' => $current,
             'adminUser' => $current['user'] ?? null,
+            'pageRobots' => 'noindex, nofollow',
         ];
     }
 

@@ -9,10 +9,9 @@ Options -Indexes
     # Defensa en profundidad: el código ya vive fuera del DocumentRoot.
     RewriteRule ^(?:includes|translations)(?:/|$) - [F,L]
 
-    # Rutas legacy todavía no migradas al router.
-    RewriteRule ^docs/?$ docs.php [L,QSA]
-    RewriteRule ^uvr/?$ uvr.php [L,QSA]
-    RewriteRule ^search/?$ search.php [L,QSA]
+    # Rutas legacy: las resuelve el front controller para aplicar los 301
+    # localizados (Docs/UVR) y servir /search con noindex. No se reescriben
+    # directamente a los .php para evitar duplicados indexables.
     # Archivos estáticos versionados: se sirven directamente desde /web.
     RewriteRule ^robots\.txt$ - [L]
     RewriteRule ^sitemap\.xml$ sitemap.php [L,QSA]

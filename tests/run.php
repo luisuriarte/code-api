@@ -1639,10 +1639,14 @@ $sitemapDoc = new DOMDocument();
 $check($sitemapDoc->loadXML($sitemapXml), 'El sitemap generado debe ser XML válido.');
 $check(
     $sitemapDoc->getElementsByTagName('url')->length === 30,
-    'El sitemap debe tener 30 URLs (3 locales × 10 rutas: 8 con prefijo y 2 con ?lang=).'
+    'El sitemap debe tener 30 URLs (3 locales × 10 rutas con prefijo de idioma).'
 );
 $check(str_contains($sitemapXml, '/terminos') && str_contains($sitemapXml, '/privacidad'), 'El sitemap debe publicar las páginas legales.');
-$check(str_contains($sitemapXml, '/docs?lang=') && str_contains($sitemapXml, '/uvr?lang='), 'El sitemap debe publicar las canónicas reales con ?lang=.');
+$check(
+    str_contains($sitemapXml, '/es-AR/docs') && str_contains($sitemapXml, '/es-AR/uvr')
+        && !str_contains($sitemapXml, '?lang='),
+    'El sitemap debe publicar Docs/UVR con prefijo de idioma y sin ?lang=.'
+);
 $check(substr_count($sitemapXml, 'hreflang="x-default"') === 30, 'Cada URL del sitemap debe declarar x-default.');
 $check(is_file($root . '/web/robots.txt'), 'Debe existir robots.txt versionado.');
 $robotsSource = (string) file_get_contents($root . '/web/robots.txt');
@@ -1698,7 +1702,11 @@ $check(
 
 // 7. Docs: página independiente, i18n equivalente y contrato real.
 $docsSource = (string) file_get_contents($root . '/web/docs.php');
-$check(str_contains($docsSource, "/docs?lang='"), 'Docs debe canónizar y cambiar idioma por /docs?lang=.');
+$check(
+    str_contains($docsSource, 'I18n::localizedPath($locale, \'/docs\')')
+        && str_contains($docsSource, "\$currentPath = I18n::localizedPath(\$locale, '/docs')"),
+    'Docs debe canónizar con el prefijo de idioma /{locale}/docs.'
+);
 $check(str_contains($docsSource, 'data-lang-link'), 'Docs debe renderizar su propio selector de idioma.');
 $check(!str_contains($docsSource, 'I18n::alternateLinks'), 'Docs no debe usar alternateLinks() sobre la ruta legacy.');
 $check(!str_contains($docsSource, 'language-switcher.php'), 'Docs no debe reutilizar el selector que genera /{locale}/docs.');
@@ -1707,7 +1715,7 @@ $check(
     && str_contains($docsSource, 'filemtime')
     && str_contains($docsSource, 'partials/header.php')
     && str_contains($docsSource, 'partials/footer.php')
-    && str_contains($docsSource, "\$currentPath = '/docs'")
+    && str_contains($docsSource, "\$currentPath = I18n::localizedPath(\$locale, '/docs')")
     && str_contains($docsSource, "\$activeNav = 'docs'"),
     'Docs debe usar el build Tailwind con cache busting por mtime y el header/footer compartidos.'
 );
@@ -1818,7 +1826,11 @@ $check(
 
 // 8. UVR: metodología propuesta, página independiente e i18n equivalente.
 $uvrSource = (string) file_get_contents($root . '/web/uvr.php');
-$check(str_contains($uvrSource, "/uvr?lang='"), 'UVR debe canónizar y cambiar idioma por /uvr?lang=.');
+$check(
+    str_contains($uvrSource, 'I18n::localizedPath($locale, \'/uvr\')')
+        && str_contains($uvrSource, "\$currentPath = I18n::localizedPath(\$locale, '/uvr')"),
+    'UVR debe canónizar con el prefijo de idioma /{locale}/uvr.'
+);
 $check(str_contains($uvrSource, 'data-lang-link'), 'UVR debe renderizar su propio selector de idioma.');
 $check(!str_contains($uvrSource, 'language-switcher.php'), 'UVR no debe reutilizar el selector legacy.');
 $check(!str_contains($uvrSource, 'I18n::alternateLinks'), 'UVR no debe usar alternateLinks() sobre la ruta legacy.');
@@ -1827,7 +1839,7 @@ $check(
     && str_contains($uvrSource, 'filemtime')
     && str_contains($uvrSource, 'partials/header.php')
     && str_contains($uvrSource, 'partials/footer.php')
-    && str_contains($uvrSource, "\$currentPath = '/uvr'")
+    && str_contains($uvrSource, "\$currentPath = I18n::localizedPath(\$locale, '/uvr')")
     && str_contains($uvrSource, "\$activeNav = 'uvr'"),
     'UVR debe usar el build Tailwind con cache busting por mtime y el header/footer compartidos.'
 );
@@ -1856,7 +1868,10 @@ $check(str_contains($uvrSource, 'data-formula'), 'UVR debe permitir copiar fórm
 $check(str_contains($uvrSource, 'README-UVR.md'), 'UVR debe declarar README-UVR.md como fuente.');
 $check(!str_contains($uvrSource, '/v1/uvr'), 'UVR no debe presentar endpoints inexistentes.');
 $check(!str_contains($uvrSource, 'professioniabial'), 'UVR no debe reproducir el error tipográfico del README.');
-$check(str_contains($docsSource, '/uvr?lang='), 'Docs debe enlazar a la metodología UVR.');
+$check(
+    str_contains($docsSource, "I18n::localizedPath(\$locale, '/uvr')"),
+    'Docs debe enlazar a la metodología UVR en el idioma activo.'
+);
 
 preg_match_all('/href="#([A-Za-z0-9_-]+)"/', $uvrSource, $uvrAnchors);
 preg_match_all('/id="([A-Za-z0-9_-]+)"/', $uvrSource, $uvrIds);
@@ -7132,6 +7147,182 @@ foreach (glob($webhookDir . DIRECTORY_SEPARATOR . '*') ?: [] as $webhookTempFile
     @unlink($webhookTempFile);
 }
 @rmdir($webhookDir);
+
+// ---------------------------------------------------------------------------
+// SEO Fase 1 y 2: indexación, canónicas, idiomas y 404 reales.
+// ---------------------------------------------------------------------------
+
+require_once $root . '/portal/i18n/I18n.php';
+
+// Alias y rutas localizadas: la base de los 301 y de los canonical.
+$check(\OrigenSalud\Web\I18n::canonical('es') === 'es-AR', 'SEO: el alias es debe resolver a es-AR.');
+$check(\OrigenSalud\Web\I18n::canonical('pt') === 'pt-BR', 'SEO: el alias pt debe resolver a pt-BR.');
+$check(\OrigenSalud\Web\I18n::canonical('EN') === 'en', 'SEO: el idioma debe resolverse sin distinguir mayúsculas.');
+$check(\OrigenSalud\Web\I18n::canonical('fr') === null, 'SEO: un idioma no soportado no debe resolver.');
+$check(
+    \OrigenSalud\Web\I18n::localizedPath('en', '/docs') === '/en/docs'
+        && \OrigenSalud\Web\I18n::localizedPath('es-AR', '/') === '/es-AR/',
+    'SEO: las rutas canónicas deben llevar el prefijo del idioma.'
+);
+$check(
+    \OrigenSalud\Web\I18n::localizedPath('pt-BR', '/es-AR/uvr') === '/pt-BR/uvr',
+    'SEO: localizedPath no debe duplicar un prefijo de idioma ya presente.'
+);
+
+// Entrada única determinista: cookie explícita > Accept-Language > default.
+$savedHeader = $_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? null;
+$savedCookie = $_COOKIE[\OrigenSalud\Web\I18n::COOKIE_NAME] ?? null;
+$savedDefault = $_ENV['WEB_DEFAULT_LOCALE'] ?? null;
+unset($_COOKIE[\OrigenSalud\Web\I18n::COOKIE_NAME]);
+$_ENV['WEB_DEFAULT_LOCALE'] = 'es-AR';
+$_SERVER['HTTP_ACCEPT_LANGUAGE'] = 'en-US,en;q=0.9';
+$check(\OrigenSalud\Web\I18n::resolveEntry() === 'en', 'SEO: / debe respetar Accept-Language en inglés.');
+$_SERVER['HTTP_ACCEPT_LANGUAGE'] = 'pt-BR,pt;q=0.9';
+$check(\OrigenSalud\Web\I18n::resolveEntry() === 'pt-BR', 'SEO: / debe respetar Accept-Language en portugués.');
+unset($_SERVER['HTTP_ACCEPT_LANGUAGE']);
+$check(\OrigenSalud\Web\I18n::resolveEntry() === 'es-AR', 'SEO: / debe caer al idioma por defecto sin preferencias.');
+$_COOKIE[\OrigenSalud\Web\I18n::COOKIE_NAME] = 'pt';
+$_SERVER['HTTP_ACCEPT_LANGUAGE'] = 'en-US';
+$check(\OrigenSalud\Web\I18n::resolveEntry() === 'pt-BR', 'SEO: la cookie explícita debe ganar sobre Accept-Language.');
+if ($savedHeader === null) {
+    unset($_SERVER['HTTP_ACCEPT_LANGUAGE']);
+} else {
+    $_SERVER['HTTP_ACCEPT_LANGUAGE'] = $savedHeader;
+}
+if ($savedCookie === null) {
+    unset($_COOKIE[\OrigenSalud\Web\I18n::COOKIE_NAME]);
+} else {
+    $_COOKIE[\OrigenSalud\Web\I18n::COOKIE_NAME] = $savedCookie;
+}
+if ($savedDefault === null) {
+    unset($_ENV['WEB_DEFAULT_LOCALE']);
+} else {
+    $_ENV['WEB_DEFAULT_LOCALE'] = $savedDefault;
+}
+
+$seoRouterSource = (string) file_get_contents($root . '/portal/Router.php');
+$check(
+    str_contains($seoRouterSource, "if (\$path === '/docs' || \$path === '/docs/')")
+        && str_contains($seoRouterSource, "redirectLegacyPage('/docs')")
+        && str_contains($seoRouterSource, "if (\$path === '/uvr' || \$path === '/uvr/')")
+        && str_contains($seoRouterSource, "redirectLegacyPage('/uvr')")
+        && !str_contains($seoRouterSource, 'private function legacy('),
+    'SEO-04: /docs y /uvr deben redirigir a su ruta localizada, no servir duplicados.'
+);
+$check(
+    str_contains($seoRouterSource, "if (\$path === '/search' || \$path === '/search/')")
+        && str_contains($seoRouterSource, "'/web/search.php'"),
+    'SEO-02: /search debe resolverse por el front controller.'
+);
+$check(
+    str_contains($seoRouterSource, "standalone('/docs', \$locale)")
+        && str_contains($seoRouterSource, "standalone('/uvr', \$locale)"),
+    'SEO-04: /{locale}/docs y /{locale}/uvr deben servirse con su idioma de ruta.'
+);
+$check(
+    str_contains($seoRouterSource, "if (isset(\$_GET['lang']))")
+        && str_contains($seoRouterSource, "I18n::localizedPath(\$locale, \$target) . \$this->querySuffix(), 301"),
+    'SEO-09: un ?lang= redundante en una ruta localizada debe consolidarse con 301.'
+);
+$check(
+    str_contains($seoRouterSource, 'I18n::resolveEntry()')
+        && str_contains($seoRouterSource, 'canonicalLocale')
+        && str_contains($seoRouterSource, 'rtrim($rest, \'/\')'),
+    'SEO-01/SEO-08: la home y las variantes de caja/barra deben resolverse de forma determinista.'
+);
+$check(
+    str_contains($seoRouterSource, "'isErrorPage' => true")
+        && str_contains($seoRouterSource, "'pageRobots' => 'noindex'")
+        && str_contains($seoRouterSource, "header('Content-Language: ' . \$locale)"),
+    'SEO-03: el 404 debe ser real, noindex y sin contenido SEO engañoso.'
+);
+
+$seoLayoutSource = (string) file_get_contents($root . '/portal/Views/layouts/main.php');
+$check(
+    str_contains($seoLayoutSource, '$isErrorPage = !empty($isErrorPage);')
+        && str_contains($seoLayoutSource, '$pageRobots = isset($pageRobots)')
+        && str_contains($seoLayoutSource, 'if (!$isErrorPage):')
+        && str_contains($seoLayoutSource, "!str_contains(\$pageRobots, 'noindex')"),
+    'SEO-03/SEO-12: el layout debe omitir canonical/hreflang/OG en 404 y en páginas noindex.'
+);
+
+$seoBrowseSource = (string) file_get_contents($root . '/portal/Controllers/BrowseController.php');
+$check(
+    str_contains($seoBrowseSource, '$missingDetail = $routeKey !== null && (')
+        && str_contains($seoBrowseSource, "['no_results', 'invalid_catalog']")
+        && str_contains($seoBrowseSource, "'isErrorPage' => true")
+        && str_contains($seoBrowseSource, "'pageRobots' => 'noindex'"),
+    'SEO-07: una ficha inexistente o inválida debe devolver 404 sin canonical al catálogo.'
+);
+$check(
+    str_contains($seoBrowseSource, "\$contentKeys = array_flip(array_merge(['q', 'domain', 'catalog'], self::FILTER_KEYS, ['page']));")
+        && !str_contains($seoBrowseSource, "['page', 'limit']")
+        && str_contains($seoBrowseSource, "'pageRobots' => \$pageRobots"),
+    'SEO-05/SEO-06: limit no integra la canónica y las variantes se marcan noindex,follow.'
+);
+$check(
+    str_contains((string) file_get_contents($root . '/portal/Controllers/CommercialOperationsController.php'), "'pageRobots' => 'noindex, nofollow'"),
+    'SEO-12: el panel comercial no debe ser indexable.'
+);
+
+$seoDocsSource = (string) file_get_contents($root . '/web/docs.php');
+$seoUvrSource = (string) file_get_contents($root . '/web/uvr.php');
+$seoSearchWebSource = (string) file_get_contents($root . '/web/search.php');
+$seoSitemapSource = (string) file_get_contents($root . '/web/sitemap.php');
+$check(
+    str_contains($seoDocsSource, '$seoRequestPath')
+        && str_contains($seoDocsSource, "'/docs.php'")
+        && str_contains($seoDocsSource, ', true, 301);'),
+    'SEO-13: /docs.php debe consolidarse con 301 en la ruta localizada.'
+);
+$check(
+    str_contains($seoUvrSource, '$seoRequestPath')
+        && str_contains($seoUvrSource, "'/uvr.php'")
+        && str_contains($seoUvrSource, ', true, 301);'),
+    'SEO-13: /uvr.php debe consolidarse con 301 en la ruta localizada.'
+);
+$check(
+    str_contains($seoSearchWebSource, '$seoRequestPath')
+        && str_contains($seoSearchWebSource, "'/search.php'")
+        && str_contains($seoSearchWebSource, "header('Location: /search' ."),
+    'SEO-02: /search.php debe redirigir a /search conservando los parámetros.'
+);
+$check(
+    str_contains($seoSitemapSource, "header('Location: /sitemap.xml', true, 301);")
+        && str_contains($seoSitemapSource, "'/docs', '/uvr'")
+        && !str_contains($seoSitemapSource, '?lang=')
+        && !str_contains($seoSitemapSource, '$queryPaths'),
+    'SEO-09: el sitemap debe usar rutas localizadas y consolidar /sitemap.php.'
+);
+
+$seoNavSource = (string) file_get_contents($root . '/portal/Views/partials/nav-links.php');
+$seoFooterSource = (string) file_get_contents($root . '/portal/Views/partials/footer.php');
+$check(
+    str_contains($seoNavSource, "I18n::localizedPath(\$locale, '/uvr')")
+        && str_contains($seoFooterSource, "I18n::localizedPath(\$locale, '/uvr')"),
+    'SEO-04: la navegación debe enlazar UVR por ruta localizada, sin ?lang=.'
+);
+
+$seoHtaccess = (string) file_get_contents($root . '/web/.htaccess');
+$check(
+    !str_contains($seoHtaccess, 'RewriteRule ^docs/?$ docs.php')
+        && !str_contains($seoHtaccess, 'RewriteRule ^uvr/?$ uvr.php')
+        && !str_contains($seoHtaccess, 'RewriteRule ^search/?$ search.php'),
+    'SEO-02/SEO-04: Apache no debe servir las rutas legacy como duplicados 200.'
+);
+
+$seoNginxActive = (string) file_get_contents($root . '/web_server/nginx/med.origen.ar.conf');
+$seoNginxProposal = (string) file_get_contents($root . '/web_server/nginx/seo-phase-1-2.conf');
+$check(
+    !str_contains($seoNginxActive, 'seo-phase-1-2.conf')
+        && str_contains($seoNginxProposal, 'location = /search')
+        && !str_contains($seoNginxProposal, 'return 301 /es-AR/docs'),
+    'SEO-13: la configuración activa no se modifica y la propuesta conserva el idioma legacy.'
+);
+$check(
+    is_file($root . '/docs/audit/implementacion-seo-fase-1-2.md'),
+    'SEO: la implementación de Fase 1 y 2 debe estar documentada.'
+);
 
 // Resultado.
 if ($failures !== []) {

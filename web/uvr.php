@@ -16,7 +16,21 @@ require_once dirname(__DIR__) . '/portal/i18n/I18n.php';
 
 use OrigenSalud\Web\I18n;
 
-$locale = I18n::boot();
+// Acceso directo al .php: se consolida en la ruta localizada (SEO-13).
+$seoRequestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+if (is_string($seoRequestPath) && in_array($seoRequestPath, ['/uvr.php', '/uvr.php/'], true)) {
+    $legacyLocale = I18n::canonical(isset($_GET['lang']) && is_string($_GET['lang']) ? $_GET['lang'] : null)
+        ?? I18n::DEFAULT_LOCALE;
+    $legacyQuery = $_GET;
+    unset($legacyQuery['lang']);
+    $legacySuffix = http_build_query($legacyQuery, '', '&', PHP_QUERY_RFC3986);
+    header('Location: ' . I18n::localizedPath($legacyLocale, '/uvr')
+        . ($legacySuffix === '' ? '' : '?' . $legacySuffix), true, 301);
+    exit;
+}
+
+$routeLocale = isset($pageLocale) && is_string($pageLocale) ? $pageLocale : null;
+$locale = I18n::boot($routeLocale);
 
 header('Content-Type: text/html; charset=UTF-8');
 header('Vary: Accept-Language, Cookie');
@@ -31,13 +45,13 @@ if ($baseUrl === '') {
     $baseUrl = 'https://med.origen.ar';
 }
 
-$canonical = $baseUrl . '/uvr?lang=' . rawurlencode($locale);
-$currentPath = '/uvr';
+$currentPath = I18n::localizedPath($locale, '/uvr');
+$canonical = $baseUrl . $currentPath;
 // Cache busting por mtime: evita que la CDN siga sirviendo un build viejo
 // sin `w-auto`, que estiraba el logo del header y desplazaba todo el menú.
 $publicCssVersion = @filemtime(__DIR__ . '/assets/css/public.css');
 $publicCssHref = '/assets/css/public.css' . ($publicCssVersion !== false ? '?v=' . $publicCssVersion : '');
-$xDefault = $baseUrl . '/uvr?lang=' . rawurlencode(I18n::DEFAULT_LOCALE);
+$xDefault = $baseUrl . I18n::localizedPath(I18n::DEFAULT_LOCALE, '/uvr');
 $metadata = I18n::metadata($locale);
 $year = date('Y');
 
@@ -47,7 +61,7 @@ foreach (I18n::SUPPORTED as $supported) {
     $suffix = $supported === 'es-AR' ? 'es' : ($supported === 'pt-BR' ? 'pt' : 'en');
     $alternates[] = [
         'hreflang' => $info['hreflang'],
-        'href' => $baseUrl . '/uvr?lang=' . rawurlencode($supported),
+        'href' => $baseUrl . I18n::localizedPath($supported, '/uvr'),
         'short' => $info['short'],
         'label' => $t('uvr.lang.' . $suffix),
         'active' => $supported === $locale,
@@ -55,7 +69,7 @@ foreach (I18n::SUPPORTED as $supported) {
 }
 
 $homePath = I18n::localizedPath($locale, '/');
-$docsPath = '/docs?lang=' . rawurlencode($locale);
+$docsPath = I18n::localizedPath($locale, '/docs');
 $contactPath = I18n::localizedPath($locale, '/contact');
 $contactMailto = 'mailto:contacto@origen.ar';
 

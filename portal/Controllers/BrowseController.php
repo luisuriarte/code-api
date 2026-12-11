@@ -67,6 +67,28 @@ final class BrowseController
             $detail = BrowseService::detail($focus, $apiLocale, $rawCatalog);
         }
 
+        // SEO-07: una ruta de ficha con clave inválida o inexistente no debe
+        // renderizar el listado con 200. Se devuelve un 404 real, sin canonical
+        // hacia otra ficha ni hacia el catálogo.
+        $missingDetail = $routeKey !== null && (
+            $focus === ''
+            || ($detail['ok'] === false
+                && in_array((string) ($detail['error'] ?? ''), ['no_results', 'invalid_catalog'], true))
+        );
+        if ($missingDetail) {
+            http_response_code(404);
+            View::render('errors/404', [
+                'locale' => $locale,
+                'currentPath' => $currentPath,
+                'pageTitle' => trans('errors.not_found.title', [], $locale),
+                'pageDescription' => trans('errors.not_found.description', [], $locale),
+                'isErrorPage' => true,
+                'pageRobots' => 'noindex',
+            ]);
+
+            return;
+        }
+
         $compareItems = (!$isResultsFragment && count($compare) >= 2)
             ? BrowseService::compareItems(implode(',', $compare), $apiLocale, $rawCatalog)
             : [];
@@ -94,12 +116,31 @@ final class BrowseController
             'history' => $history !== [] ? implode(',', $history) : null,
         ]), static fn ($value) => $value !== '' && $value !== null);
 
-        $contentKeys = array_flip(array_merge(['q', 'domain', 'catalog'], self::FILTER_KEYS, ['page', 'limit']));
-        $contentParams = array_intersect_key($state, $contentKeys);
+        // SEO-05/SEO-06: `limit` es una preferencia de presentación y nunca
+        // integra la canónica. Las búsquedas, filtros y páginas de resultados
+        // se marcan noindex,follow; las fichas válidas siguen indexables.
+        $contentKeys = array_flip(array_merge(['q', 'domain', 'catalog'], self::FILTER_KEYS, ['page']));
+        $contentParams = $focus !== ''
+            ? array_intersect_key($state, array_flip(['catalog']))
+            : array_intersect_key($state, $contentKeys);
         $canonicalQuery = $contentParams === []
             ? ''
             : '?' . http_build_query($contentParams, '', '&', PHP_QUERY_RFC3986);
         $canonicalPath = $stablePath . $canonicalQuery;
+
+        $isListing = $focus === '';
+        $hasListingQuery = $query !== ''
+            || $domain !== ''
+            || $catalog !== ''
+            || $filters !== []
+            || $page > 1
+            || ($isListing && array_key_exists('focus', $_GET));
+        $pageRobots = $isListing && $hasListingQuery ? 'noindex,follow' : null;
+
+        if ($focus !== '' && $detail['ok'] === false) {
+            // Error transitorio de la API/base: no se indexa una ficha vacía.
+            $pageRobots = 'noindex,follow';
+        }
 
         $backUrl = $baseBrowsePath . $canonicalQuery;
 
@@ -135,6 +176,7 @@ final class BrowseController
             'stablePath' => $stablePath,
             'backUrl' => $backUrl,
             'structuredData' => $structuredData,
+            'pageRobots' => $pageRobots,
         ];
 
         if ($fragmentMode === '') {

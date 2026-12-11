@@ -26,7 +26,7 @@ if (Config::serviceRequestLinkEnabled()) {
 
 $navItems = array_merge($navItems, [
     ['key' => 'docs', 'label' => $t('nav.docs'), 'href' => I18n::localizedPath($locale, '/docs')],
-    ['key' => 'uvr', 'label' => $t('nav.uvr'), 'href' => '/uvr?lang=' . rawurlencode($locale)],
+    ['key' => 'uvr', 'label' => $t('nav.uvr'), 'href' => I18n::localizedPath($locale, '/uvr')],
     ['key' => 'about', 'label' => $t('nav.about'), 'href' => I18n::localizedPath($locale, '/about')],
     ['key' => 'contact', 'label' => $t('nav.contact'), 'href' => I18n::localizedPath($locale, '/contact')],
 ]);

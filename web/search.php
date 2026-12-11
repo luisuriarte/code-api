@@ -17,6 +17,14 @@ require_once __DIR__ . '/includes/ApiClient.php';
 use OrigenSalud\Web\ApiClient;
 use OrigenSalud\Web\I18n;
 
+// Acceso directo al .php: se consolida en /search conservando la búsqueda.
+$seoRequestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+if (is_string($seoRequestPath) && in_array($seoRequestPath, ['/search.php', '/search.php/'], true)) {
+    $legacyQuery = http_build_query($_GET, '', '&', PHP_QUERY_RFC3986);
+    header('Location: /search' . ($legacyQuery === '' ? '' : '?' . $legacyQuery), true, 301);
+    exit;
+}
+
 $locale = I18n::boot();
 
 header('Content-Type: text/html; charset=UTF-8');

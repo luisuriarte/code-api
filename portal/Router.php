@@ -35,10 +35,33 @@ final class Router
         $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
         $path = is_string($path) && $path !== '' ? $path : '/';
 
-        // Fallback para instalaciones donde el rewrite de /docs y /uvr no está
-        // activo: las páginas standalone se sirven igual desde el front controller.
-        if ($path === '/docs' || $path === '/uvr') {
-            $standalone = dirname(__DIR__) . '/web/' . ($path === '/docs' ? 'docs.php' : 'uvr.php');
+        // Las rutas legacy viven fuera del árbol /{locale}. Se redirigen con
+        // 301 a la URL canónica localizada (SEO-04/SEO-09). No se sirven aquí
+        // para evitar duplicados con ?lang=.
+        if ($path === '/docs' || $path === '/docs/') {
+            $this->redirectLegacyPage('/docs');
+
+            return;
+        }
+
+        if ($path === '/uvr' || $path === '/uvr/') {
+            $this->redirectLegacyPage('/uvr');
+
+            return;
+        }
+
+        // /search es una ruta funcional (noindex,follow). Se sirve desde el
+        // front controller porque Nginx no la reescribe y el .htaccess de
+        // Apache no aplica en producción (SEO-02).
+        if ($path === '/search' || $path === '/search/') {
+            if ($path === '/search/') {
+                $this->redirect('/search' . $this->querySuffix(), 301);
+
+                return;
+            }
+
+            $standalone = dirname(__DIR__) . '/web/search.php';
+
             if (is_file($standalone)) {
                 require $standalone;
                 exit;
@@ -61,8 +84,33 @@ final class Router
             return;
         }
 
+        // Normalización de variantes equivalentes (SEO-08): caja del locale,
+        // barra final y forma de la home. Solo se redirige cuando la URL es
+        // realmente equivalente; los parámetros funcionales se conservan.
+        if (preg_match('#^/([^/]+)(/.*)?$#', $path, $normalized) === 1) {
+            $canonicalLocale = I18n::canonical($normalized[1]);
+
+            if ($canonicalLocale !== null) {
+                $rest = (string) ($normalized[2] ?? '');
+                $rest = $rest === '' ? '' : rtrim($rest, '/');
+                $normalizedPath = '/' . $canonicalLocale . ($rest === '' ? '/' : $rest);
+
+                if ($path !== $normalizedPath) {
+                    $this->redirect($normalizedPath . $this->querySuffix(), 301);
+
+                    return;
+                }
+            }
+        }
+
         if ($path === '/') {
-            $this->redirect('/' . I18n::DEFAULT_LOCALE . '/');
+            // Entrada única: cookie explícita → Accept-Language → default.
+            // Se mantiene 302 porque el destino depende de cabeceras/cookie.
+            if (!headers_sent()) {
+                header('Vary: Accept-Language, Cookie');
+            }
+
+            $this->redirect('/' . I18n::resolveEntry() . '/', 302);
 
             return;
         }
@@ -82,6 +130,9 @@ final class Router
         }
 
         I18n::boot($locale);
+        if (!headers_sent()) {
+            header('Content-Language: ' . $locale);
+        }
 
         $section = trim((string) ($matches[2] ?? ''), '/');
         $currentPath = '/' . $locale . '/' . ($section === '' ? '' : $section);
@@ -98,7 +149,13 @@ final class Router
         }
 
         if ($section === 'docs') {
-            $this->legacy('/docs', $locale);
+            $this->standalone('/docs', $locale);
+
+            return;
+        }
+
+        if ($section === 'uvr') {
+            $this->standalone('/uvr', $locale);
 
             return;
         }
@@ -216,6 +273,9 @@ final class Router
     {
         AdminGuard::requireSecure();
         I18n::boot();
+        if (!headers_sent()) {
+            header('Content-Language: ' . I18n::locale());
+        }
 
         $section = trim(substr($path, strlen('/admin')), '/');
         $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
@@ -315,6 +375,9 @@ final class Router
     {
         AdminGuard::requireSecure();
         I18n::boot();
+        if (!headers_sent()) {
+            header('Content-Language: ' . I18n::locale());
+        }
 
         $section = trim(substr($path, strlen('/operaciones')), '/');
         $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
@@ -829,14 +892,55 @@ final class Router
         ContactController::index($locale, $currentPath);
     }
 
-    /** Redirección temporal a las vistas legacy aún no migradas. */
-    private function legacy(string $target, string $locale): void
+    /**
+     * Sirve una página standalone (Docs/UVR) dentro del router localizado.
+     * El script recibe $pageLocale para fijar idioma y canonical sin depender
+     * de la cookie ni de ?lang=.
+     */
+    private function standalone(string $target, string $locale): void
+    {
+        // Un `?lang=` sobre una ruta ya localizada es redundante y puede
+        // contradecir el idioma de la URL. Se consolida en un solo salto.
+        if (isset($_GET['lang'])) {
+            $this->redirect(I18n::localizedPath($locale, $target) . $this->querySuffix(), 301);
+
+            return;
+        }
+
+        $script = dirname(__DIR__) . '/web/' . ($target === '/docs' ? 'docs.php' : 'uvr.php');
+
+        if (!is_file($script)) {
+            $this->notFound($locale, '/' . $locale . $target);
+
+            return;
+        }
+
+        $pageLocale = $locale;
+        $canonicalRoute = $target;
+        require $script;
+        exit;
+    }
+
+    /**
+     * Redirige una URL legacy /docs o /uvr a su forma localizada.
+     * Mapea alias (es, pt), conserva parámetros funcionales y descarta lang.
+     */
+    private function redirectLegacyPage(string $target): void
+    {
+        $locale = I18n::canonical(isset($_GET['lang']) && is_string($_GET['lang']) ? $_GET['lang'] : null)
+            ?? I18n::DEFAULT_LOCALE;
+
+        $this->redirect(I18n::localizedPath($locale, $target) . $this->querySuffix(), 301);
+    }
+
+    /** Conserva la query actual salvo el parámetro legacy lang. */
+    private function querySuffix(): string
     {
         $query = $_GET;
-        $query['lang'] = $locale;
+        unset($query['lang']);
         $suffix = http_build_query($query, '', '&', PHP_QUERY_RFC3986);
 
-        $this->redirect($target . ($suffix === '' ? '' : '?' . $suffix));
+        return $suffix === '' ? '' : '?' . $suffix;
     }
 
     private function redirect(string $target, int $status = 302): void
@@ -853,12 +957,18 @@ final class Router
             I18n::boot($locale);
         }
 
+        if (!headers_sent()) {
+            header('Content-Language: ' . $locale);
+        }
+
         http_response_code(404);
         View::render('errors/404', [
             'locale' => $locale,
             'currentPath' => $currentPath,
             'pageTitle' => trans('errors.not_found.title', [], $locale),
             'pageDescription' => trans('errors.not_found.description', [], $locale),
+            'isErrorPage' => true,
+            'pageRobots' => 'noindex',
         ]);
     }
 }

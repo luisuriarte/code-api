@@ -15,7 +15,23 @@ require_once dirname(__DIR__) . '/portal/i18n/I18n.php';
 
 use OrigenSalud\Web\I18n;
 
-$locale = I18n::boot();
+// Acceso directo al .php: se consolida en la ruta localizada (SEO-13).
+$seoRequestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+if (is_string($seoRequestPath) && in_array($seoRequestPath, ['/docs.php', '/docs.php/'], true)) {
+    $legacyLocale = I18n::canonical(isset($_GET['lang']) && is_string($_GET['lang']) ? $_GET['lang'] : null)
+        ?? I18n::DEFAULT_LOCALE;
+    $legacyQuery = $_GET;
+    unset($legacyQuery['lang']);
+    $legacySuffix = http_build_query($legacyQuery, '', '&', PHP_QUERY_RFC3986);
+    header('Location: ' . I18n::localizedPath($legacyLocale, '/docs')
+        . ($legacySuffix === '' ? '' : '?' . $legacySuffix), true, 301);
+    exit;
+}
+
+// El router localizado pasa $pageLocale. El acceso legacy directo sin router
+// (por ejemplo, una inclusión de prueba) conserva el boot anterior.
+$routeLocale = isset($pageLocale) && is_string($pageLocale) ? $pageLocale : null;
+$locale = I18n::boot($routeLocale);
 
 header('Content-Type: text/html; charset=UTF-8');
 header('Vary: Accept-Language, Cookie');
@@ -31,14 +47,14 @@ if ($baseUrl === '') {
 }
 
 $apiBase = 'https://api.origen.ar';
-$currentPath = '/docs';
+$currentPath = I18n::localizedPath($locale, '/docs');
 // Cache busting por mtime: una versión fija (?v=docs-v3) podía dejar servido
 // un build viejo sin utilidades nuevas como `w-auto`, y el logo del header
 // se estiraba a su ancho intrínseco, corriendo todo el encabezado a la derecha.
 $publicCssVersion = @filemtime(__DIR__ . '/assets/css/public.css');
 $publicCssHref = '/assets/css/public.css' . ($publicCssVersion !== false ? '?v=' . $publicCssVersion : '');
-$canonical = $baseUrl . '/docs?lang=' . rawurlencode($locale);
-$xDefault = $baseUrl . '/docs?lang=' . rawurlencode(I18n::DEFAULT_LOCALE);
+$canonical = $baseUrl . $currentPath;
+$xDefault = $baseUrl . I18n::localizedPath(I18n::DEFAULT_LOCALE, '/docs');
 $metadata = I18n::metadata($locale);
 $year = date('Y');
 
@@ -47,7 +63,7 @@ foreach (I18n::SUPPORTED as $supported) {
     $info = I18n::metadata($supported);
     $alternates[] = [
         'hreflang' => $info['hreflang'],
-        'href' => $baseUrl . '/docs?lang=' . rawurlencode($supported),
+        'href' => $baseUrl . I18n::localizedPath($supported, '/docs'),
         'short' => $info['short'],
         'label' => $t('docs.lang.' . ($supported === 'es-AR' ? 'es' : ($supported === 'pt-BR' ? 'pt' : 'en'))),
         'active' => $supported === $locale,
@@ -972,7 +988,7 @@ require dirname(__DIR__) . '/portal/Views/partials/header.php';
 
                 <?php $renderSubhead('pending-uvr', $t('docs.pending.uvr_title')); ?>
                 <p><?= $esc($t('docs.pending.uvr_text')) ?></p>
-                <p><a href="/uvr?lang=<?= $esc(rawurlencode($locale)) ?>"><?= $esc($t('uvr.nav.label')) ?></a></p>
+                <p><a href="<?= $esc(I18n::localizedPath($locale, '/uvr')) ?>"><?= $esc($t('uvr.nav.label')) ?></a></p>
 
                 <?php $renderSubhead('pending-oauth', $t('docs.pending.oauth_title')); ?>
                 <p><?= $esc($t('docs.pending.oauth_text')) ?></p>

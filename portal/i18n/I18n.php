@@ -169,6 +169,37 @@ namespace OrigenSalud\Web {
             return $links;
         }
 
+        /**
+         * Resuelve la entrada única `/` para una redirección 302.
+         *
+         * A diferencia de resolve(), prioriza la elección explícita del
+         * usuario (cookie) y luego Accept-Language; el locale configurado solo
+         * actúa como fallback. Así `/` no fuerza español a un navegador
+         * angloparlante o lusoparlante (SEO-01).
+         */
+        public static function resolveEntry(): string
+        {
+            $cookie = $_COOKIE[self::COOKIE_NAME] ?? null;
+            $fromCookie = is_string($cookie) ? self::canonical($cookie) : null;
+
+            if ($fromCookie !== null) {
+                return $fromCookie;
+            }
+
+            $fromHeader = self::fromAcceptLanguage(
+                isset($_SERVER['HTTP_ACCEPT_LANGUAGE']) && is_string($_SERVER['HTTP_ACCEPT_LANGUAGE'])
+                    ? $_SERVER['HTTP_ACCEPT_LANGUAGE']
+                    : null
+            );
+
+            if ($fromHeader !== null) {
+                return $fromHeader;
+            }
+
+            return self::canonical((string) env('WEB_DEFAULT_LOCALE', self::DEFAULT_LOCALE))
+                ?? self::DEFAULT_LOCALE;
+        }
+
         public static function resolve(?string $requested = null): string
         {
             $fromRoute = self::canonical($requested);
