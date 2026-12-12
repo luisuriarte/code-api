@@ -91,6 +91,31 @@ foreach ($fields as $field) {
         $hasFieldNotices = true;
     }
 }
+
+// /search no tiene variantes /{locale}/search; solo existe la ruta funcional
+// única. El selector de idioma no puede enlazar a rutas inexistentes, así que
+// se queda en /search y cambia el idioma con el parámetro soportado ?lang=,
+// conservando la búsqueda actual. La página es noindex, por lo que estas
+// variantes no generan duplicados indexables.
+$searchQueryBase = [];
+foreach ($_GET as $key => $value) {
+    if ($key !== 'lang' && is_string($value)) {
+        $searchQueryBase[$key] = $value;
+    }
+}
+$languageAlternates = [];
+foreach (I18n::supported() as $supportedLocale) {
+    $metadata = I18n::metadata($supportedLocale);
+    $parameters = $searchQueryBase;
+    $parameters['lang'] = $supportedLocale;
+    $languageAlternates[] = [
+        'hreflang' => $metadata['hreflang'],
+        'href' => '/search?' . http_build_query($parameters, '', '&', PHP_QUERY_RFC3986),
+        'label' => $metadata['label'],
+        'short' => $metadata['short'],
+        'active' => $supportedLocale === $locale,
+    ];
+}
 ?>
 <!doctype html>
 <html lang="<?= e($locale) ?>">

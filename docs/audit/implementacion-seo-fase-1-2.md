@@ -1,9 +1,17 @@
 # Implementación SEO — Fases 1 y 2
 
 **Rama:** `fix/seo-indexation-phase-1-2`
-**Fecha:** 11/12/2026
-**Estado:** implementado y verificado en local. **Sin commit, sin push, sin merge y sin despliegue.**
+**Fecha:** 11/12/2026 (implementación) · **revisión final:** 12/12/2026
+**Estado:** implementado y verificado en local con servidor PHP embebido.
+**NO aprobado para despliegue** hasta validar el snippet en Nginx real y recibir
+autorización explícita. Sin push, sin merge, sin deploy y sin reinicio de
+servicios en esta revisión.
 **Referencia:** `docs/audit/auditoria-seo-indexacion-google.md`
+
+> **Estado Git al cierre de esta revisión:** la rama contiene el commit de
+> implementación `1ed42a8` y el commit de correcciones de revisión `0377cad`.
+> La corrección final del 500 de `/search` (ver §16) queda **sin commitear**:
+> `web/search.php` y `tests/run.php`. No se hizo push ni merge.
 
 Este documento registra la implementación de las fases 1 y 2 del plan SEO. No
 modifica contenido editorial, datos clínicos, autenticación, permisos, API
@@ -35,24 +43,27 @@ Modificado = archivo actual de la rama.
 |---|---|---|
 | `portal/Router.php` | `7cd09e187b501644e8a9e55c3d86ece76e00e94d16b349881d6b7a1f0509642a` | `a25584a0ec09a83ff48c165df6b90c01a9aa7fa208fe0b82ced6ab55bd3592b1` |
 | `portal/i18n/I18n.php` | `af92f243146faa742b1019fefe65fdb922386c06bb61e1277e3d12b053d04d27` | `cd3c186a9bf37638f548d127f0f716de258831c5ad146a2f53927d9bc5205c65` |
-| `portal/Views/layouts/main.php` | `113726443205df5b33d2a49903f2c3a44c582af21a5204f1ef9157876c6f210a` | `b3848c1d72d16dcf049dce86b1dc59786092ee58f6c6e30c6f21e9e5c83b479d` |
+| `portal/Views/layouts/main.php` | `113726443205df5b33d2a49903f2c3a44c582af21a5204f1ef9157876c6f210a` | `8ae9cd472f365bf4948f9ba52f0c3e15adb181d4e014884579738de22fa71336` |
 | `portal/Controllers/BrowseController.php` | `cd055cb85cb3e2f78a0b96ba4d9684b1b8a3e632d6b47891ed2e4acbdb9b3a83` | `0b3f3ed7bd522cb6333389c3a3551c8f9710fb1299200b8224edd69a014f9723` |
 | `portal/Controllers/CommercialOperationsController.php` | `d02d4288f7acf679cce2c9f76eeca9a8980c22ef424a8581235ef3d78a254b72` | `5b8f2db9cde42e343c9463b46d3c127627e216eba454acff88e1ef7d45b87eff` |
 | `portal/Views/partials/nav-links.php` | `9bc40e7eafa1df06ea9b9c7a4cc7d473024243b1ece7a80abba815ddda7c8729` | `50ba1af8b63de1b98665fa44332b95f5bfba615a82bdcd56684eab11228eadf5` |
 | `portal/Views/partials/footer.php` | `70ecedabc3d96052e83d4b2b262d989ae431259005bf31c71128e748ac9ee6fa` | `8bff9c20423eba0a69328e36c30c0ceca5fe1b12686e9e0bac58115eb0251998` |
 | `web/docs.php` | `fe6c0d55826e6340ed03b95725fc92c16f79a537fcf9e952003494fa32933a58` | `6edb842f423def22ed3b66d9a6eebe02ecfab8407a9c71c5be1d7f29c41e06e7` |
 | `web/uvr.php` | `366c2854fd096785d9c6d115545eb9e3aec91059e8e0a76da2cfe7a2f8b8824a` | `997439cac852a2ce636820d2f179d31baa5f55819bfdf0fca7b234d05b72c11f` |
-| `web/search.php` | `bc40900227eaa0c67665f926630858492943a8551eacb1c5f312ffeeb54d403d` | `235f241636b0d782e728d8ae5da76f436b6ab7adaf57b1545f47ae2772521262` |
+| `web/search.php` | `bc40900227eaa0c67665f926630858492943a8551eacb1c5f312ffeeb54d403d` | `266f917a19461cf2a1673d550abe7b226072bbb09ebc7c5ca8b732c4e165b0e0` |
 | `web/sitemap.php` | `15fe27ef694db1d11e6e0287b3b0282b941814f84b5af61aa5e5e893ad39c23a` | `29ca8039e7cdfbce5599ee8c19fe83c8698b6f0bde9c5ae7650aa0bf9f59a43b` |
 | `web/.htaccess` | `934e58900486604f17c000b6b7c0c672ed8d8d3a64ec12d7148fbd63426d7a95` | `682c13cc9fa9c4cda21ab1155737a962d263989b86cdb68f5d2d15b4d08a56ca` |
-| `tests/run.php` | `903ff64147d722e69067c91c6318eab07bd056917daf75602e7d8dd4ffc4b15b` | `9f679d181b8c5fe72e779604c3648f338cfd789f45ccf446f2a7df02a2c81002` |
+| `tests/run.php` | `903ff64147d722e69067c91c6318eab07bd056917daf75602e7d8dd4ffc4b15b` | `643951091b636d1133c7e222feeb8a9683a9f0912b5af58daed240b84d10ba31` |
 
 Archivos nuevos:
 
 | Archivo | Estado |
 |---|---|
-| `web_server/nginx/seo-phase-1-2.conf` | propuesta, no instalada |
-| `docs/audit/implementacion-seo-fase-1-2.md` | este informe |
+| `web_server/nginx/seo-phase-1-2.conf` | propuesta, no instalada (SHA-256 final `74acfc92c1a1767b0345d7945702c8b462f411f8130ffe5caa198a5261ebef29`) |
+| `docs/audit/implementacion-seo-fase-1-2.md` | este informe (hash no autorreferenciado) |
+
+Los hashes «modificado» corresponden al árbol tras la revisión final del
+12/12/2026. Si se vuelve a editar un archivo, su hash deja de ser válido.
 
 ---
 
@@ -61,7 +72,9 @@ Archivos nuevos:
 - Respaldo completo en `C:\Users\luis\AppData\Local\Temp\opencode\seo-backup`
   (18 archivos inspeccionados, incluidos los 11 que finalmente no se tocaron).
 - Rollback de código: restaurar los archivos de la tabla desde el respaldo o con
-  `git checkout -- <archivo>` (los cambios no están commiteados).
+  `git checkout -- <archivo>` para los cambios de esta revisión final
+  (`web/search.php`, `tests/run.php`). Las correcciones previas ya están en
+  `0377cad`; para revertirlas hay que revertir ese commit, no el árbol actual.
 - Rollback de Nginx: no hay nada que revertir; el snippet no se incluyó.
 - Rollback de datos: no aplica; no hubo SQL ni cambios de catálogo.
 
@@ -84,9 +97,19 @@ además devolver 200 en fichas inválidas de Browse.
 - No hay redirección automática a `/`, ni canonical a la home, ni alta en sitemap.
 - Browse inválido/inexistente devuelve 404 real desde el controlador.
 
-**403/500:** no se alteró la lógica. El layout `admin` mantiene
-`noindex, nofollow`; el panel comercial ahora declara `noindex, nofollow` de
-forma explícita en su `viewData`. Las páginas de error siguen integradas.
+**403/500 (revisión final):** no se alteró autenticación, permisos ni el
+manejador de errores.
+
+- `GET /admin` sobre HTTP sin TLS responde **403 real**, `Content-Type:
+  text/plain` y cuerpo «El panel de administración requiere HTTPS.» No emite
+  canonical, `hreflang`, sitemap ni `og:url`, y no se convierte en 200.
+- `GET /admin/login` responde 200 con el layout de administración y
+  `meta robots="noindex, nofollow"`; no es indexable y no lleva canonical.
+- Un **500 sintético** (excepción no capturada tras el bootstrap) responde
+  **500**, sin canonical, sin `hreflang`, sin `og:url` y sin plantilla
+  dedicada. No se rediseñó ese manejador en esta fase; se documenta como
+  pendiente de producto, sin tocar autenticación.
+- El 404 conserva el layout integrado y el 500 no se enmascara como 200.
 
 ---
 
@@ -102,8 +125,15 @@ forma explícita en su `viewData`. Las páginas de error siguen integradas.
 - `/search.php` responde `301` a `/search` conservando los parámetros
   (`q`, `domains`, `limit`, etc.).
 - `/search/` responde `301` a `/search`.
-- La página mantiene `noindex,follow`, canonical propio (`/search`), sin
-  `hreflang` ni `x-default`, y sin `SearchAction` en datos estructurados.
+- La página mantiene `noindex,follow`, **sin canonical**, sin `hreflang` ni
+  `x-default`, y sin `SearchAction` en datos estructurados. Un canonical a una
+  URL `noindex` es contradictorio y se omitió.
+- El selector de idioma no enlaza a `/{locale}/search` (esa ruta no existe):
+  permanece en `/search` y cambia el idioma con `?lang=`, conservando `q`,
+  `domains` y `limit`. Es una ruta funcional `noindex`, no un duplicado
+  indexable.
+- `GET /search?lang=en` responde 200 con `Content-Language: en`; no redirige ni
+  genera canonical.
 - No se cambió la lógica de búsqueda ni el contrato de la API.
 
 ---
@@ -181,14 +211,17 @@ Se normalizan solo variantes realmente equivalentes:
 - **Ficha inválida o inexistente:** `404` real con `noindex`, sin canonical a
   otra ficha ni al catálogo, y sin redirección automática. No se evaluó ningún
   301 porque no hay equivalencia clínica comprobada.
-- **Búsquedas internas** (`?q=`): `noindex,follow`, canonical propio sin el
-  parámetro `limit`.
-- **Filtros, facetas y paginación:** `noindex,follow`; el canonical conserva
-  solo parámetros de contenido y nunca `limit`.
-- **`limit`:** se excluye siempre del canonical (`?limit=50` canoniza a la misma
-  ruta sin `limit`).
+- **Búsquedas internas** (`?q=`): `noindex,follow` y **sin canonical**; el
+  `limit` no interviene porque no se emite canonical.
+- **Filtros, facetas y paginación:** `noindex,follow` y **sin canonical** ni
+  `hreflang`. No se consolida una variante `noindex` hacia el hub ni hacia otra
+  variante.
+- **`limit`:** en el hub indexable se excluye del canonical (`?limit=50`
+  canoniza a la misma ruta sin `limit`). En variantes `noindex` no hay canonical.
 - **`hreflang`:** se omite en variantes `noindex`; no se publican alternates
   hacia URLs no equivalentes.
+- **Ficha con error transitorio** (repositorio/API no disponible): responde 200
+  con `noindex,follow` y sin canonical, para no indexar una ficha vacía.
 - Las fichas clínicas válidas **no** reciben `noindex` global.
 
 ---
@@ -207,7 +240,10 @@ Se normalizan solo variantes realmente equivalentes:
 ## 12. Canonical y hreflang
 
 - Canonical autorreferencial, absoluto y HTTPS, coherente con el idioma de la
-  URL.
+  URL, **solo en páginas indexables**.
+- Sin canonical en páginas `noindex` (búsqueda, filtros, facetas, paginación,
+  ficha con error transitorio) ni en errores 403/404/500. Un canonical hacia una
+  URL `noindex` no consolida nada y se considera un defecto.
 - Sin canonical cruzada entre idiomas.
 - `hreflang` recíproco para `es-AR`, `en`, `pt-BR` y `x-default` a `es-AR`.
 - Sin `hreflang` en 404, páginas `noindex`, redirecciones o rutas inexistentes.
@@ -221,6 +257,8 @@ Se normalizan solo variantes realmente equivalentes:
 
 - `sitemap.xml` publica 30 URLs: 3 locales × 10 rutas (33 si
   `Config::serviceRequestLinkEnabled()` habilita `/solicitud`).
+- Verificación local: las **30/30** URLs del sitemap respondieron `200` y su
+  canonical coincidió exactamente con la URL publicada.
 - Docs/UVR pasan de `?lang=` a `/{locale}/docs` y `/{locale}/uvr`.
 - Se eliminaron las URLs reemplazadas y no indexables.
 - `/search` no se incluye (es `noindex`).
@@ -237,89 +275,170 @@ Se normalizan solo variantes realmente equivalentes:
 
 ```text
 php tests/run.php
-OK: 4492 comprobaciones.
+OK: 4494 comprobaciones.
 ```
 
 La línea base era `OK: 4464`. Se actualizaron 6 aserciones que fijaban el
-esquema `?lang=` en Docs/UVR/sitemap (mismo número de comprobaciones) y se
-agregaron 28 aserciones nuevas para: alias/idiomas, `resolveEntry()`, 301 de
-Docs/UVR/`.php`/`?lang=` redundante, `/search`, 404 sin canonical, `noindex` de
-Browse y del panel comercial, sitemap localizado, navegación y Nginx propuesto.
-Total: 4492.
+esquema `?lang=` en Docs/UVR/sitemap y se agregaron aserciones para:
+alias/idiomas, `resolveEntry()`, 301 de Docs/UVR/`.php`/`?lang=` redundante,
+`/search`, 404 sin canonical, omisión de canonical en todo `noindex` de Browse
+y del panel comercial, sitemap localizado, navegación, Nginx propuesto y —en la
+revisión final— el selector de idioma de `/search` sin rutas inexistentes.
+Total: **4494**. La comprobación nueva de esta revisión final cubre la
+regresión del 500 descrita en §16.
 
 ### 14.2 Lint
 
-`php -l` sin errores en todos los archivos PHP modificados.
+`php -l` sin errores en `portal/Views/layouts/main.php`, `web/search.php` y
+`tests/run.php`, además de los archivos PHP modificados en la implementación.
 
 ### 14.3 Matriz HTTP local
 
-Servidor embebido emulando Nginx (`try_files` → front controller, `.php`
-servidos directamente, `/sitemap.xml` → `sitemap.php`).
+Servidor PHP embebido emulando Nginx (`try_files` → front controller, `.php`
+servidos directamente, `/sitemap.xml` → `sitemap.php`). **No es Nginx real ni
+producción.** La API/DB no está configurada en local (`WEB_API_KEY` ausente), por
+lo que las fichas válidas de Browse no pudieron ejercitarse con datos reales.
 
 | Prueba | Resultado observado |
 |---|---|
 | `GET /` con `Accept-Language: en-US` | `302 → /en/` |
 | `GET /` con `Accept-Language: pt-BR` | `302 → /pt-BR/` |
 | `GET /` sin cabeceras | `302 → /es-AR/` |
-| `GET /es-AR`, `/es-ar/`, `/ES-AR/` | `301 → /es-AR/` |
-| `GET /EN/` | `301 → /en/` |
+| `GET /` cookie `pt-BR` + `Accept-Language: en` | `302 → /pt-BR/` (cookie manda) |
+| Cabecera de `/` | `Vary: Accept-Language, Cookie` |
+| `GET /es-AR/`, `/en/`, `/pt-BR/` | `200`, canonical propio, 4 alternates, `Content-Language` correcto |
+| `GET /es-AR`, `/ES-AR/`, `/EN/` | `301` a la forma canónica |
 | `GET /docs`, `/docs/` | `301 → /es-AR/docs` |
-| `GET /docs?lang=en` | `301 → /en/docs` |
-| `GET /docs?lang=es` | `301 → /es-AR/docs` |
-| `GET /docs?lang=pt` | `301 → /pt-BR/docs` |
-| `GET /docs?lang=fr` | `301 → /es-AR/docs` |
+| `GET /docs?lang=en/es/pt/fr` | `301 → /en`, `/es-AR`, `/pt-BR`, `/es-AR` |
 | `GET /docs?lang=en&x=1` | `301 → /en/docs?x=1` |
 | `GET /uvr?lang=pt-BR` | `301 → /pt-BR/uvr` |
 | `GET /es-AR/docs`, `/en/docs`, `/pt-BR/docs` | `200` |
 | `GET /es-AR/docs?lang=en` | `301 → /es-AR/docs` |
-| `GET /pt-BR/uvr?lang=es` | `301 → /pt-BR/uvr` |
 | `GET /es-AR/uvr`, `/en/uvr`, `/pt-BR/uvr` | `200` |
-| `GET /search`, `/search?q=infarto` | `200`, `noindex,follow` |
+| `GET /search`, `/search?q=infarto` | `200`, `noindex,follow`, **sin canonical**, sin hreflang |
+| `GET /search?lang=en` | `200`, `Content-Language: en`, sin canonical |
+| `GET /search?q=infarto&lang=pt-BR` | `200`, `Content-Language: pt-BR`, sin canonical |
+| Enlaces del selector en `/search` | `/search?q=...&lang=es-AR|en|pt-BR`; ningún `/{locale}/search` |
 | `GET /search/` | `301 → /search` |
 | `GET /search.php?q=infarto` | `301 → /search?q=infarto` |
 | `GET /docs.php?lang=en` | `301 → /en/docs` |
 | `GET /uvr.php?lang=pt-BR` | `301 → /pt-BR/uvr` |
 | `GET /sitemap.php` | `301 → /sitemap.xml` |
-| `GET /sitemap.xml` | `200`, 30 URLs, sin `?lang=` |
-| `GET /foo` | `404`, `noindex`, sin canonical/hreflang/`og:url` |
-| `GET /es-AR/nope` | `404`, `noindex`, sin canonical/hreflang/`og:url` |
-| `GET /fr/` | `404`, `noindex`, sin canonical |
+| `GET /sitemap.xml` | `200`, 30 URLs, sin `?lang=`; 30/30 URL con 200 y canonical exacto |
+| `GET /robots.txt` | `200`, `Allow: /`, sin bloqueo de `/search`, `/docs`, `/uvr` |
+| `GET /foo`, `/es-AR/nope`, `/fr/` | `404`, `noindex`, sin canonical/hreflang/`og:url` |
 | `GET /es-AR/browse` | `200`, indexable, canonical propio |
 | `GET /es-AR/browse?limit=50` | `200`, canonical sin `limit` |
-| `GET /es-AR/browse?q=infarto&limit=50` | `200`, `noindex,follow`, canonical sin `limit`, sin hreflang |
+| `GET /es-AR/browse?q=infarto&limit=50` | `200`, `noindex,follow`, **sin canonical**, sin hreflang |
+| `GET /es-AR/browse?family=x&type=y&page=2` | `200`, `noindex,follow`, sin canonical |
 | `GET /es-AR/browse/badkey` | `404`, `noindex` |
+| Ficha con formato válido y API ausente (`snomed:12345`) | `200`, `noindex,follow` (error transitorio), sin canonical |
+| `GET /admin` sin TLS | `403` real, `text/plain`, sin canonical/hreflang/sitemap |
+| `GET /admin/login` | `200`, `noindex, nofollow`, sin canonical |
+| `GET /__fail` (500 sintético) | `500` real, sin canonical/hreflang/`og:url` |
 
 ### 14.4 Salida HTML verificada
 
 - `/es-AR/docs`, `/en/docs`, `/pt-BR/uvr`: canonical localizado, tres
   `hreflang` recíprocos y `x-default` a `es-AR`, sin `?lang=`.
 - `/{locale}/`: canonical autorreferencial y alternates recíprocos.
-- `/search?q=infarto`: `noindex,follow`, canonical `/search`, sin alternates.
+- `/search?q=infarto`: `noindex,follow`, **sin canonical** y sin alternates.
 - `/foo`, `/es-AR/nope`, `/fr/`: sin canonical, sin alternates, sin `og:url`,
   con `meta robots noindex`.
-- `/es-AR/browse?q=infarto&limit=50`: `noindex,follow`, canonical
-  `/es-AR/browse?q=infarto`, sin alternates.
+- `/es-AR/browse?q=infarto&limit=50`: `noindex,follow`, **sin canonical**,
+  sin alternates.
+- `403 /admin` y `500`: sin canonical, sin alternates, sin `og:url`.
 - Nav/footer: enlaces a `/{locale}/docs` y `/{locale}/uvr`; cero `?lang=`.
 
 ---
 
-## 15. Nginx propuesto y pendientes
+## 15. Nginx propuesto, compatibilidad y pendientes
 
-La propuesta está en `web_server/nginx/seo-phase-1-2.conf` y **no se instaló**:
+La propuesta está en `web_server/nginx/seo-phase-1-2.conf` y **no se instaló**.
+`web_server/nginx/med.origen.ar.conf` no se modificó.
 
-- `location = /search` → `rewrite ^ /search.php last;` (mejora de borde; la app
-  ya funciona sin esto).
-- `location = /sitemap.php` → `301 /sitemap.xml`.
+Contenido real del snippet corregido:
+
+- `location = /search { rewrite ^ /search.php last; }`.
+  La coincidencia exacta gana sobre `location /`. El `rewrite ... last` conserva
+  la query string y reevalúa locations; termina en `location ~ \.php$`, que
+  sirve `search.php`. No hay bucle.
+- **No** se agrega `location = /sitemap.php { return 301 /sitemap.xml; }`.
+  La configuración activa ya tiene:
+  `location = /sitemap.xml { rewrite ^ /sitemap.php last; }`.
+  Agregar el `return 301` de `/sitemap.php` produciría el ciclo
+  `/sitemap.xml → /sitemap.php → /sitemap.xml`. El 301 de `/sitemap.php`
+  externo ya lo aplica `web/sitemap.php`.
 - No se agregan `return` para `/docs.php` ni `/uvr.php`: el 301 lo aplica PHP
   para conservar `?lang=` y los parámetros funcionales.
-- Validación prevista antes de instalar:
-  `sudo nginx -t && sudo systemctl reload nginx`.
+- No se tocan `/api`, `/portal-clientes/`, estáticos ni archivos ocultos.
+
+### 15.1 Compatibilidad con `med.origen.ar.conf`
+
+| Punto | Análisis |
+|---|---|
+| `try_files $uri $uri/ /index.php?$query_string` | `/search` sin extensión no existe como archivo: sin el snippet cae al front controller, que requiere `search.php`. Con el snippet, la location exacta lo evita. Ambos caminos funcionan. |
+| Front controller | `Router` resuelve `/search`, 301 legacy, normalización y 404 reales. El snippet es una optimización de borde, no un requisito. |
+| `/search` | Location exacta + `rewrite last` conserva `q`, `domains`, `limit`. Termina en PHP-FPM sin bucle. |
+| `/search.php` directo | Lo sirve `location ~ \.php$`; `search.php` responde 301 a `/search` conservando parámetros. |
+| `/sitemap.xml` | La location exacta activa reescribe a `sitemap.php`; `REQUEST_URI` sigue siendo `/sitemap.xml`, por lo que no se dispara el 301 interno. |
+| `/sitemap.php` directo | Lo sirve PHP y responde 301 a `/sitemap.xml`. **No** debe añadirse un `return` Nginx para esta ruta (riesgo de bucle). |
+| Prioridad de locations | `location ^~ /api` sigue bloqueando; las locations exactas ganan; `location ~ \.php$` (regex) gana sobre el prefijo `/`; estáticos y ocultos no cambian. |
+| Rutas localizadas | `/es-AR/...`, `/en/...`, `/pt-BR/...` no se ven afectadas: siguen entrando por `location /` y el front controller. |
+| Conservación de GET | Router y scripts usan `http_build_query`/`querySuffix()`; se conservan parámetros funcionales y solo se descarta `lang` legacy al migrar. |
+
+**Límite de la validación:** esto es revisión estática del par de archivos y
+pruebas con el servidor PHP embebido. **No se ejecutó `nginx -t`, no se recargó
+Nginx y no se validó el comportamiento en producción.** No se puede afirmar
+validación Nginx de producción.
 
 Pendientes fuera de esta fase (sin autorización):
 
-- Exportar los avisos de Search Console y comparar a 7/14/28 días.
-- Instalar el snippet Nginx y desplegar la rama.
-- Reenviar `sitemap.xml`.
+- Validar el snippet en un entorno Nginx real (`nginx -t`) antes de recargar.
+- Instalar el snippet y desplegar la rama.
+- Reenviar `sitemap.xml` y exportar avisos de Search Console a 7/14/28 días.
+- Probar una ficha válida de Browse con API/DB configurada para confirmar
+  200 indexable, canonical autorreferencial y `hreflang` (en local la API no
+  estaba configurada; solo se verificó el modo de error transitorio).
 - Evaluar `lastmod` y sitemap segmentado de fichas Browse.
+- Evaluar un manejador/plantilla 500 dedicado (hoy no existe; no se rediseñó).
 - Completar el cotejo visual/firma CIF-AR y la decisión de capítulos CIF-CY en
   corridas separadas; este cambio SEO no toca esos datos.
+
+---
+
+## 16. Revisión final del 12/12/2026
+
+### 16.1 Regresión encontrada y corregida
+
+Al eliminar el canonical de `/search` se quitaron también `$baseUrl` y
+`$currentPath`. El partial `portal/Views/partials/language-switcher.php` usa
+`$currentPath` cuando no recibe `$languageAlternates`, por lo que `/search`
+empezó a responder **500**:
+
+```text
+I18n::alternateLinks(): Argument #1 ($currentPath) must be of type string, null given
+```
+
+Corrección (sin commitear): `web/search.php` define `$languageAlternates`
+explícitamente. Como no existe `/{locale}/search`, cada enlace apunta a
+`/search?...&lang={locale}`, conserva la búsqueda y no crea rutas 404. Se agregó
+una aserción en `tests/run.php` para impedir que vuelva a usarse
+`I18n::alternateLinks()` sobre `/search`.
+
+### 16.2 Resultado de la revisión
+
+- Suite: **4494 comprobaciones OK**.
+- Lint: sin errores.
+- Matriz HTTP local: `/search` volvió a **200** con `noindex,follow`, sin
+  canonical ni hreflang; `/search?lang=en` responde 200 en inglés.
+- Sitemap: 30/30 URLs con 200 y canonical exacto.
+- 403 y 500 conservan su código real y no emiten canonical/hreflang/sitemap.
+- No se detectaron bucles en los 301 probados ni canonical cruzada entre idiomas.
+
+### 16.3 Dictamen
+
+La implementación queda **técnicamente consistente en local**, pero **no se
+declara aprobada para producción** mientras no se valide el snippet en Nginx
+real y se autoricen despliegue, reenvío de sitemap y revisión en Search Console.
+No hubo push, merge, deploy ni reinicio de servicios.

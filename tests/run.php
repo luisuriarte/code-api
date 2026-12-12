@@ -7293,6 +7293,12 @@ $check(
     'SEO-02: /search.php debe redirigir a /search conservando los parámetros.'
 );
 $check(
+    str_contains($seoSearchWebSource, '$languageAlternates = [];')
+        && str_contains($seoSearchWebSource, "['lang'] = \$supportedLocale;")
+        && !str_contains($seoSearchWebSource, 'I18n::alternateLinks('),
+    'SEO-02/SEO-04: /search no debe enlazar a /{locale}/search inexistentes; el selector debe usar ?lang=.'
+);
+$check(
     str_contains($seoSitemapSource, "header('Location: /sitemap.xml', true, 301);")
         && str_contains($seoSitemapSource, "'/docs', '/uvr'")
         && !str_contains($seoSitemapSource, '?lang=')
