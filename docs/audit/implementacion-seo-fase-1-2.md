@@ -8,10 +8,10 @@ normal. Commit final: `26079a9`. El despliegue de la rama y el reenvío de
 sitemap no se confirman en este informe.
 **Referencia:** `docs/audit/auditoria-seo-indexacion-google.md`
 
-> **Estado Git al cierre de esta revisión:** árbol limpio. El commit `26079a9`
-> incluye la implementación, las correcciones de revisión y la corrección final
-> del 500 de `/search` (ver §16). No consta push ni merge realizados desde este
-> entorno.
+> **Estado Git:** el commit `26079a9` contiene la implementación, las
+> correcciones de revisión y la corrección final del 500 de `/search` (ver §16).
+> Este informe refleja además la prueba del snippet en Nginx real reportada por
+> el usuario. No consta push ni merge realizados desde este entorno.
 
 Este documento registra la implementación de las fases 1 y 2 del plan SEO. No
 modifica contenido editorial, datos clínicos, autenticación, permisos, API
@@ -22,7 +22,7 @@ pública, Invoice Ninja, FreeScout ni la configuración Nginx activa.
 ## 1. Alcance, límites y estado de despliegue
 
 - Se trabajó solo sobre la rama `fix/seo-indexation-phase-1-2`, creada desde `main`.
-- El commit final es `26079a9`; el árbol de trabajo quedó limpio.
+- El commit final de código es `26079a9`.
 - Desde este entorno no se ejecutó ningún despliegue, reinicio de servicio,
   migración SQL ni cambio en PostgreSQL/catálogos.
 - `web_server/nginx/med.origen.ar.conf` **no se modificó en el repositorio**. La
@@ -62,7 +62,7 @@ Archivos nuevos:
 
 | Archivo | Estado |
 |---|---|
-| `web_server/nginx/seo-phase-1-2.conf` | propuesta, no instalada (SHA-256 final `74acfc92c1a1767b0345d7945702c8b462f411f8130ffe5caa198a5261ebef29`) |
+| `web_server/nginx/seo-phase-1-2.conf` | propuesta; probada por el usuario en Nginx real (no instalada desde este entorno). SHA-256 final `74acfc92c1a1767b0345d7945702c8b462f411f8130ffe5caa198a5261ebef29` |
 | `docs/audit/implementacion-seo-fase-1-2.md` | este informe (hash no autorreferenciado) |
 
 Los hashes «modificado» corresponden al árbol tras la revisión final del
@@ -358,8 +358,9 @@ lo que las fichas válidas de Browse no pudieron ejercitarse con datos reales.
 
 ## 15. Nginx propuesto, compatibilidad y pendientes
 
-La propuesta está en `web_server/nginx/seo-phase-1-2.conf` y **no se instaló**.
-`web_server/nginx/med.origen.ar.conf` no se modificó.
+La propuesta está en `web_server/nginx/seo-phase-1-2.conf`, fue probada por el
+usuario en Nginx real y **no se instaló desde este entorno**.
+`web_server/nginx/med.origen.ar.conf` no se modificó en el repositorio.
 
 Contenido real del snippet corregido:
 
@@ -391,15 +392,17 @@ Contenido real del snippet corregido:
 | Rutas localizadas | `/es-AR/...`, `/en/...`, `/pt-BR/...` no se ven afectadas: siguen entrando por `location /` y el front controller. |
 | Conservación de GET | Router y scripts usan `http_build_query`/`querySuffix()`; se conservan parámetros funcionales y solo se descarta `lang` legacy al migrar. |
 
-**Límite de la validación:** esto es revisión estática del par de archivos y
-pruebas con el servidor PHP embebido. **No se ejecutó `nginx -t`, no se recargó
-Nginx y no se validó el comportamiento en producción.** No se puede afirmar
-validación Nginx de producción.
+**Límite de la validación:** la revisión estática del par de archivos y las
+pruebas con el servidor PHP embebido fueron realizadas desde este entorno. El
+usuario reportó haber probado el snippet en Nginx real con funcionamiento
+normal; no se adjuntó salida de `nginx -t` ni matriz de URLs, por lo que esa
+evidencia queda como reporte del usuario. Desde este entorno **no se ejecutó
+`nginx -t`, no se recargó Nginx y no se validó producción**.
 
 Pendientes fuera de esta fase (sin autorización):
 
-- Validar el snippet en un entorno Nginx real (`nginx -t`) antes de recargar.
-- Instalar el snippet y desplegar la rama.
+- Adjuntar evidencia de `nginx -t` y de las URLs verificadas en Nginx real.
+- Desplegar la rama (el snippet ya fue probado por el usuario).
 - Reenviar `sitemap.xml` y exportar avisos de Search Console a 7/14/28 días.
 - Probar una ficha válida de Browse con API/DB configurada para confirmar
   200 indexable, canonical autorreferencial y `hreflang` (en local la API no
@@ -424,7 +427,7 @@ empezó a responder **500**:
 I18n::alternateLinks(): Argument #1 ($currentPath) must be of type string, null given
 ```
 
-Corrección (sin commitear): `web/search.php` define `$languageAlternates`
+Corrección incluida en `26079a9`: `web/search.php` define `$languageAlternates`
 explícitamente. Como no existe `/{locale}/search`, cada enlace apunta a
 `/search?...&lang={locale}`, conserva la búsqueda y no crea rutas 404. Se agregó
 una aserción en `tests/run.php` para impedir que vuelva a usarse
@@ -442,7 +445,8 @@ una aserción en `tests/run.php` para impedir que vuelva a usarse
 
 ### 16.3 Dictamen
 
-La implementación queda **técnicamente consistente en local**, pero **no se
-declara aprobada para producción** mientras no se valide el snippet en Nginx
-real y se autoricen despliegue, reenvío de sitemap y revisión en Search Console.
-No hubo push, merge, deploy ni reinicio de servicios.
+La implementación queda **técnicamente consistente en local**, el snippet fue
+probado por el usuario en Nginx real con resultado normal y los cambios de
+código están commiteados en `26079a9`. Queda pendiente el despliegue de la rama,
+el reenvío de `sitemap.xml` y la verificación en Search Console. Desde este
+entorno no se ejecutó push, merge, deploy ni reinicio de servicios.
