@@ -67,14 +67,26 @@ use OrigenSalud\Web\I18n;
 </section>
 
 <section class="cta">
-    <div class="container cta-inner">
-        <div>
-            <h2><?= e($t('about.cta_title')) ?></h2>
-            <p><?= e($t('about.cta_text')) ?></p>
+    <div class="container">
+        <div class="mb-8 flex flex-col items-start gap-4 rounded-2xl bg-white p-4 shadow-card sm:flex-row sm:items-center sm:gap-5 sm:p-5">
+            <img src="/assets/logos/salud-bienestar.svg" alt="康 (kāng)" decoding="async"
+                 style="height: 4.5rem; width: auto;"
+                 class="shrink-0 select-none object-contain">
+            <div class="min-w-0">
+                <p class="max-w-none text-lg font-semibold tracking-tight text-ink"><?= e($t('about.kang_title')) ?></p>
+                <p class="mt-1 max-w-none text-sm leading-relaxed text-ink-soft"><?= e($t('about.kang_text')) ?></p>
+            </div>
         </div>
-        <div class="hero-actions">
-            <a class="button button-light" href="<?= e($browseUrl) ?>"><?= e($t('nav.browse')) ?></a>
-            <a class="button button-ghost" href="<?= e($contactUrl) ?>"><?= e($t('nav.contact')) ?></a>
+
+        <div class="cta-inner">
+            <div>
+                <h2><?= e($t('about.cta_title')) ?></h2>
+                <p><?= e($t('about.cta_text')) ?></p>
+            </div>
+            <div class="hero-actions">
+                <a class="button button-light" href="<?= e($browseUrl) ?>"><?= e($t('nav.browse')) ?></a>
+                <a class="button button-ghost" href="<?= e($contactUrl) ?>"><?= e($t('nav.contact')) ?></a>
+            </div>
         </div>
     </div>
 </section>

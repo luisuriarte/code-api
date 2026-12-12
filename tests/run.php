@@ -1852,8 +1852,29 @@ $check(
     'About debe incluir la marca de agua de salud y bienestar.'
 );
 $check(
+    str_contains((string) file_get_contents($root . '/portal/Views/about.php'), 'about.kang_text')
+    && str_contains((string) file_get_contents($root . '/portal/Views/about.php'), 'about.kang_title'),
+    'About debe mostrar la leyenda del ideograma 康 (kāng) junto al CTA.'
+);
+foreach (['es-AR', 'en', 'pt-BR'] as $kangLocale) {
+    $kangMessages = Yaml::parseFile($root . '/portal/translations/messages.' . $kangLocale . '.yaml');
+    $check(
+        trim((string) ($kangMessages['about']['kang_title'] ?? '')) !== ''
+        && trim((string) ($kangMessages['about']['kang_text'] ?? '')) !== '',
+        $kangLocale . ': faltan las claves about.kang_title o about.kang_text.'
+    );
+}
+$check(
     str_contains((string) file_get_contents($root . '/portal/Views/contact.php'), 'salud-bienestar.svg'),
     'Contacto debe incluir la marca de agua debajo del card de correo directo.'
+);
+$check(
+    str_contains((string) file_get_contents($root . '/portal/Views/legal/terms.php'), 'salud-bienestar.svg'),
+    'Términos debe incluir la marca de agua de salud y bienestar.'
+);
+$check(
+    str_contains((string) file_get_contents($root . '/portal/Views/legal/privacy.php'), 'salud-bienestar.svg'),
+    'Privacidad debe incluir la marca de agua de salud y bienestar.'
 );
 $check(
     str_contains($headerSource, 'sticky top-0 z-40')
