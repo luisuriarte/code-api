@@ -2,16 +2,16 @@
 
 **Rama:** `fix/seo-indexation-phase-1-2`
 **Fecha:** 11/12/2026 (implementación) · **revisión final:** 12/12/2026
-**Estado:** implementado y verificado en local con servidor PHP embebido.
-**NO aprobado para despliegue** hasta validar el snippet en Nginx real y recibir
-autorización explícita. Sin push, sin merge, sin deploy y sin reinicio de
-servicios en esta revisión.
+**Estado:** implementado y verificado en local con servidor PHP embebido; el
+snippet Nginx fue probado por el usuario en Nginx real y reportó funcionamiento
+normal. Commit final: `26079a9`. El despliegue de la rama y el reenvío de
+sitemap no se confirman en este informe.
 **Referencia:** `docs/audit/auditoria-seo-indexacion-google.md`
 
-> **Estado Git al cierre de esta revisión:** la rama contiene el commit de
-> implementación `1ed42a8` y el commit de correcciones de revisión `0377cad`.
-> La corrección final del 500 de `/search` (ver §16) queda **sin commitear**:
-> `web/search.php` y `tests/run.php`. No se hizo push ni merge.
+> **Estado Git al cierre de esta revisión:** árbol limpio. El commit `26079a9`
+> incluye la implementación, las correcciones de revisión y la corrección final
+> del 500 de `/search` (ver §16). No consta push ni merge realizados desde este
+> entorno.
 
 Este documento registra la implementación de las fases 1 y 2 del plan SEO. No
 modifica contenido editorial, datos clínicos, autenticación, permisos, API
@@ -22,10 +22,13 @@ pública, Invoice Ninja, FreeScout ni la configuración Nginx activa.
 ## 1. Alcance, límites y estado de despliegue
 
 - Se trabajó solo sobre la rama `fix/seo-indexation-phase-1-2`, creada desde `main`.
-- No se ejecutó ningún despliegue, reinicio de servicio, migración SQL ni cambio
-  en PostgreSQL/catálogos.
-- `web_server/nginx/med.origen.ar.conf` **no se modificó**. La propuesta vive en
-  `web_server/nginx/seo-phase-1-2.conf` y no está incluida en el bloque activo.
+- El commit final es `26079a9`; el árbol de trabajo quedó limpio.
+- Desde este entorno no se ejecutó ningún despliegue, reinicio de servicio,
+  migración SQL ni cambio en PostgreSQL/catálogos.
+- `web_server/nginx/med.origen.ar.conf` **no se modificó en el repositorio**. La
+  propuesta vive en `web_server/nginx/seo-phase-1-2.conf`. El usuario reportó
+  haber probado el snippet en Nginx real con funcionamiento normal; desde este
+  entorno no se instaló, recargó ni validó con `nginx -t`.
 - La fuente de verdad de rutas sigue siendo Nginx. `web/.htaccess` solo aplica a
   Apache y se actualizó para no servir duplicados 200 en entornos Apache.
 - Los cambios son compatibles con la producción actual: el front controller
@@ -71,11 +74,12 @@ Los hashes «modificado» corresponden al árbol tras la revisión final del
 
 - Respaldo completo en `C:\Users\luis\AppData\Local\Temp\opencode\seo-backup`
   (18 archivos inspeccionados, incluidos los 11 que finalmente no se tocaron).
-- Rollback de código: restaurar los archivos de la tabla desde el respaldo o con
-  `git checkout -- <archivo>` para los cambios de esta revisión final
-  (`web/search.php`, `tests/run.php`). Las correcciones previas ya están en
-  `0377cad`; para revertirlas hay que revertir ese commit, no el árbol actual.
-- Rollback de Nginx: no hay nada que revertir; el snippet no se incluyó.
+- Rollback de código: `git revert 26079a9` (revierte implementación, correcciones
+  y fix final) o restaurar archivos desde el respaldo. Para un rollback parcial,
+  revertir el archivo puntual desde `26079a9^`.
+- Rollback de Nginx: el usuario reportó haber probado el snippet; si quedó
+  incluido, el rollback es quitar el `include` y recargar. Desde este entorno no
+  se instaló ni se recargó Nginx.
 - Rollback de datos: no aplica; no hubo SQL ni cambios de catálogo.
 
 ---
