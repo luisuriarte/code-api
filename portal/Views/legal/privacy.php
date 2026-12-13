@@ -24,7 +24,7 @@ $privacySections = [
                 ['text' => ', Analista de Sistemas, titular persona física de la plataforma Origen Salud.'],
             ]],
             ['type' => 'dl', 'items' => [
-                ['label' => 'Domicilio', 'value' => 'Gral. J. J. de Urquiza 4255, S3002EKO, Santa Fe, Santa Fe, Argentina.'],
+                ['label' => 'Domicilio', 'value' => ', Santa Fe, Santa Fe, Argentina.'],
                 ['label' => 'Correo electrónico', 'value' => 'luis.uriarte@origen.ar', 'href' => 'mailto:luis.uriarte@origen.ar'],
                 ['label' => 'Sitio web', 'value' => 'https://med.origen.ar/', 'href' => 'https://med.origen.ar/'],
             ]],
@@ -232,7 +232,7 @@ $privacySections = [
                 ['label' => 'Titular', 'value' => 'Luis Angel Uriarte'],
                 ['label' => 'Rol', 'value' => 'Titular de Origen Salud.'],
                 ['label' => 'Correo electrónico', 'value' => 'luis.uriarte@origen.ar', 'href' => 'mailto:luis.uriarte@origen.ar'],
-                ['label' => 'Domicilio', 'value' => 'Gral. J. J. de Urquiza 4255, S3002EKO, Santa Fe, Santa Fe, Argentina.'],
+                ['label' => 'Domicilio', 'value' => ', Santa Fe, Santa Fe, Argentina.'],
             ]],
         ],
     ],
