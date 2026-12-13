@@ -20,7 +20,7 @@ $termsSections = [
         'blocks' => [
             ['type' => 'p', 'text' => 'Origen Salud es una plataforma tecnológica desarrollada y administrada por Luis Angel Uriarte, Analista de Sistemas, titular persona física.'],
             ['type' => 'dl', 'items' => [
-                ['label' => 'Domicilio', 'value' => ', Santa Fe, Santa Fe, Argentina.'],
+                ['label' => 'Domicilio', 'value' => 'Santa Fe Capital, Santa Fe, Argentina.'],
                 ['label' => 'Correo electrónico', 'value' => 'luis.uriarte@origen.ar', 'href' => 'mailto:luis.uriarte@origen.ar'],
                 ['label' => 'Sitio web', 'value' => 'https://med.origen.ar/', 'href' => 'https://med.origen.ar/'],
             ]],
@@ -187,7 +187,7 @@ $termsSections = [
             ['type' => 'dl', 'items' => [
                 ['label' => 'Titular', 'value' => 'Luis Angel Uriarte — Origen Salud'],
                 ['label' => 'Correo electrónico', 'value' => 'luis.uriarte@origen.ar', 'href' => 'mailto:luis.uriarte@origen.ar'],
-                ['label' => 'Domicilio', 'value' => ', Santa Fe, Argentina.'],
+                ['label' => 'Domicilio', 'value' => 'Santa Fe Capital, Argentina.'],
             ]],
         ],
     ],
