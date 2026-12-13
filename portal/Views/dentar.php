@@ -139,6 +139,7 @@ $ecosystem = [
         </div>
 
         <p class="form-note"><?= e($t('dentar.catalogs_note')) ?></p>
+        <p class="form-note"><?= e($t('dentar.catalogs_future')) ?></p>
     </div>
 </section>
 

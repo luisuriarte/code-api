@@ -1017,6 +1017,19 @@ require dirname(__DIR__) . '/portal/Views/partials/header.php';
                     </table>
                 </div>
 
+                <?php $renderSubhead('catalogs-future', $t('docs.catalogs.future_title')); ?>
+                <p><?= $esc($t('docs.catalogs.future_text')) ?></p>
+                <div class="table-wrap">
+                    <table class="param-table">
+                        <thead><tr><th scope="col"><?= $esc($t('docs.catalogs.future_family_col')) ?></th><th scope="col"><?= $esc($t('docs.catalogs.future_codes_col')) ?></th><th scope="col"><?= $esc($t('docs.catalogs.future_status_col')) ?></th></tr></thead>
+                        <tbody>
+                            <tr><td>DENTAR</td><td><code>DENTAR-AN</code>, <code>DENTAR-CL</code>, <code>DENTAR-IN</code>, <code>DENTAR-PD</code>, <code>DENTAR-EQ</code></td><td><?= $esc($t('docs.catalogs.future_dentar_status')) ?></td></tr>
+                            <tr><td>OFTAR</td><td><code>OFTAR-AN</code>, <code>OFTAR-IN</code>, <code>OFTAR-DI</code></td><td><?= $esc($t('docs.catalogs.future_oftar_status')) ?></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <?php $renderCallout('', $t('docs.common.note'), $t('docs.catalogs.future_note')); ?>
+
                 <?php $renderSubhead('catalogs-editorial', $t('docs.catalogs.editorial_title')); ?>
                 <p><?= $esc($t('docs.catalogs.editorial_text')) ?></p>
 
@@ -1089,6 +1102,9 @@ require dirname(__DIR__) . '/portal/Views/partials/header.php';
                 <?php $renderSubhead('clinical-local', $t('docs.clinical.local_title')); ?>
                 <p><?= $esc($t('docs.clinical.local_text')) ?></p>
                 <?php $renderEndpoint('/v1/{catalogo}/{id}'); ?>
+
+                <?php $renderSubhead('clinical-oftar', $t('docs.clinical.oftar_title')); ?>
+                <p><?= $esc($t('docs.clinical.oftar_text')) ?></p>
                 <?php $renderArticleNav('clinical'); ?>
             </section>
 
@@ -1129,6 +1145,9 @@ require dirname(__DIR__) . '/portal/Views/partials/header.php';
 
                 <?php $renderSubhead('dental-relations', $t('docs.dental.relations_title')); ?>
                 <p><?= $esc($t('docs.dental.relations_text')) ?></p>
+
+                <?php $renderSubhead('dental-future', $t('docs.dental.future_title')); ?>
+                <p><?= $esc($t('docs.dental.future_text')) ?></p>
                 <?php $renderArticleNav('dental'); ?>
             </section>
 

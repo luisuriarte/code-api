@@ -54,6 +54,13 @@ Para garantizar la interoperabilidad semántica, cada vocabulario y catálogo cu
 | **LOINC (Laboratorio e Imágenes)** | `http://loinc.org` | `2.16.840.1.113883.6.1` |
 | **Medicamentos ANMAT** | `https://origen.ar/fhir/CodeSystem/anmat-medicamentos` | ANMAT Argentina |
 
+> **Catálogos previstos o reservados:** `OFTAR-AN` (anatomía), `OFTAR-IN`
+> (insumos) y `OFTAR-DI` (dispositivos) no tienen URI canónica, códigos ni datos
+> publicados. En DENTAR, `DENTAR-AN` (anatomía dental) y `DENTAR-CL` (hallazgos
+> clínicos) están cargados internamente pero no se exponen por FHIR; `DENTAR-IN`,
+> `DENTAR-PD` y `DENTAR-EQ` permanecen reservados. No se publican CodeSystems
+> para estos catálogos hasta que exista una release aprobada.
+
 ---
 
 ## 3. Declaración de Conformidad (`CapabilityStatement`)

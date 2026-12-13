@@ -130,6 +130,7 @@ $ecosystem = [
         </div>
 
         <p class="form-note"><?= e($t('oftar.catalogs_note')) ?></p>
+        <p class="form-note"><?= e($t('oftar.catalogs_future')) ?></p>
     </div>
 </section>
 
@@ -269,6 +270,7 @@ $ecosystem = [
             <li><strong><?= e($t('oftar.roadmap_1_title')) ?></strong><p><?= e($t('oftar.roadmap_1_text')) ?></p></li>
             <li><strong><?= e($t('oftar.roadmap_2_title')) ?></strong><p><?= e($t('oftar.roadmap_2_text')) ?></p></li>
             <li><strong><?= e($t('oftar.roadmap_3_title')) ?></strong><p><?= e($t('oftar.roadmap_3_text')) ?></p></li>
+            <li><strong><?= e($t('oftar.roadmap_4_title')) ?></strong><p><?= e($t('oftar.roadmap_4_text')) ?></p></li>
         </ol>
         <p class="form-note"><?= e($t('oftar.roadmap_note')) ?></p>
     </div>

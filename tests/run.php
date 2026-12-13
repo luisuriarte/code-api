@@ -1459,11 +1459,36 @@ foreach (['/v1/refsets', '/v1/catalogs/{catalog_code}/releases', '/v1/pricing-un
 $mainReadme = (string) file_get_contents($root . '/README.md');
 $check(!str_contains($mainReadme, 'aún no navegables'), 'README.md debe reflejar que las relaciones CDT son navegables.');
 $check(str_contains($mainReadme, 'navegables desde Browse'), 'README.md debe afirmar la navegabilidad real de las relaciones CDT.');
+$check(
+    str_contains($mainReadme, 'OFTAR-AN')
+    && str_contains($mainReadme, 'OFTAR-IN')
+    && str_contains($mainReadme, 'OFTAR-DI'),
+    'README.md debe mencionar los catálogos futuros de OFTAR.'
+);
+$check(
+    str_contains($apiReadme, 'OFTAR-AN')
+    && str_contains($apiReadme, 'DENTAR-CL')
+    && str_contains($apiReadme, 'DENTAR-EQ'),
+    'README-API.md debe mencionar los catálogos previstos y reservados de OFTAR y DENTAR.'
+);
+$oftarViewSource = (string) file_get_contents($root . '/portal/Views/oftar.php');
+$dentarViewSource = (string) file_get_contents($root . '/portal/Views/dentar.php');
+$check(
+    str_contains($oftarViewSource, "oftar.catalogs_future")
+    && str_contains($oftarViewSource, "oftar.roadmap_4_text")
+    && str_contains($dentarViewSource, "dentar.catalogs_future"),
+    'Las páginas OFTAR y DENTAR deben listar sus catálogos previstos o reservados.'
+);
 $legacyVerifier = (string) file_get_contents($root . '/tools/php/verificar_fase10.php');
 $check(str_contains($legacyVerifier, 'INFORME LEGACY'), 'El verificador Fase 10 debe declararse como informe no vinculante.');
 $check(str_contains($legacyVerifier, 'no bloquea'), 'El verificador Fase 10 no debe bloquear la entrega.');
 $fhirReadme = (string) file_get_contents($root . '/README-FHIR.md');
 $check(str_contains($fhirReadme, 'FhirController') && str_contains($fhirReadme, 'OFTAR-DX'), 'README-FHIR.md debe reflejar la implementación FHIR y OFTAR.');
+$check(
+    str_contains($fhirReadme, 'OFTAR-AN')
+    && str_contains($fhirReadme, 'DENTAR-IN'),
+    'README-FHIR.md debe aclarar que los catálogos futuros no se publican.'
+);
 
 // 6. Navegación: enlace /cart roto resuelto y sitemap real.
 foreach (['header.php', 'footer.php', 'nav-links.php'] as $partial) {
@@ -1833,6 +1858,19 @@ $check(
     str_contains($docsFlat['es-AR']['dental.codes_text'], 'DNT-PR-NNNNNN')
     && str_contains($docsFlat['es-AR']['dental.codes_text'], 'DNT-DX-NNNNNN'),
     'Docs debe usar los formatos reales de códigos DENTAR-PR y DENTAR-DX.'
+);
+$check(
+    str_contains($docsSource, "renderSubhead('catalogs-future'")
+    && str_contains($docsSource, "renderSubhead('clinical-oftar'")
+    && str_contains($docsSource, "renderSubhead('dental-future'"),
+    'Docs debe incluir los catálogos DENTAR y OFTAR previstos.'
+);
+$check(
+    str_contains($docsFlat['es-AR']['catalogs.future_dentar_status'] ?? '', 'DENTAR-AN')
+    && str_contains($docsFlat['es-AR']['catalogs.future_oftar_status'] ?? '', 'OFTAR-AN')
+    && str_contains($docsFlat['es-AR']['clinical.oftar_text'] ?? '', 'OFTAR-IN')
+    && str_contains($docsFlat['es-AR']['dental.future_text'] ?? '', 'DENTAR-CL'),
+    'Docs debe nombrar los códigos futuros de DENTAR y OFTAR.'
 );
 
 // 8. UVR: metodología propuesta, página independiente e i18n equivalente.

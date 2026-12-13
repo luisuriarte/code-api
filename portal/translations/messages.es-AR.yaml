@@ -319,6 +319,14 @@ docs:
         code_regional: 'Nomenclador Oftalmológico de Referencia Regional (NOA) como catálogo fuente; conserva su numeración original.'
         code_nbu: 'Nomenclador Bioquímico Único con Unidades Bioquímicas.'
         code_nn_pmo: 'Nomenclador Nacional de prácticas médicas y quirúrgicas.'
+        future_title: 'Catálogos previstos y reservados'
+        future_text: 'Además de los catálogos publicados, las familias DENTAR y OFTAR reservan códigos de catálogo para incorporaciones futuras. Ninguno se sirve por /v1/* ni por /fhir/* hasta que exista una release publicada.'
+        future_family_col: Familia
+        future_codes_col: 'Códigos previstos o reservados'
+        future_status_col: Estado
+        future_dentar_status: 'DENTAR-AN (anatomía dental) y DENTAR-CL (hallazgos clínicos) están cargados internamente sin exposición pública; DENTAR-IN, DENTAR-PD y DENTAR-EQ están reservados, sin datos cargados.'
+        future_oftar_status: 'OFTAR-AN (anatomía), OFTAR-IN (insumos) y OFTAR-DI (dispositivos) están previstos como catálogos futuros; no tienen códigos, datos ni releases publicados.'
+        future_note: 'La existencia de un código previsto no implica datos disponibles ni equivalencias clínicas. Toda incorporación requiere fuente verificada, revisión editorial y aprobación explícita.'
         editorial_title: 'Control editorial idiomático'
         editorial_text: 'Los campos con revisión aprobada vigente se sirven en el idioma efectivo. Si no hay revisión, el valor es null y untranslated=true. Nunca se inventa un dialecto a partir de una traducción genérica.'
         pricing_title: 'Aranceles vigentes'
@@ -355,6 +363,8 @@ docs:
         pmo_text: 'GET /v1/pmo/practicas, /v1/pmo/practicas/{code}, /v1/pmo/medicamentos y /v1/pmo/normativa exponen prácticas, medicamentos y texto normativo con sus propios filtros.'
         local_title: 'Catálogos locales'
         local_text: 'GET /v1/{laboratorio|vacunas|odontologia|prestaciones|programas|imagenes}/{id} devuelve el detalle genérico de estos catálogos locales. Las relaciones de UI como focus, tab o compare no forman parte de este contrato REST.'
+        oftar_title: 'Familia OFTAR'
+        oftar_text: 'OFTAR-PR y OFTAR-DX se consultan a través del motor de catálogos. Los catálogos OFTAR-AN (anatomía), OFTAR-IN (insumos) y OFTAR-DI (dispositivos) están previstos y no tienen códigos, datos ni endpoints publicados.'
     dental:
         title: '9. Odontología y DENTAR'
         lead: 'DENTAR publica procedimientos y diagnósticos propios, sin duplicar equivalencias clínicas asumidas entre fuentes.'
@@ -377,6 +387,8 @@ docs:
         nn_text: 'Permanece en nomenclador_2025. No tiene endpoint propio ni mapeo a las tablas os_*; su exposición futura está pendiente.'
         relations_title: 'Relaciones literales'
         relations_text: 'Las relaciones entre procedimientos, diagnósticos y códigos externos se muestran tal como constan en la fuente. No se debe interpretar que dos códigos son clínicamente equivalentes salvo que la fuente lo declare explícitamente.'
+        future_title: 'Catálogos DENTAR previstos'
+        future_text: 'DENTAR-AN (anatomía dental) y DENTAR-CL (hallazgos clínicos) están cargados internamente pero no se exponen públicamente. DENTAR-IN, DENTAR-PD y DENTAR-EQ están reservados, sin códigos ni datos cargados. La API no publica estos catálogos ni los códigos DNT-AN-NNNNNN o DNT-CL-NNNNNN mientras no exista una release aprobada.'
         example_title: 'Ejemplo con cURL'
     fhir:
         title: '10. HL7 FHIR R4'
@@ -938,6 +950,7 @@ dentar:
     field_cie10: "Relación con CIE-10"
     field_snomed: "Relación con SNOMED CT"
     catalogs_note: "Los campos se muestran solo cuando existen en la fuente y superan la revisión editorial vigente. No se completan descripciones por inferencia."
+    catalogs_future: "Catálogos previstos o reservados: DENTAR-AN (anatomía dental), DENTAR-CL (hallazgos clínicos), DENTAR-IN (insumos), DENTAR-PD y DENTAR-EQ. No se publican sus códigos ni datos en el explorador."
     search_eyebrow: "Consulta y exploración"
     search_title: "Explorar DENTAR con el buscador del portal"
     search_lead: "La búsqueda utiliza el explorador de catálogos de Origen Salud. Elegí el producto para mantener separados procedimientos y diagnósticos."
@@ -1002,8 +1015,8 @@ dentar:
     roadmap_2_text: "Los cambios de definición o de mapeo se evalúan antes de publicarse; el contenido sin aprobación no se muestra como vigente."
     roadmap_3_title: "Proyección regional"
     roadmap_3_text: "La arquitectura está preparada para incorporar terminología odontológica de otros países de América Latina sin alterar los códigos argentinos."
-    roadmap_4_title: "Dominios planificados"
-    roadmap_4_text: "Anatomía dental (DENTAR-AN) y hallazgos clínicos (DENTAR-CL) figuran como dominios planificados. No tienen códigos ni catálogos publicados."
+    roadmap_4_title: "Catálogos previstos y reservados"
+    roadmap_4_text: "Anatomía dental (DENTAR-AN), hallazgos clínicos (DENTAR-CL), insumos (DENTAR-IN), DENTAR-PD y DENTAR-EQ figuran como dominios planificados o reservados. No se publican códigos ni datos hasta que exista una release aprobada."
     roadmap_note: "No se anuncian fechas, hitos ni adhesiones institucionales sin evidencia."
     cta_title: "Consultá, integrá y colaborá"
     cta_text: "Explorá los catálogos, revisá la API de Origen Salud o escribinos para evaluar una integración."
@@ -1070,6 +1083,7 @@ oftar:
     field_validity: "Vigencia y versión"
     no_uvr: "Sin valoración UVR"
     catalogs_note: "Los campos se muestran solo cuando existen en la fuente y superan la revisión editorial vigente. Las definiciones y la denominación visible externa se publican cuando se aprueban, sin completarse por inferencia."
+    catalogs_future: "Catálogos previstos: OFTAR-AN (anatomía), OFTAR-IN (insumos) y OFTAR-DI (dispositivos). No tienen códigos, datos ni releases publicados; no se sirven por la API."
     search_eyebrow: "Consulta y exploración"
     search_title: "Explorar OFTAR con el buscador del portal"
     search_lead: "La búsqueda utiliza el explorador de catálogos de Origen Salud. Elegí el producto para mantener separados procedimientos y diagnósticos."
@@ -1131,6 +1145,8 @@ oftar:
     roadmap_2_text: "Los cambios de texto aprobado pasan por propuesta, revisión, decisión y publicación. Las definiciones y la denominación visible externa se incorporan cuando se aprueben."
     roadmap_3_title: "UVR transversal"
     roadmap_3_text: "La valoración se gestiona en el modelo compartido de prestaciones y convive con otras familias sin crear una ruta propia."
+    roadmap_4_title: "Catálogos previstos"
+    roadmap_4_text: "Anatomía (OFTAR-AN), insumos (OFTAR-IN) y dispositivos (OFTAR-DI) están previstos como catálogos futuros de la misma familia. No tienen códigos, datos ni endpoints publicados; cualquier relación clínica requerirá evidencia y aprobación editorial."
     roadmap_note: "No se anuncian fechas, hitos ni adhesiones institucionales sin evidencia."
     cta_title: "Consultá, integrá y colaborá"
     cta_text: "Explorá los catálogos, revisá la API de Origen Salud o escribinos para evaluar una integración."

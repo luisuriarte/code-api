@@ -5,13 +5,13 @@ Plataforma B2B de **Terminología-as-a-Service (TaaS)** con tres frentes sobre l
 | Frente | Dominio | Contenido |
 | --- | --- | --- |
 | Portal institucional | `med.origen.ar` | Sitio trilingüe con locales canónicos `es-AR`, `en` y `pt-BR` (alias de entrada `es` y `pt`), selector persistente y URLs `/{locale}/...`. |
-| API REST | `api.origen.ar` | Búsqueda unificada de terminología clínica y catálogos: SNOMED-CT, CIE-10, ANMAT, laboratorio, vacunas, familia odontológica DENTAR (PR/DX públicos; AN/CL sin exposición pública; ADA CDT 2025), prestaciones, programas e imágenes. |
+| API REST | `api.origen.ar` | Búsqueda unificada de terminología clínica y catálogos: SNOMED-CT, CIE-10, ANMAT, laboratorio, vacunas, familia odontológica DENTAR (PR/DX públicos; AN/CL sin exposición pública; IN/PD/EQ reservados; ADA CDT 2025), familia oftalmológica OFTAR (PR/DX públicos; AN/IN/DI previstos), prestaciones, programas e imágenes. |
 | Portal privado de clientes | Ruta `/portal-clientes` (frente web; front controller `web/portal-clientes/index.php`) | Acceso institucional con sesión, identidad y roles propios; usa la base operativa separada `origen_codes_portal_clientes`. No expone precios ni realiza cobros. |
 
 ### Documentación de Acceso e Interoperabilidad
-- 📖 [Documentación de la API REST (v1)](README-API.md) — Autenticación, endpoints unificados, catálogos nacionales y familia odontológica DENTAR (CDT / CIE-10 / SNOMED AR). Especificación: [`docs/api/openapi-3.1.yaml`](docs/api/openapi-3.1.yaml).
+- 📖 [Documentación de la API REST (v1)](README-API.md) — Autenticación, endpoints unificados, catálogos nacionales, familia odontológica DENTAR (CDT / CIE-10 / SNOMED AR) y familia oftalmológica OFTAR (PR/DX y catálogos previstos AN/IN/DI). Especificación: [`docs/api/openapi-3.1.yaml`](docs/api/openapi-3.1.yaml).
 - ⚙️ [Guía de Variables de Entorno (`README-ENV.md`)](README-ENV.md) — Variables `.env` para bases de datos, API Demo (10 días), OpenWA, WhatsApp (Contacto/Servicios), FreeScout e Invoice Ninja.
-- 🏥 [Guía de Interoperabilidad HL7® FHIR® R4](README-FHIR.md) — **contrato propuesto, aún no implementado**: `CodeSystem`, `ValueSet`, `ConceptMap`, `$lookup`, `$expand`, `$translate` y modelado clínico (`Procedure`, `Condition`, `Claim`).
+- 🏥 [Guía de Interoperabilidad HL7® FHIR® R4](README-FHIR.md) — **servidor de terminología implementado**: `CodeSystem`, `ValueSet`, `ConceptMap`, `$lookup`, `$expand`, `$validate-code` y `$translate`; el modelado clínico (`Procedure`, `Condition`, `Claim`) permanece del lado del cliente.
 - 🧮 [Metodología UVR/SVP](web/uvr.php) — página independiente, **propuesta sin valores cargados ni endpoints**.
 - 🏗️ [Propuesta de arquitectura de catálogos sanitarios](docs/architecture/propuesta-arquitectura-catalogos-sanitarios.md) — diagnóstico, modelo objetivo, plan por etapas y decisiones pendientes.
 - 🔐 [Fase 1 / M1 — Identidad, autenticación y RBAC](docs/architecture/fase1-admin-identidad.md) — estado, controles y verificación en `origen_codes`.
@@ -40,6 +40,8 @@ genera ni ordena ninguna carga nueva.
 El **Nomenclador Odontológico Nacional** fue desplegado el 2026-11-19 con autorización explícita y backup previo: `nomenclador-odontologico-ar` tiene 135 ítems, 135 versiones `es-AR` y 270 relaciones `referencia_literal` con DENTAR-PR. Es consultable en `/browse?catalog=nomenclador-odontologico-ar`; las 333 relaciones CDT quedaron intactas. Detalle en el [§5.2](docs/architecture/propuesta-arquitectura-catalogos-sanitarios.md).
 
 `DENTAR-IN`, `DENTAR-PD` y `DENTAR-EQ` quedan **reservados**, sin datos cargados. El módulo UVR está diseñado pero **sin valores cargados**: no se publican conversiones monetarias ni UVR inventados.
+
+La familia **OFTAR** mantiene activos `oftar-pr` (procedimientos con UVR) y `oftar-dx` (diagnósticos CIE-10 H00-H59, sin UVR). Los catálogos **OFTAR-AN** (anatomía), **OFTAR-IN** (insumos) y **OFTAR-DI** (dispositivos) están **previstos**: no tienen códigos, datos, releases ni endpoints publicados. Se incorporarán solo con fuente verificada, relaciones gobernadas y aprobación editorial explícita.
 
 ## Stack
 

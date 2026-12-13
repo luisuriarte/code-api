@@ -253,9 +253,9 @@ sigue siendo responsabilidad del comité editorial.
 | 1. Candidatos | Cerrada para la carga actual [DOC] | Origen: `docs/dentar/generado/dentar-pr-cdt-2025.csv` y mapeos DX. |
 | 2. Priorización | Ejecutada [BD] | Secuencia AN/CL → sync → relaciones CDT, reflejada en la base. |
 | 3. Revisión clínica | Parcial [BD] | AN/CL y CDT cargados; 419 aprobaciones D-19 sobre mapeos. Falta el acta formal de D-01…D-41. |
-| 4. Carga y publicación | Cargada [BD]; publicación pendiente | 805 identificadores `CDT-2025`; 333 relaciones presentes pero **no navegables** en Browse. |
+| 4. Carga y publicación | Cargada [BD]; publicación pendiente | 805 identificadores `CDT-2025`; 333 relaciones presentes y **navegables desde Browse**. |
 | 5. Gestión UVR | Pendiente | Definir responsable de aprobación y factores de conversión antes de cargar cualquier valor. |
-| 6. FHIR | Pendiente | Contrato documentado en `README-FHIR.md`, sin enrutamiento ni guardia de auth. |
+| 6. FHIR | Implementado | Servidor de terminología `/fhir/*` documentado en `README-FHIR.md`; misma guardia que `/v1/*`, sin recursos clínicos ni datos de pacientes. |
 
 Las decisiones D-01…D-41 del documento de arquitectura están **pendientes de
 aprobación formal**: su publicación no debe interpretarse como aprobación

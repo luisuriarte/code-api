@@ -5,7 +5,7 @@
 
 > [!NOTE]
 > Especificación OpenAPI 3.1 de la API real: [`docs/api/openapi-3.1.yaml`](docs/api/openapi-3.1.yaml).
-> Cubre `/health` y las rutas `/v1/*` implementadas en `api/index.php`. No incluye `/fhir/*` porque aún no está implementado.
+> Cubre `/health` y las rutas `/v1/*` implementadas en `api/index.php`. No incluye `/fhir/*`, que se documenta en `README-FHIR.md` y en el centro de documentación del portal.
 >
 > Spec y README fueron reconciliados con el código en la Fase 2 del plan (§16):
 > los 17 desvíos del
@@ -214,6 +214,9 @@ Origen Salud implementa el **Origen Catalog Engine 1.0**, una arquitectura desac
 | **Propio** | `dentar` | Marca paraguas de la familia odontológica. Rol `family`: no publica ítems ni releases. |
 | **Propio** | `dentar-pr` | DENTAR-PR: procedimientos odontológicos (`DNT-PR-NNNNNN`), armonizados con ADA CDT 2025 y Nomenclador Argentino. |
 | **Propio** | `dentar-dx` | DENTAR-DX: diagnósticos bucomaxilofaciales (`DNT-DX-NNNNNN`), armonizados con CIE-10 K00-K14. |
+| **Propio** | `oftar` | Marca paraguas de la familia oftalmológica. Rol `family`: no publica ítems ni releases. |
+| **Propio** | `oftar-pr` | OFTAR-PR: procedimientos oftalmológicos (`OFT-PR-NNNNNN`) con valoración UVR. |
+| **Propio** | `oftar-dx` | OFTAR-DX: diagnósticos oftalmológicos (`OFT-DX-NNNNNN`), CIE-10 H00-H59, sin UVR. |
 | **Argentina** | `nn-pmo` | Nomenclador Nacional de Prestaciones Médicas, Quirúrgicas y Sanatoriales (PMO). |
 | **Argentina** | `nbu` | Nomenclador Bioquímico Único de CUBRA (con Unidades Bioquímicas y LOINC). |
 | **Argentina** | `nhpgd` | Nomenclador de Hospitales Públicos de Gestión Descentralizada (recupero de costos). |
@@ -232,7 +235,15 @@ curl -s -X GET "https://api.origen.ar/v1/catalogs" \
 ```
 Cada catálogo devuelve, entre otros campos, `role` (`family` o `catalog`),
 `family` (código de la marca paraguas) y `short_name`. Los productos
-`dentar-pr` y `dentar-dx` declaran `family: "dentar"`.
+`dentar-pr` y `dentar-dx` declaran `family: "dentar"`; `oftar-pr` y `oftar-dx`
+declaran `family: "oftar"`.
+
+**Catálogos previstos o reservados:** `OFTAR-AN` (anatomía), `OFTAR-IN`
+(insumos) y `OFTAR-DI` (dispositivos) están previstos y no tienen códigos,
+datos ni releases publicados. En DENTAR, `DENTAR-AN` (anatomía dental) y
+`DENTAR-CL` (hallazgos clínicos) están cargados internamente sin exposición
+pública, mientras `DENTAR-IN`, `DENTAR-PD` y `DENTAR-EQ` permanecen reservados.
+Ninguno se sirve por `/v1/*` ni por `/fhir/*` hasta su publicación.
 
 #### Endpoints de descubrimiento adicionales
 
@@ -352,14 +363,16 @@ Atajo directo para buscar exclusivamente dentro de un dominio específico.
 El módulo odontológico de Origen Salud unifica:
 1. **DENTAR-PR:** 844 procedimientos con identificadores permanentes `DNT-PR-NNNNNN` (cargados en `origen_codes`).
 2. **DENTAR-DX:** 223 diagnósticos con identificadores permanentes `DNT-DX-NNNNNN`.
-3. **DENTAR-AN / DENTAR-CL:** 624 y 218 conceptos derivados de SNOMED AR RF2. Los términos publicados en español son los de la fuente; la versión `language_code='en'` se genera por trigger editorial (§4.2), no como sinónimo dentro de `es-AR`.
+3. **DENTAR-AN / DENTAR-CL:** 624 y 218 conceptos derivados de SNOMED AR RF2, cargados internamente y **sin exposición pública en la API**. Los términos publicados en español son los de la fuente; la versión `language_code='en'` se genera por trigger editorial (§4.2), no como sinónimo dentro de `es-AR`.
 4. **ADA CDT 2025:** estándar internacional de la Asociación Dental Americana (ej. `D0150`, `D2140`, `D3310`). Las 333 relaciones reales conservan sus 15 tipos en `os_catalog_relation` y son navegables desde Browse.
 5. **Nomenclador Odontológico Argentino:** 11 capítulos de obras sociales y medicina prepaga (`01.01` a `11.02`).
 6. **SNOMED CT / CIE-10 (K00–K14):** conceptos clínicos y justificación clínica de auditoría.
 
 Cada producto tiene su propio prefijo, reglas de mapeo y ciclo de releases. La
 marca `dentar` sólo agrupa la familia en `GET /v1/catalogs`. `DENTAR-IN`,
-`DENTAR-PD` y `DENTAR-EQ` están **reservados**, sin datos cargados.
+`DENTAR-PD` y `DENTAR-EQ` están **reservados**, sin datos cargados. La API no
+publica `DENTAR-AN` ni `DENTAR-CL`, ni sus códigos `DNT-AN-NNNNNN` /
+`DNT-CL-NNNNNN`, hasta que exista una release aprobada.
 
 ---
 
