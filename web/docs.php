@@ -84,6 +84,7 @@ $articles = [
     ['id' => 'mappings', 'key' => 'mappings', 'group' => 'core'],
     ['id' => 'clinical', 'key' => 'clinical', 'group' => 'domain'],
     ['id' => 'dental', 'key' => 'dental', 'group' => 'domain'],
+    ['id' => 'fhir', 'key' => 'fhir', 'group' => 'domain'],
     ['id' => 'pending', 'key' => 'pending', 'group' => 'operations'],
     ['id' => 'openapi', 'key' => 'openapi', 'group' => 'operations'],
     ['id' => 'support', 'key' => 'support', 'group' => 'operations'],
@@ -387,6 +388,164 @@ curl --get "https://api.origen.ar/v1/odontologia/diagnosticos/K02.1" \
   -H "X-API-Key: TU_API_KEY"
 CODE;
 
+$fhirMetadataCurl = <<<'CODE'
+curl --get "https://api.origen.ar/fhir/metadata" \
+  -H "Accept: application/fhir+json" \
+  -H "X-API-Key: TU_API_KEY"
+CODE;
+
+$fhirLookupCurl = <<<'CODE'
+curl --get "https://api.origen.ar/fhir/CodeSystem/\$lookup" \
+  --data-urlencode "system=https://origen.ar/fhir/CodeSystem/dentar-procedures" \
+  --data-urlencode "code=DNT-PR-000001" \
+  -H "Accept: application/fhir+json" \
+  -H "X-API-Key: TU_API_KEY"
+CODE;
+
+$fhirExpandCurl = <<<'CODE'
+curl --get "https://api.origen.ar/fhir/ValueSet/\$expand" \
+  --data-urlencode "url=https://origen.ar/fhir/ValueSet/dentar-pr" \
+  --data-urlencode "filter=evaluacion" \
+  --data-urlencode "count=5" \
+  -H "Accept: application/fhir+json" \
+  -H "X-API-Key: TU_API_KEY"
+CODE;
+
+$fhirValidateCurl = <<<'CODE'
+curl --get "https://api.origen.ar/fhir/ValueSet/\$validate-code" \
+  --data-urlencode "system=https://origen.ar/fhir/CodeSystem/dentar-procedures" \
+  --data-urlencode "code=DNT-PR-000001" \
+  -H "Accept: application/fhir+json" \
+  -H "X-API-Key: TU_API_KEY"
+CODE;
+
+$fhirTranslateCurl = <<<'CODE'
+curl --get "https://api.origen.ar/fhir/ConceptMap/\$translate" \
+  --data-urlencode "system=https://origen.ar/fhir/CodeSystem/dentar-procedures" \
+  --data-urlencode "code=DNT-PR-000001" \
+  -H "Accept: application/fhir+json" \
+  -H "X-API-Key: TU_API_KEY"
+CODE;
+
+$fhirCapabilityResponse = <<<'JSON'
+{
+  "resourceType": "CapabilityStatement",
+  "status": "active",
+  "date": "2026-12-08T00:00:00Z",
+  "publisher": "Origen Salud",
+  "kind": "instance",
+  "software": {
+    "name": "Origen Salud Terminology Server",
+    "version": "1.0.0"
+  },
+  "fhirVersion": "4.0.1",
+  "format": ["application/fhir+json", "application/json"],
+  "rest": [
+    {
+      "mode": "server",
+      "resource": [
+        {
+          "type": "CodeSystem",
+          "operation": [
+            { "name": "lookup", "definition": "http://hl7.org/fhir/OperationDefinition/CodeSystem-lookup" }
+          ]
+        },
+        {
+          "type": "ValueSet",
+          "operation": [
+            { "name": "expand", "definition": "http://hl7.org/fhir/OperationDefinition/ValueSet-expand" },
+            { "name": "validate-code", "definition": "http://hl7.org/fhir/OperationDefinition/ValueSet-validate-code" }
+          ]
+        },
+        {
+          "type": "ConceptMap",
+          "operation": [
+            { "name": "translate", "definition": "http://hl7.org/fhir/OperationDefinition/ConceptMap-translate" }
+          ]
+        }
+      ]
+    }
+  ]
+}
+JSON;
+
+$fhirLookupResponse = <<<'JSON'
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    { "name": "name", "valueString": "DENTAR Procedures" },
+    { "name": "display", "valueString": "Evaluación oral integral" },
+    {
+      "name": "designation",
+      "part": [
+        { "name": "language", "valueCode": "es-AR" },
+        { "name": "value", "valueString": "Evaluación oral integral" }
+      ]
+    },
+    {
+      "name": "property",
+      "part": [
+        { "name": "code", "valueCode": "official_code" },
+        { "name": "valueString", "valueString": "01.01" }
+      ]
+    }
+  ]
+}
+JSON;
+
+$fhirExpandResponse = <<<'JSON'
+{
+  "resourceType": "ValueSet",
+  "url": "https://origen.ar/fhir/ValueSet/dentar-pr",
+  "status": "active",
+  "expansion": {
+    "timestamp": "2026-12-08T12:00:00Z",
+    "total": 1,
+    "offset": 0,
+    "contains": [
+      {
+        "system": "https://origen.ar/fhir/CodeSystem/dentar-procedures",
+        "code": "DNT-PR-000001",
+        "display": "Evaluación oral integral"
+      }
+    ]
+  }
+}
+JSON;
+
+$fhirValidateResponse = <<<'JSON'
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    { "name": "result", "valueBoolean": true },
+    { "name": "display", "valueString": "Evaluación oral integral" }
+  ]
+}
+JSON;
+
+$fhirTranslateResponse = <<<'JSON'
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    { "name": "result", "valueBoolean": true },
+    {
+      "name": "match",
+      "part": [
+        { "name": "equivalence", "valueCode": "equivalent" },
+        {
+          "name": "concept",
+          "valueCoding": {
+            "system": "http://www.ada.org/cdt",
+            "code": "D0150",
+            "display": "Comprehensive oral evaluation"
+          }
+        }
+      ]
+    }
+  ]
+}
+JSON;
+
 $healthResponse = <<<'JSON'
 {
   "status": "ok",
@@ -534,8 +693,8 @@ JSON;
     <link rel="apple-touch-icon" href="/assets/logos/origen_salud_logo-image.png">
     <link rel="stylesheet" href="<?= $esc($publicCssHref) ?>">
     <style>
-        .docs-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr) 190px; gap: 32px; align-items: start; padding: 32px 0 72px; }
-        .docs-sidebar, .docs-toc { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+        .docs-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 32px; align-items: start; padding: 32px 0 72px; }
+        .docs-sidebar { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
         .docs-sidebar { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
         .docs-sidebar__title { margin: 0 0 12px; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
         .docs-search { position: relative; margin-bottom: 16px; }
@@ -556,11 +715,6 @@ JSON;
         .breadcrumb li + li::before { content: "/"; margin-right: 6px; color: var(--line); }
         .breadcrumb a { color: var(--teal-dark); }
         .breadcrumb [aria-current="page"] { color: var(--ink); font-weight: 600; }
-        .docs-toc { padding: 16px; border-left: 2px solid var(--mint); font-size: .84rem; }
-        .docs-toc h2 { margin: 0 0 8px; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-        .docs-toc ol { list-style: none; padding: 0; margin: 0; }
-        .docs-toc a { display: block; padding: 4px 0; color: var(--ink-soft); text-decoration: none; }
-        .docs-toc a:hover, .docs-toc a.is-active { color: var(--teal-dark); font-weight: 600; }
         .docs-section { margin-bottom: 56px; scroll-margin-top: 5rem; }
         .docs-section > h2 { margin: 0 0 10px; padding-bottom: 8px; border-bottom: 2px solid var(--mint); font-size: 1.6rem; color: var(--ink); }
         .docs-section > p.lead { margin: 0 0 22px; color: var(--ink-soft); font-size: 1.02rem; }
@@ -605,15 +759,15 @@ JSON;
         .article-nav__link strong { color: var(--teal-dark); font-size: .9rem; }
         .article-nav__link--next { text-align: right; margin-left: auto; }
         a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 2px; }
-        @media (max-width: 1180px) { .docs-shell { grid-template-columns: 232px minmax(0, 1fr); } .docs-toc { display: none; } }
+        @media (max-width: 1180px) { .docs-shell { grid-template-columns: 232px minmax(0, 1fr); } }
         @media (max-width: 860px) {
             .docs-shell { grid-template-columns: 1fr; gap: 24px; padding-top: 22px; }
-            .docs-sidebar, .docs-toc { position: static; max-height: none; }
+            .docs-sidebar { position: static; max-height: none; }
             .article-nav { flex-direction: column; }
             .article-nav__link { max-width: none; margin-left: 0 !important; text-align: left !important; }
         }
         @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
-        @media print { .docs-sidebar, .docs-toc, .article-nav, .copy-endpoint, .copy-code, header, footer { display: none !important; } .docs-shell { display: block; } .code-pane[hidden] { display: block !important; } }
+        @media print { .docs-sidebar, .article-nav, .copy-endpoint, .copy-code, header, footer { display: none !important; } .docs-shell { display: block; } .code-pane[hidden] { display: block !important; } }
     </style>
 </head>
 <body>
@@ -978,13 +1132,85 @@ require dirname(__DIR__) . '/portal/Views/partials/header.php';
                 <?php $renderArticleNav('dental'); ?>
             </section>
 
+            <section id="fhir" class="docs-section" data-article="fhir">
+                <h2><?= $esc($t('docs.article.fhir.title')) ?></h2>
+                <p class="lead"><?= $esc($t('docs.fhir.lead')) ?></p>
+                <span class="badge badge--ok"><?= $esc($t('docs.common.implemented')) ?></span>
+
+                <?php $renderSubhead('fhir-base', $t('docs.fhir.base_title')); ?>
+                <p><?= $esc($t('docs.fhir.base_text')) ?></p>
+                <div class="table-wrap">
+                    <table class="param-table">
+                        <thead><tr><th scope="col"><?= $esc($t('docs.fhir.item_col')) ?></th><th scope="col"><?= $esc($t('docs.fhir.value_col')) ?></th></tr></thead>
+                        <tbody>
+                            <tr><td><?= $esc($t('docs.fhir.base_url_label')) ?></td><td><code><?= $esc($apiBase) ?>/fhir</code></td></tr>
+                            <tr><td>Content-Type</td><td><code>application/fhir+json; charset=utf-8</code></td></tr>
+                            <tr><td><?= $esc($t('docs.fhir.auth_label')) ?></td><td><code>X-API-Key</code> / <code>Authorization: Bearer</code></td></tr>
+                            <tr><td><?= $esc($t('docs.fhir.methods_label')) ?></td><td><code>GET</code> / <code>OPTIONS</code></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <?php $renderCallout('', $t('docs.common.note'), $t('docs.fhir.scope_note')); ?>
+
+                <?php $renderSubhead('fhir-systems', $t('docs.fhir.systems_title')); ?>
+                <p><?= $esc($t('docs.fhir.systems_text')) ?></p>
+                <div class="table-wrap">
+                    <table class="param-table">
+                        <thead><tr><th scope="col"><?= $esc($t('docs.fhir.system_col')) ?></th><th scope="col"><?= $esc($t('docs.fhir.uri_col')) ?></th></tr></thead>
+                        <tbody>
+                            <tr><td>SNOMED CT</td><td><code>http://snomed.info/sct</code></td></tr>
+                            <tr><td>CIE-10 / ICD-10</td><td><code>http://hl7.org/fhir/sid/icd-10</code></td></tr>
+                            <tr><td>LOINC</td><td><code>http://loinc.org</code></td></tr>
+                            <tr><td>ADA CDT 2025</td><td><code>http://www.ada.org/cdt</code></td></tr>
+                            <tr><td>DENTAR-PR</td><td><code>https://origen.ar/fhir/CodeSystem/dentar-procedures</code></td></tr>
+                            <tr><td>DENTAR-DX</td><td><code>https://origen.ar/fhir/CodeSystem/dentar-diagnoses</code></td></tr>
+                            <tr><td>OFTAR-PR</td><td><code>https://origen.ar/fhir/CodeSystem/oftar-procedures</code></td></tr>
+                            <tr><td>OFTAR-DX</td><td><code>https://origen.ar/fhir/CodeSystem/oftar-diagnoses</code></td></tr>
+                            <tr><td><?= $esc($t('docs.fhir.system_odontologico')) ?></td><td><code>https://origen.ar/fhir/CodeSystem/ar-nomenclador-odontologico</code></td></tr>
+                            <tr><td><?= $esc($t('docs.fhir.system_nacional')) ?></td><td><code>https://origen.ar/fhir/CodeSystem/ar-nomenclador-nacional</code></td></tr>
+                            <tr><td>ANMAT</td><td><code>https://origen.ar/fhir/CodeSystem/anmat-medicamentos</code></td></tr>
+                            <tr><td><?= $esc($t('docs.fhir.system_vademecum')) ?></td><td><code>https://origen.ar/fhir/CodeSystem/ar-vademecum</code></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <?php $renderCallout('', $t('docs.common.note'), $t('docs.fhir.systems_note')); ?>
+
+                <?php $renderSubhead('fhir-metadata', $t('docs.fhir.metadata_title')); ?>
+                <p><?= $esc($t('docs.fhir.metadata_text')) ?></p>
+                <?php $renderEndpoint('/fhir/metadata'); ?>
+                <?php $renderCode('fhir-metadata', ['curl' => $fhirMetadataCurl]); ?>
+                <?php $renderResponse($t('docs.fhir.metadata_title'), $fhirCapabilityResponse, $t('docs.common.illustrative')); ?>
+
+                <?php $renderSubhead('fhir-lookup', $t('docs.fhir.lookup_title')); ?>
+                <p><?= $esc($t('docs.fhir.lookup_text')) ?></p>
+                <?php $renderEndpoint('/fhir/CodeSystem/$lookup?system={system}&code={code}'); ?>
+                <?php $renderCode('fhir-lookup', ['curl' => $fhirLookupCurl]); ?>
+                <?php $renderResponse($t('docs.fhir.lookup_title'), $fhirLookupResponse, $t('docs.common.illustrative')); ?>
+
+                <?php $renderSubhead('fhir-expand', $t('docs.fhir.expand_title')); ?>
+                <p><?= $esc($t('docs.fhir.expand_text')) ?></p>
+                <?php $renderEndpoint('/fhir/ValueSet/$expand?url={url}&filter={termino}&count={n}&offset={n}'); ?>
+                <?php $renderCode('fhir-expand', ['curl' => $fhirExpandCurl]); ?>
+                <?php $renderResponse($t('docs.fhir.expand_title'), $fhirExpandResponse, $t('docs.fhir.expand_note')); ?>
+
+                <?php $renderSubhead('fhir-validate', $t('docs.fhir.validate_title')); ?>
+                <p><?= $esc($t('docs.fhir.validate_text')) ?></p>
+                <?php $renderEndpoint('/fhir/ValueSet/$validate-code?system={system}&code={code}'); ?>
+                <?php $renderCode('fhir-validate', ['curl' => $fhirValidateCurl]); ?>
+                <?php $renderResponse($t('docs.fhir.validate_title'), $fhirValidateResponse, $t('docs.common.illustrative')); ?>
+
+                <?php $renderSubhead('fhir-translate', $t('docs.fhir.translate_title')); ?>
+                <p><?= $esc($t('docs.fhir.translate_text')) ?></p>
+                <?php $renderEndpoint('/fhir/ConceptMap/$translate?code={code}&system={system}'); ?>
+                <?php $renderCode('fhir-translate', ['curl' => $fhirTranslateCurl]); ?>
+                <?php $renderResponse($t('docs.fhir.translate_title'), $fhirTranslateResponse, $t('docs.common.illustrative')); ?>
+                <?php $renderArticleNav('fhir'); ?>
+            </section>
+
             <section id="pending" class="docs-section" data-article="pending">
                 <h2><?= $esc($t('docs.article.pending.title')) ?></h2>
                 <p class="lead"><?= $esc($t('docs.pending.lead')) ?></p>
                 <span class="badge badge--pending"><?= $esc($t('docs.common.not_implemented')) ?></span>
-
-                <?php $renderSubhead('pending-fhir', $t('docs.pending.fhir_title')); ?>
-                <p><?= $esc($t('docs.pending.fhir_text')) ?></p>
 
                 <?php $renderSubhead('pending-uvr', $t('docs.pending.uvr_title')); ?>
                 <p><?= $esc($t('docs.pending.uvr_text')) ?></p>
@@ -1052,11 +1278,6 @@ require dirname(__DIR__) . '/portal/Views/partials/header.php';
                 <?php $renderArticleNav('support'); ?>
             </section>
         </div>
-
-        <aside class="docs-toc" id="docs-toc" aria-label="<?= $esc($t('docs.a11y.toc_label')) ?>">
-            <h2><?= $esc($t('docs.a11y.toc_label')) ?></h2>
-            <ol id="docs-toc-list"></ol>
-        </aside>
     </div>
 </main>
 
@@ -1217,29 +1438,11 @@ require dirname(__DIR__) . '/portal/Views/partials/footer.php';
 
     var breadcrumbGroup = document.querySelector('[data-breadcrumb-group]');
     var breadcrumbArticle = document.querySelector('[data-breadcrumb-article]');
-    var tocList = document.getElementById('docs-toc-list');
     var activeId = 'overview';
 
-    function renderToc(section) {
-        if (!tocList || !section) { return; }
-        tocList.innerHTML = '';
-        var headings = Array.prototype.slice.call(section.querySelectorAll('h3[id]'));
-        headings.forEach(function (heading) {
-            var li = document.createElement('li');
-            var link = document.createElement('a');
-            link.href = '#' + heading.id;
-            link.textContent = heading.textContent;
-            link.setAttribute('data-toc-link', heading.id);
-            li.appendChild(link);
-            tocList.appendChild(li);
-        });
-    }
-
     function activate(id) {
-        if (!articleMap[id] || id === activeId && breadcrumbArticle.textContent) {
-            renderToc(articleMap[id]);
-            return;
-        }
+        if (!articleMap[id]) { return; }
+        if (id === activeId) { return; }
         activeId = id;
         var data = articleData[id];
         navLinks.forEach(function (link) { link.classList.toggle('is-active', link.getAttribute('href') === '#' + id); });
@@ -1248,7 +1451,6 @@ require dirname(__DIR__) . '/portal/Views/partials/footer.php';
             var group = articleMap[id].getAttribute('data-group-label');
             if (group && breadcrumbGroup) { breadcrumbGroup.textContent = group; }
         }
-        renderToc(articleMap[id]);
     }
 
     sections.forEach(function (section) {

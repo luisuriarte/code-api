@@ -1726,7 +1726,11 @@ $check(
     'El header compartido debe conservar el menú sticky de las páginas públicas.'
 );
 $check(str_contains($docsSource, 'docs-search-input'), 'Docs debe incluir búsqueda interna.');
-$check(str_contains($docsSource, 'docs-toc-list'), 'Docs debe incluir índice contextual por artículo.');
+$check(
+    !str_contains($docsSource, 'docs-toc')
+    && !str_contains($docsSource, 'docs-toc-list'),
+    'Docs no debe mostrar el índice lateral derecho.'
+);
 $check(
     str_contains($docsSource, '"field_languages": {') && str_contains($docsSource, '"items": {')
         && str_contains($docsSource, '"effective_language": null'),
@@ -1739,11 +1743,17 @@ $check(str_contains($docsSource, 'nomenclador-odontologico-ar'), 'Docs debe docu
 $check(str_contains($docsSource, 'dentar-pr'), 'Docs debe usar el catálogo real dentar-pr en los ejemplos.');
 $check(str_contains($docsSource, 'DNT-PR-000001'), 'Docs debe usar ejemplos de código DENTAR coherentes.');
 $check(!str_contains($docsSource, 'DNT-XXXXXX'), 'Docs no debe conservar el formato inventado DNT-XXXXXX.');
-$check(!str_contains($docsSource, 'api.origen.ar/fhir'), 'Docs no debe publicar /fhir como entorno disponible.');
+$check(str_contains($docsSource, 'https://api.origen.ar/fhir'), 'Docs debe publicar el entorno FHIR disponible.');
 $check(!str_contains($docsSource, 'tab-btn active'), 'Docs no debe conservar el estado roto de pestañas del bloque LOINC.');
-foreach (['$lookup', '$expand', '$translate'] as $fhirOperation) {
-    $check(!str_contains($docsSource, $fhirOperation), 'Docs no debe documentar ' . $fhirOperation . ' como operación disponible.');
+foreach (['$lookup', '$expand', '$validate-code', '$translate'] as $fhirOperation) {
+    $check(str_contains($docsSource, $fhirOperation), 'Docs debe documentar ' . $fhirOperation . ' como operación disponible.');
 }
+$check(
+    str_contains($docsSource, 'id="fhir"')
+    && str_contains($docsSource, "renderSubhead('fhir-base'")
+    && str_contains($docsSource, "renderArticleNav('fhir')"),
+    'Docs debe incluir el artículo FHIR completo con navegación.'
+);
 $check(substr_count($docsSource, '"request_id"') >= 4, 'Los envelopes de ejemplo deben incluir request_id.');
 
 preg_match_all('/href="#([A-Za-z0-9_-]+)"/', $docsSource, $docsAnchors);
@@ -1795,7 +1805,7 @@ foreach (['en', 'pt-BR'] as $locale) {
 }
 
 preg_match_all("/\\\$t\\('([^']+)'/", $docsSource, $docsUsedKeys);
-$docsArticles = ['overview', 'auth', 'conventions', 'quickstart', 'search', 'catalogs', 'mappings', 'clinical', 'dental', 'pending', 'openapi', 'support'];
+$docsArticles = ['overview', 'auth', 'conventions', 'quickstart', 'search', 'catalogs', 'mappings', 'clinical', 'dental', 'fhir', 'pending', 'openapi', 'support'];
 $docsDynamicKeys = [];
 foreach ($docsArticles as $docsArticle) {
     foreach (['title', 'lead', 'keywords'] as $docsField) {
@@ -1815,8 +1825,9 @@ foreach (array_unique(array_merge($docsUsedKeys[1], $docsDynamicKeys)) as $docsK
     $check(array_key_exists(substr($docsKey, 5), $docsFlat['es-AR']), 'Docs: falta la clave ' . $docsKey . '.');
 }
 $check(
-    str_contains($docsFlat['es-AR']['pending.fhir_text'], 'No existe ninguna ruta /fhir'),
-    'Docs debe declarar FHIR como no implementado.'
+    isset($docsFlat['es-AR']['fhir.base_text'], $docsFlat['es-AR']['fhir.lookup_text'], $docsFlat['es-AR']['fhir.expand_text'], $docsFlat['es-AR']['fhir.validate_text'], $docsFlat['es-AR']['fhir.translate_text'])
+    && !isset($docsFlat['es-AR']['pending.fhir_text']),
+    'Docs debe documentar FHIR como disponible y quitar la entrada de pendientes.'
 );
 $check(
     str_contains($docsFlat['es-AR']['dental.codes_text'], 'DNT-PR-NNNNNN')
@@ -1883,7 +1894,11 @@ $check(
     'El header compartido debe conservar el menú sticky de las páginas públicas.'
 );
 $check(str_contains($uvrSource, 'uvr-search-input'), 'UVR debe incluir búsqueda interna.');
-$check(str_contains($uvrSource, 'uvr-toc-list'), 'UVR debe incluir índice contextual.');
+$check(
+    !str_contains($uvrSource, 'uvr-toc')
+    && !str_contains($uvrSource, 'uvr-toc-list'),
+    'UVR no debe mostrar el índice lateral derecho.'
+);
 $check(str_contains($uvrSource, 'data-breadcrumb-article'), 'UVR debe incluir breadcrumbs dinámicos.');
 $check(str_contains($uvrSource, 'data-formula'), 'UVR debe permitir copiar fórmulas.');
 $check(str_contains($uvrSource, 'README-UVR.md'), 'UVR debe declarar README-UVR.md como fuente.');

@@ -217,8 +217,8 @@ $renderArticleNav = static function (string $id) use ($articles, $articleIndex, 
     <link rel="apple-touch-icon" href="/assets/logos/origen_salud_logo-image.png">
     <link rel="stylesheet" href="<?= $esc($publicCssHref) ?>">
     <style>
-        .uvr-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr) 190px; gap: 32px; align-items: start; padding: 32px 0 72px; }
-        .uvr-sidebar, .uvr-toc { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
+        .uvr-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 32px; align-items: start; padding: 32px 0 72px; }
+        .uvr-sidebar { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; }
         .uvr-sidebar { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
         .uvr-sidebar__title { margin: 0 0 12px; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
         .uvr-search { position: relative; margin-bottom: 16px; }
@@ -245,11 +245,6 @@ $renderArticleNav = static function (string $id) use ($articles, $articleIndex, 
         .breadcrumb li + li::before { content: "/"; margin-right: 6px; color: var(--line); }
         .breadcrumb a { color: var(--teal-dark); }
         .breadcrumb [aria-current="page"] { color: var(--ink); font-weight: 600; }
-        .uvr-toc { padding: 16px; border-left: 2px solid var(--mint); font-size: .84rem; }
-        .uvr-toc h2 { margin: 0 0 8px; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-        .uvr-toc ol { list-style: none; padding: 0; margin: 0; }
-        .uvr-toc a { display: block; padding: 4px 0; color: var(--ink-soft); text-decoration: none; }
-        .uvr-toc a:hover, .uvr-toc a.is-active { color: var(--teal-dark); font-weight: 600; }
         .uvr-section { margin-bottom: 56px; scroll-margin-top: 5rem; }
         .uvr-section > h2 { margin: 0 0 10px; padding-bottom: 8px; border-bottom: 2px solid var(--mint); font-size: 1.6rem; color: var(--ink); }
         .uvr-section > p.lead { margin: 0 0 22px; color: var(--ink-soft); font-size: 1.02rem; }
@@ -277,15 +272,15 @@ $renderArticleNav = static function (string $id) use ($articles, $articleIndex, 
         .article-nav__link strong { color: var(--teal-dark); font-size: .9rem; }
         .article-nav__link--next { text-align: right; margin-left: auto; }
         a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 2px; }
-        @media (max-width: 1180px) { .uvr-shell { grid-template-columns: 232px minmax(0, 1fr); } .uvr-toc { display: none; } }
+        @media (max-width: 1180px) { .uvr-shell { grid-template-columns: 232px minmax(0, 1fr); } }
         @media (max-width: 860px) {
             .uvr-shell { grid-template-columns: 1fr; gap: 24px; padding-top: 22px; }
-            .uvr-sidebar, .uvr-toc { position: static; max-height: none; }
+            .uvr-sidebar { position: static; max-height: none; }
             .article-nav { flex-direction: column; }
             .article-nav__link { max-width: none; margin-left: 0 !important; text-align: left !important; }
         }
         @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
-        @media print { .uvr-sidebar, .uvr-toc, .article-nav, .copy-formula, header, footer { display: none !important; } .uvr-shell { display: block; } }
+        @media print { .uvr-sidebar, .article-nav, .copy-formula, header, footer { display: none !important; } .uvr-shell { display: block; } }
     </style>
 </head>
 <body>
@@ -608,11 +603,6 @@ require dirname(__DIR__) . '/portal/Views/partials/header.php';
                 <?php $renderArticleNav('roadmap'); ?>
             </section>
         </div>
-
-        <aside class="uvr-toc" id="uvr-toc" aria-label="<?= $esc($t('uvr.a11y.toc_label')) ?>">
-            <h2><?= $esc($t('uvr.a11y.toc_label')) ?></h2>
-            <ol id="uvr-toc-list"></ol>
-        </aside>
     </div>
 </main>
 
@@ -703,30 +693,11 @@ require dirname(__DIR__) . '/portal/Views/partials/footer.php';
 
     var breadcrumbGroup = document.querySelector('[data-breadcrumb-group]');
     var breadcrumbArticle = document.querySelector('[data-breadcrumb-article]');
-    var tocList = document.getElementById('uvr-toc-list');
     var activeId = 'status';
-
-    function renderToc(section) {
-        if (!tocList || !section) { return; }
-        tocList.innerHTML = '';
-        var headings = Array.prototype.slice.call(section.querySelectorAll('h3[id]'));
-        headings.forEach(function (heading) {
-            var li = document.createElement('li');
-            var link = document.createElement('a');
-            link.href = '#' + heading.id;
-            link.textContent = heading.textContent;
-            link.setAttribute('data-toc-link', heading.id);
-            li.appendChild(link);
-            tocList.appendChild(li);
-        });
-    }
 
     function activate(id) {
         if (!articleMap[id]) { return; }
-        if (id === activeId && breadcrumbArticle.textContent) {
-            renderToc(articleMap[id]);
-            return;
-        }
+        if (id === activeId) { return; }
         activeId = id;
         var data = articleData[id];
         navLinks.forEach(function (link) { link.classList.toggle('is-active', link.getAttribute('href') === '#' + id); });
@@ -735,7 +706,6 @@ require dirname(__DIR__) . '/portal/Views/partials/footer.php';
             var group = articleMap[id].getAttribute('data-group-label');
             if (group && breadcrumbGroup) { breadcrumbGroup.textContent = group; }
         }
-        renderToc(articleMap[id]);
     }
 
     sections.forEach(function (section) {

@@ -106,14 +106,13 @@ footer:
 docs:
     meta:
         title: 'Documentación de la API · Origen Salud'
-        description: 'Documentación técnica de la API pública REST v1 de Origen Salud: autenticación, búsqueda, catálogos, terminologías clínicas, odontología DENTAR y estado de funcionalidades pendientes.'
+        description: 'Documentación técnica de la API pública REST v1 y del servidor de terminología HL7 FHIR R4 de Origen Salud: autenticación, búsqueda, catálogos, terminologías clínicas, odontología DENTAR, interoperabilidad y estado de funcionalidades pendientes.'
     a11y:
         skip: 'Saltar al contenido principal'
         search_label: 'Buscar en esta documentación'
         search_placeholder: 'Buscar artículos, endpoints o parámetros…'
         search_clear: 'Limpiar búsqueda'
         search_no_results: 'No hay artículos que coincidan con la búsqueda.'
-        toc_label: 'Contenido de este artículo'
         breadcrumb_label: 'Ruta de navegación'
         previous: 'Artículo anterior'
         next: 'Artículo siguiente'
@@ -176,10 +175,14 @@ docs:
             title: 'Odontología y DENTAR'
             lead: 'DENTAR-PR, DENTAR-DX, justificaciones, SNOMED, Nomenclador Odontológico Nacional y CDT/NN.'
             keywords: 'dentar odontologia diagnosticos procedimientos cdt nn nomenclador odontologico'
+        fhir:
+            title: 'HL7 FHIR R4'
+            lead: 'Servidor de terminología FHIR R4: capability statement, $lookup, $expand, $validate-code y $translate.'
+            keywords: 'fhir hl7 interoperabilidad terminologia codeSystem valueSet conceptMap lookup expand validate translate'
         pending:
             title: 'Funcionalidades pendientes'
             lead: 'Lo que todavía no existe en la API y no debe considerarse disponible.'
-            keywords: 'fhir uvr oauth rate limiting escritura consola pendiente no implementado'
+            keywords: 'uvr oauth rate limiting escritura consola pendiente no implementado'
         openapi:
             title: 'OpenAPI y generación de clientes'
             lead: 'Especificación vigente, desvíos conocidos y recomendaciones de integración.'
@@ -375,11 +378,39 @@ docs:
         relations_title: 'Relaciones literales'
         relations_text: 'Las relaciones entre procedimientos, diagnósticos y códigos externos se muestran tal como constan en la fuente. No se debe interpretar que dos códigos son clínicamente equivalentes salvo que la fuente lo declare explícitamente.'
         example_title: 'Ejemplo con cURL'
+    fhir:
+        title: '10. HL7 FHIR R4'
+        lead: 'Servidor de terminología HL7 FHIR R4 de solo lectura sobre los catálogos y terminologías clínicas de Origen Salud.'
+        base_title: 'URL base y autenticación'
+        base_text: 'La superficie /fhir/* comparte host, API Key, rate limit y restricciones del modo Demo con /v1/*. Solo admite GET y el OPTIONS global. Las respuestas exitosas usan application/fhir+json; charset=utf-8. Los errores conservan el sobre JSON de /v1/* con error y request_id.'
+        item_col: Elemento
+        value_col: Valor
+        base_url_label: 'URL base'
+        auth_label: Autenticación
+        methods_label: Métodos
+        scope_note: 'El servicio expone recursos de terminología (CapabilityStatement, Parameters y ValueSet). No publica recursos clínicos como Procedure, Condition o Claim ni datos de pacientes: README-FHIR.md describe cómo construirlos del lado del cliente.'
+        systems_title: 'Sistemas terminológicos administrados'
+        systems_text: 'Cada operación recibe la URI canónica en el parámetro system o url. Estas son las URI admitidas:'
+        system_col: Vocabulario
+        uri_col: 'URI canónica'
+        system_odontologico: 'Nomenclador Odontológico Argentino'
+        system_nacional: 'Nomenclador Nacional / PMO'
+        system_vademecum: 'Vademécum comercial'
+        systems_note: 'También se aceptan las formas https://origen.ar/fhir/CodeSystem/{clave} y https://origen.ar/fhir/ValueSet/{clave} para los catálogos dentar-pr, dentar-dx, oftar-pr, oftar-dx, nomenclador-odontologico-ar y nn-pmo.'
+        metadata_title: 'Declaración de conformidad'
+        metadata_text: 'GET /fhir/metadata devuelve el CapabilityStatement con las operaciones soportadas, la versión 4.0.1 de FHIR y los formatos aceptados.'
+        lookup_title: '$lookup: inspección de conceptos'
+        lookup_text: 'GET /fhir/CodeSystem/$lookup exige system y code. Devuelve el nombre del sistema, el display vigente, una designación con el idioma efectivo y propiedades como official_code, permanent_code o clinical_category cuando existen. Un system no soportado o un code inexistente responden 404.'
+        expand_title: '$expand: expansión de ValueSets'
+        expand_text: 'GET /fhir/ValueSet/$expand acepta url (o system), filter, count y offset; limit es alias de count. count se acota entre 1 y 100 y vale 20 por defecto. Cada coincidencia se devuelve con system, code y display.'
+        expand_note: 'Ejemplo ilustrativo. expansion.total informa los elementos devueltos en esta página, no el tamaño total del ValueSet.'
+        validate_title: '$validate-code: validación de códigos'
+        validate_text: 'GET /fhir/ValueSet/$validate-code exige system (o url) y code. Siempre responde 200 con el parámetro booleano result: devuelve false, sin error HTTP, cuando el sistema o el código no existen.'
+        translate_title: '$translate: mapeo entre vocabularios'
+        translate_text: 'GET /fhir/ConceptMap/$translate exige code y acepta system para acotar el catálogo de origen cuando la URI corresponde a un catálogo. Devuelve result y, por cada coincidencia registrada, equivalence y concept con el sistema, código y display de destino. No admite un target ad hoc.'
     pending:
-        title: '10. Funcionalidades pendientes'
+        title: '11. Funcionalidades pendientes'
         lead: 'Todo lo listado en este artículo está fuera del contrato actual. No debe documentarse ni consumirse como disponible.'
-        fhir_title: 'HL7 FHIR R4'
-        fhir_text: 'No existe ninguna ruta /fhir en api/index.php. README-FHIR.md describe un contrato propuesto. La guardia de autenticación actual solo cubre /v1/, por lo que cualquier implementación futura deberá revisar ese alcance antes de publicarse.'
         uvr_title: UVR
         uvr_text: "La API pública no expone valores UVR. El repositorio documenta la metodología y contiene un ejemplo verificable de 33,00 UVR para una prestación OFTAR-PR; no se presentan tablas arancelarias ni índices geográficos publicados."
         oauth_title: 'OAuth, scopes y rate limiting'
@@ -393,10 +424,10 @@ docs:
         alignment_title: 'Alineación de la especificación'
         alignment_text: 'Histórico: los desvíos conocidos de la OpenAPI se corrigieron en la Fase 2. La spec vigente es la fuente del contrato; la tabla siguiente es la lista de verificación.'
     openapi:
-        title: '11. OpenAPI y generación de clientes'
+        title: '12. OpenAPI y generación de clientes'
         lead: 'La especificación existente es la referencia para client generation, pero debe contrastarse con el código hasta completar la alineación.'
         spec_title: 'Especificación vigente'
-        spec_text: 'docs/api/openapi-3.1.yaml declara openapi 3.1.0, 30 paths, 30 operaciones GET y referencias válidas. No incluye /fhir/* porque no está implementado.'
+        spec_text: 'docs/api/openapi-3.1.yaml declara openapi 3.1.0, 30 paths, 30 operaciones GET y referencias válidas. No incluye /fhir/*: la superficie FHIR se documenta en este centro y en README-FHIR.md.'
         spec_link: 'Archivo de especificación'
         divergences_title: 'Conciliación aplicada'
         divergences_text: 'Estos desvíos quedaron corregidos en la Fase 2. Usá esta tabla como lista de verificación al generar clientes o tests de contrato.'
@@ -411,7 +442,7 @@ docs:
         generate_title: 'Recomendación de integración'
         generate_text: 'Generá el cliente desde la spec, agregá tests de contrato para los desvíos listados y mantené la API Key fuera del código generado y de cualquier artefacto público.'
     support:
-        title: '12. Seguridad y soporte'
+        title: '13. Seguridad y soporte'
         lead: 'Buenas prácticas operativas y canales de contacto.'
         security_title: Seguridad
         security_text: 'Usá HTTPS, almacená la credencial en un gestor de secretos, rotarla manualmente cuando corresponde y no la registres en logs. La API no expone mensajes internos en errores 500.'
@@ -1117,7 +1148,6 @@ uvr:
         search_placeholder: 'Buscar secciones, fórmulas o componentes…'
         search_clear: 'Limpiar búsqueda'
         search_no_results: 'No hay secciones que coincidan con la búsqueda.'
-        toc_label: 'Contenido de esta sección'
         breadcrumb_label: 'Ruta de navegación'
         previous: 'Sección anterior'
         next: 'Sección siguiente'
