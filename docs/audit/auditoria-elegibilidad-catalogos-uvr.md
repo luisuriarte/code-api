@@ -249,3 +249,113 @@ SELECT c.code AS catalog_code, count(v.id) AS valuations_count
  GROUP BY c.code
  ORDER BY c.code;
 ```
+
+---
+
+## 13. Verificación complementaria y preparación definitiva de implementación
+
+### 13.1 Estado real de la base de datos y limitación de acceso
+En el entorno local de trabajo (`Windows`) no existe conexión configurada hacia PostgreSQL del VPS (`PortalDatabase::connection()` devuelve `database_not_configured`). Por lo tanto:
+- Toda la verificación estructural y de código se realizó sobre los archivos PHP y SQL del repositorio (`[REPO]`).
+- La comprobación de datos vivos (existencia efectiva de tablas U7-B, filas en `os_uvr_eligible_catalog`, historial en `os_uvr_valuation` / `os_uvr_prestacion_valuation`, vínculos en `os_prestacion_codigo` y permisos de roles en `origen_codes`) queda preparada mediante el bloque de consultas de **solo lectura** del §13.6 para su ejecución manual en el VPS o DBeaver.
+
+### 13.2 Revisión del modelo transversal U7-B y brechas adicionales detectadas
+Al inspeccionar `sql/08_arquitectura/uvr_transversal_prestaciones.sql` (líneas 50–260) y `sql/08_arquitectura/fase6_uvr.sql` (líneas 239–256) se identificaron **dos brechas críticas adicionales**:
+
+1. **Exposición pública en `v_os_uvr_prestacion_public` sin filtro de elegibilidad por catálogo (`uvr_transversal_prestaciones.sql:254-257`):**
+   - `v_os_uvr_prestacion_public` une `os_prestacion_codigo pc` con `os_catalog c ON c.code = pc.catalog_code AND c.is_active`, pero **no** valida `public.os_uvr_eligible_catalog`.
+   - Además, `os_prestacion_codigo` no tiene trigger que impida vincular una prestación (`is_valuable = TRUE`) con `dentar-dx`, `oftar-dx` o un catálogo auxiliar. Si existiera una fila accidental con `review_status IN ('approved', 'deprecated')`, `v_os_uvr_prestacion_public` (y por extensión `RelatedCodesResolver::collectUvr()`) expondría UVR sobre ese código no prestacional.
+2. **Privilegios revocados sobre `os_uvr_eligible_catalog` (`fase6_uvr.sql:239-256`):**
+   - El script de Fase 7 ejecuta `REVOKE ALL PRIVILEGES ON TABLE public.os_uvr_eligible_catalog FROM PUBLIC` y `FROM origen_admin`.
+   - Dado que `CatalogReferenceRepository` opera con `PortalDatabase::connection()` (rol de solo lectura `origen_med`), leer `public.os_uvr_eligible_catalog` desde PHP fallaría con *permission denied* a menos que la migración aditiva otorgue explícitamente `GRANT SELECT ON TABLE public.os_uvr_eligible_catalog TO origen_med;` (o al rol configurado en `PORTAL_DB_USER`, manteniendo revocada toda escritura).
+
+*(Nota sobre nombres de tablas U7-B verificados en `uvr_transversal_prestaciones.sql`: las tablas reales de valoración transversal se denominan `os_uvr_prestacion_valuation` y `os_uvr_prestacion_component`.)*
+
+### 13.3 Confirmación de la solución definitiva
+Se confirma la arquitectura acordada **sin** agregar `supports_uvr` a `os_catalog` ni `valuation_system` en esta etapa:
+- **Fuente única de verdad:** `public.os_uvr_eligible_catalog`.
+- **Alcance inicial habilitado:** exclusivamente `dentar-pr` y `oftar-pr` (`is_active = TRUE`).
+- **Exclusión explícita:** familias (`dentar`, `oftar`), diagnósticos (`dentar-dx`, `oftar-dx`), auxiliares (`dentar-an`, `dentar-cl`), nomencladores externos (`nomenclador-odontologico-ar`, `nomenclador-oftalmologico-cao-ar`, `nomenclador-oftalmologico-regional-ar`) y catálogos pendientes (`nbu`, `nhpgd`, `andis`, `kinesiologia`, `salud-mental`, `nn-pmo`, `pmo-ar`, `imagenes-ar`).
+
+### 13.4 Plan definitivo de implementación (pendiente de autorización)
+
+1. **SQL aditivo sobre `origen_codes` (con backup previo):**
+   - Habilitar `oftar-pr` en `public.os_uvr_eligible_catalog` (`INSERT ... ON CONFLICT (catalog_code) DO UPDATE SET is_active = TRUE`), manteniendo `dentar-pr` activo y sin insertar ningún otro catálogo.
+   - Otorgar `GRANT SELECT ON TABLE public.os_uvr_eligible_catalog TO origen_med` (solo lectura; `origen_admin` y `PUBLIC` sin escritura).
+   - Actualizar la vista `public.v_os_uvr_prestacion_public` (`CREATE OR REPLACE VIEW`) añadiendo `JOIN public.os_uvr_eligible_catalog e ON e.catalog_code = c.code AND e.is_active = TRUE` para impedir que cualquier vínculo en `os_prestacion_codigo` hacia un catálogo no elegible exponga UVR.
+   - *(Opcional en BD, si se autoriza)*: trigger en `os_uvr_prestacion_valuation` / `os_prestacion_codigo` que impida vincular o valorar códigos de catálogos no elegibles sin alterar vínculos históricos ya existentes.
+2. **Repositorio centralizado (`portal/Repositories/CatalogReferenceRepository.php`):**
+   - Reemplazar la lista negra `$excluded` de `uvrCatalogs()` por un método único `uvrEligibleCatalogs()` que consulte `public.os_catalog c JOIN public.os_uvr_eligible_catalog e ON e.catalog_code = c.code AND e.is_active = TRUE WHERE c.is_active = TRUE AND c.product_role = 'catalog'`.
+   - Agregar `isUvrEligible(string $code): bool` contra `public.os_uvr_eligible_catalog`.
+3. **Servicio de gobernanza (`portal/Admin/UvrGovernanceService.php`):**
+   - `editableCatalogs()`: usar `CatalogReferenceRepository::uvrEligibleCatalogs()` en lugar de `CatalogReferenceRepository::all()`, manteniendo el filtro por *grants* del actor.
+   - `proposalCatalogs()`: usar `CatalogReferenceRepository::uvrEligibleCatalogs()` (sin lista negra hardcodeada).
+   - `isUvrCatalog(string $code)`: delegar en `CatalogReferenceRepository::isUvrEligible($code)`.
+   - `propose()`: validar `!$this->isUvrCatalog($catalogCode)` **tanto en modo transversal U7-B como en modo legacy**, rechazando con `UvrGovernanceException('uvr_catalog_unavailable')` cualquier intento manipulado por POST aunque exista un vínculo en `os_prestacion_codigo`.
+   - `decide()` y `publish()`: revalidar `isUvrCatalog()` sobre el catálogo de la propuesta / valoración antes de aprobar o publicar.
+4. **Preservación de historial:**
+   - Ninguna consulta elimina o modifica filas existentes en `os_uvr_valuation` ni `os_uvr_prestacion_valuation`; `valuations()` y consultas históricas siguen leyendo registros previos sin alterarlos.
+5. **Pruebas positivas y negativas (`tests/run.php`):**
+   - Verificar que `editableCatalogs()` y `proposalCatalogs()` devuelven solo `dentar-pr` y `oftar-pr` (excluyendo `dentar-dx`, `oftar-dx`, `dentar-an`, `dentar-cl`, `dentar`, `oftar` y externos).
+   - Verificar que `propose()` (legacy y transversal), `decide()` y `publish()` rechazan `dentar-dx`, `oftar-dx`, `snomed`, `cie10`.
+   - Verificar que `v_os_uvr_prestacion_public` exige `os_uvr_eligible_catalog` y que no se alteran valoraciones históricas.
+
+### 13.5 Consultas SQL de solo lectura para ejecución manual en VPS / DBeaver (`origen_codes`)
+
+```sql
+BEGIN READ ONLY;
+
+-- 1. Existencia de objetos UVR y U7-B
+SELECT obj, to_regclass('public.' || obj) IS NOT NULL AS existe
+  FROM unnest(ARRAY[
+      'os_uvr_eligible_catalog', 'os_uvr_valuation', 'os_uvr_component',
+      'os_uvr_conversion', 'os_uvr_geo_index', 'os_prestacion',
+      'os_prestacion_codigo', 'os_uvr_profile', 'os_uvr_prestacion_valuation',
+      'os_uvr_prestacion_component', 'v_os_uvr_prestacion_public'
+  ]) AS obj;
+
+-- 2. Columnas y restricciones de os_uvr_eligible_catalog
+SELECT column_name, data_type, is_nullable, column_default
+  FROM information_schema.columns
+ WHERE table_schema = 'public' AND table_name = 'os_uvr_eligible_catalog'
+ ORDER BY ordinal_position;
+
+-- 3. Registros actuales en os_uvr_eligible_catalog + estado de dentar-pr y oftar-pr
+SELECT c.code, c.is_active AS catalog_active, c.product_role, c.domain_type,
+       e.is_active AS eligible_active, e.source_reference
+  FROM public.os_catalog c
+  LEFT JOIN public.os_uvr_eligible_catalog e ON e.catalog_code = c.code
+ WHERE c.code IN ('dentar-pr', 'oftar-pr') OR e.catalog_code IS NOT NULL
+ ORDER BY c.code;
+
+-- 4. Valoraciones históricas legacy (os_uvr_valuation) por catálogo
+SELECT c.code AS catalog_code, count(v.id) AS legacy_valuations
+  FROM public.os_uvr_valuation v
+  JOIN public.os_catalog_item i ON i.id = v.service_item_id
+  JOIN public.os_catalog c ON c.id = i.catalog_id
+ GROUP BY c.code
+ ORDER BY c.code;
+
+-- 5. Valoraciones transversales U7-B y vínculos os_prestacion_codigo (incl. no elegibles)
+SELECT pc.catalog_code,
+       COALESCE(e.is_active, FALSE) AS catalog_eligible,
+       pc.review_status,
+       count(DISTINCT pc.prestacion_id) AS prestaciones_count,
+       count(DISTINCT pv.id) AS transversal_valuations
+  FROM public.os_prestacion_codigo pc
+  LEFT JOIN public.os_uvr_eligible_catalog e ON e.catalog_code = pc.catalog_code
+  LEFT JOIN public.os_uvr_prestacion_valuation pv ON pv.prestacion_id = pc.prestacion_id
+ GROUP BY pc.catalog_code, e.is_active, pc.review_status
+ ORDER BY pc.catalog_code, pc.review_status;
+
+-- 6. Permisos efectivos de roles de aplicación sobre os_uvr_eligible_catalog y vistas UVR
+SELECT grantee, table_name, privilege_type
+  FROM information_schema.role_table_grants
+ WHERE table_schema = 'public'
+   AND table_name IN ('os_uvr_eligible_catalog', 'os_uvr_valuation', 'v_os_uvr_prestacion_public')
+   AND grantee IN ('origen_med', 'origen_admin', 'origen_api', 'PUBLIC')
+ ORDER BY table_name, grantee, privilege_type;
+
+ROLLBACK;
+```
+
