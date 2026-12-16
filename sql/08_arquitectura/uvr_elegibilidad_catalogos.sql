@@ -94,14 +94,16 @@ BEGIN
                   SELECT conv.currency,
                          ROUND(t.total_uvr * conv.uvr_value, 2) AS importe_referencial
                     FROM public.os_uvr_conversion conv
-                   WHERE conv.review_status = 'approved'
-                     AND (conv.valid_to IS NULL OR conv.valid_to >= CURRENT_DATE)
-                   ORDER BY conv.valid_from DESC NULLS LAST, conv.id DESC
+                   WHERE conv.review_status IN ('approved', 'published')
+                     AND (conv.period_start IS NULL OR conv.period_start <= CURRENT_DATE)
+                     AND (conv.period_end IS NULL OR conv.period_end >= CURRENT_DATE)
+                   ORDER BY CASE WHEN conv.review_status = 'published' THEN 1 ELSE 0 END DESC,
+                            conv.period_start DESC NULLS LAST,
+                            conv.id DESC
                    LIMIT 1
               ) money ON TRUE
-             WHERE t.review_status = 'approved'
+             WHERE t.review_status = 'published'
                AND t.published_at IS NOT NULL
-               AND (t.valid_to IS NULL OR t.valid_to >= CURRENT_DATE)
         $view$;
     END IF;
 END $$;
