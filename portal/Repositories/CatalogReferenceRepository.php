@@ -61,42 +61,68 @@ final class CatalogReferenceRepository
     }
 
     /**
-     * Catálogos sobre los que se puede proponer valoración UVR.
+     * Catálogos elegibles para valoración UVR según `public.os_uvr_eligible_catalog`.
      *
-     * La decisión U7.7 excluye diagnósticos, medicamentos, insumos y
-     * terminologías: no reciben UVR por el solo hecho de existir. Se conserva
-     * `dentar-dx` y `oftar-dx` fuera del selector y se excluyen los códigos de
-     * terminología y de insumos. Las familias quedan fuera por `product_role`.
+     * Fuente única de verdad compartida entre la vista de Catálogos editables,
+     * el selector de Propuestas y la validación de backend.
+     *
+     * @return list<array{code: string, name: string, short_name: string}>
+     */
+    public static function uvrEligibleCatalogs(): array
+    {
+        try {
+            $statement = PortalDatabase::connection()->query(
+                'SELECT c.code, c.name, c.short_name
+                   FROM public.os_catalog c
+                   JOIN public.os_uvr_eligible_catalog e
+                     ON e.catalog_code = c.code
+                    AND e.is_active = TRUE
+                  WHERE c.is_active = TRUE
+                    AND c.product_role = \'catalog\'
+                  ORDER BY c.name, c.code'
+            );
+
+            return self::mapRows($statement->fetchAll());
+        } catch (PDOException) {
+            throw new RepositoryException('catalog_reference_unavailable');
+        }
+    }
+
+    /**
+     * Alias compatible hacia `uvrEligibleCatalogs()`.
      *
      * @return list<array{code: string, name: string, short_name: string}>
      */
     public static function uvrCatalogs(): array
     {
-        $excluded = [
-            'dentar-dx', 'oftar-dx', 'cie10', 'anmat', 'snomed', 'loinc', 'insumos',
-            'nomenclador-oftalmologico-cao-ar', 'nomenclador-oftalmologico-regional-ar',
-        ];
-        $params = [];
-        $placeholders = [];
+        return self::uvrEligibleCatalogs();
+    }
 
-        foreach ($excluded as $index => $code) {
-            $key = ':excluded_' . $index;
-            $params[$key] = $code;
-            $placeholders[] = $key;
+    /**
+     * Verifica individualmente si un catálogo está habilitado para UVR en BD.
+     */
+    public static function isUvrEligible(string $code): bool
+    {
+        $code = trim($code);
+        if ($code === '' || preg_match('/^[a-z0-9][a-z0-9-]{1,49}$/', $code) !== 1) {
+            return false;
         }
 
         try {
             $statement = PortalDatabase::connection()->prepare(
-                'SELECT code, name, short_name
-                   FROM public.os_catalog
-                  WHERE is_active = true
-                    AND product_role = \'catalog\'
-                    AND code NOT IN (' . implode(', ', $placeholders) . ')
-                  ORDER BY name, code'
+                'SELECT 1
+                   FROM public.os_catalog c
+                   JOIN public.os_uvr_eligible_catalog e
+                     ON e.catalog_code = c.code
+                    AND e.is_active = TRUE
+                  WHERE c.code = :code
+                    AND c.is_active = TRUE
+                    AND c.product_role = \'catalog\'
+                  LIMIT 1'
             );
-            $statement->execute($params);
+            $statement->execute([':code' => $code]);
 
-            return self::mapRows($statement->fetchAll());
+            return $statement->fetchColumn() !== false;
         } catch (PDOException) {
             throw new RepositoryException('catalog_reference_unavailable');
         }

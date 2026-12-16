@@ -163,7 +163,7 @@ final class UvrGovernanceService
         $visible = $this->requireAnyCatalog($actor, 'edit_draft', 'catalog.edit_draft');
         $catalogs = [];
 
-        foreach (CatalogReferenceRepository::all() as $catalog) {
+        foreach (CatalogReferenceRepository::uvrCatalogs() as $catalog) {
             if (in_array((string) ($catalog['code'] ?? ''), $visible, true)) {
                 $catalogs[] = $catalog;
             }
@@ -240,35 +240,12 @@ final class UvrGovernanceService
             }
         }
 
-        // Fallback legacy: si el catálogo histórico aún existe y el actor tiene
-        // acceso, se mantiene visible aunque el dato de product_role cambie.
-        if ($catalogs === []
-            && CatalogReferenceRepository::exists(self::LEGACY_CATALOG_CODE)
-            && $this->canAccess($actor, self::LEGACY_CATALOG_CODE, 'view')
-        ) {
-            foreach (CatalogReferenceRepository::all() as $catalog) {
-                if ($catalog['code'] === self::LEGACY_CATALOG_CODE) {
-                    return [$catalog];
-                }
-            }
-        }
-
         return $catalogs;
     }
 
     private function isUvrCatalog(string $code): bool
     {
-        if ($code === self::LEGACY_CATALOG_CODE) {
-            return true;
-        }
-
-        foreach (CatalogReferenceRepository::uvrCatalogs() as $catalog) {
-            if ($catalog['code'] === $code) {
-                return true;
-            }
-        }
-
-        return false;
+        return CatalogReferenceRepository::isUvrEligible($code);
     }
 
     /** @param array<string, mixed> $actor @return list<array<string, mixed>> */
@@ -293,7 +270,7 @@ final class UvrGovernanceService
         $catalogCode = $this->inputCatalog($input);
         $this->require($actor, 'catalog.propose', 'propose', $catalogCode);
 
-        if ($catalogCode === '' || !CatalogReferenceRepository::exists($catalogCode)) {
+        if ($catalogCode === '' || !$this->isUvrCatalog($catalogCode)) {
             throw new UvrGovernanceException('uvr_catalog_unavailable');
         }
 
@@ -362,7 +339,7 @@ final class UvrGovernanceService
                 'methodology' => $methodology,
             ];
         } else {
-            if ($methodology === '' || !$this->isUvrCatalog($catalogCode)) {
+            if ($methodology === '') {
                 throw new UvrGovernanceException('uvr_catalog_unavailable');
             }
         }
@@ -508,7 +485,11 @@ final class UvrGovernanceService
             throw new UvrGovernanceException('uvr_proposal_not_found');
         }
 
-        $this->require($actor, 'catalog.approve', 'approve', $this->proposalCatalog($proposal));
+        $proposalCatalog = $this->proposalCatalog($proposal);
+        $this->require($actor, 'catalog.approve', 'approve', $proposalCatalog);
+        if (!$this->isUvrCatalog($proposalCatalog)) {
+            throw new UvrGovernanceException('uvr_catalog_unavailable');
+        }
         $evidence = $this->text($input['evidence_reference'] ?? null, 2000);
 
         if ($evidence === '') {
@@ -578,6 +559,17 @@ final class UvrGovernanceService
 
         if (!$this->canAccessAny($actor, $catalogCodes, 'publish')) {
             throw new UvrGovernanceException('uvr_grant_denied');
+        }
+
+        $hasEligible = false;
+        foreach ($catalogCodes as $code) {
+            if ($this->isUvrCatalog((string) $code)) {
+                $hasEligible = true;
+                break;
+            }
+        }
+        if (!$hasEligible) {
+            throw new UvrGovernanceException('uvr_catalog_unavailable');
         }
 
         if ($prestacion === null) {

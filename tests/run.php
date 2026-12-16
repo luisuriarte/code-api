@@ -233,8 +233,8 @@ $sqlFiles = array_values(array_filter(
         && !str_contains(basename($f), 'correccion_')
 ));
 $check(
-    count($sqlFiles) === 17,
-    'Deben existir diecisiete artefactos SQL propuestos (Fases 3, 5, 8, 10, 11, gestión UVR, gestión de catálogos, categorías clínicas, U7-B, publicación legacy y CRUD auditable de relaciones).'
+    count($sqlFiles) === 18,
+    'Deben existir dieciocho artefactos SQL propuestos (Fases 3, 5, 8, 10, 11, gestión UVR, elegibilidad UVR, gestión de catálogos, categorías clínicas, U7-B, publicación legacy y CRUD auditable de relaciones).'
 );
 foreach ($sqlFiles as $file) {
     $sql = (string) file_get_contents($file);
@@ -386,12 +386,16 @@ $check(
     str_contains($u7CatalogRepo, 'function uvrCatalogs()'),
     'Debe existir el listado gobernado de catálogos UVR.'
 );
+$uvrEligibilitySql = (string) file_get_contents($root . '/sql/08_arquitectura/uvr_elegibilidad_catalogos.sql');
 $check(
-    str_contains($u7CatalogRepo, "'dentar-dx'") && str_contains($u7CatalogRepo, 'product_role ='),
-    'El selector UVR debe excluir diagnósticos y catálogos no prestacionales.'
+    str_contains($u7CatalogRepo, 'JOIN public.os_uvr_eligible_catalog')
+        && str_contains($u7CatalogRepo, 'product_role =')
+        && !str_contains($uvrEligibilitySql, "'dentar-dx'"),
+    'El selector UVR debe excluir diagnósticos y catálogos no prestacionales mediante os_uvr_eligible_catalog.'
 );
 $check(
-    str_contains($u7CatalogRepo, "'oftar-dx'"),
+    str_contains($u7CatalogRepo, 'JOIN public.os_uvr_eligible_catalog')
+        && !str_contains($uvrEligibilitySql, "'oftar-dx'"),
     'El selector UVR debe excluir también oftar-dx por ser un catálogo de diagnósticos.'
 );
 $u7ProposalViewSource = (string) file_get_contents($root . '/portal/Views/admin/uvr/proposals.php');
@@ -3588,9 +3592,12 @@ $check(
     'El repositorio debe admitir ambos nomencladores en la whitelist.'
 );
 $catalogRefSource = (string) file_get_contents($root . '/portal/Repositories/CatalogReferenceRepository.php');
+$uvrEligibilityMigration = (string) file_get_contents($root . '/sql/08_arquitectura/uvr_elegibilidad_catalogos.sql');
 $check(
-    str_contains($catalogRefSource, "'nomenclador-oftalmologico-cao-ar'")
-        && str_contains($catalogRefSource, "'nomenclador-oftalmologico-regional-ar'"),
+    str_contains($catalogRefSource, 'JOIN public.os_uvr_eligible_catalog')
+        && !str_contains($uvrEligibilityMigration, "'nomenclador-oftalmologico-cao-ar'")
+        && !str_contains($uvrEligibilityMigration, "'nomenclador-oftalmologico-regional-ar'")
+        && !str_contains($uvrEligibilityMigration, "'nomenclador-odontologico-ar'"),
     'Los nomencladores de origen deben quedar fuera del selector UVR.'
 );
 $browseSource = (string) file_get_contents($root . '/portal/Views/browse.php');
@@ -7407,6 +7414,52 @@ $check(
 $check(
     is_file($root . '/docs/audit/implementacion-seo-fase-1-2.md'),
     'SEO: la implementación de Fase 1 y 2 debe estar documentada.'
+);
+
+// ---------------------------------------------------------------------------
+// Elegibilidad centralizada UVR (os_uvr_eligible_catalog).
+// ---------------------------------------------------------------------------
+$uvrRefSource = (string) file_get_contents($root . '/portal/Repositories/CatalogReferenceRepository.php');
+$uvrGovSource = (string) file_get_contents($root . '/portal/Admin/UvrGovernanceService.php');
+$uvrRepoSource = (string) file_get_contents($root . '/portal/Repositories/UvrRepository.php');
+$uvrMigSql = (string) file_get_contents($root . '/sql/08_arquitectura/uvr_elegibilidad_catalogos.sql');
+
+$check(
+    str_contains($uvrRefSource, 'function uvrEligibleCatalogs()')
+        && str_contains($uvrRefSource, 'function isUvrEligible(string $code): bool')
+        && str_contains($uvrRefSource, 'JOIN public.os_uvr_eligible_catalog')
+        && !str_contains($uvrRefSource, '$excluded = ['),
+    'UVR-ELIG-01: CatalogReferenceRepository centraliza elegibilidad en os_uvr_eligible_catalog sin lista negra hardcodeada.'
+);
+$check(
+    str_contains($uvrGovSource, "editableCatalogs(array \$actor): array\n    {\n        \$visible = \$this->requireAnyCatalog(\$actor, 'edit_draft', 'catalog.edit_draft');\n        \$catalogs = [];\n\n        foreach (CatalogReferenceRepository::uvrCatalogs()")
+        || str_contains(str_replace("\r\n", "\n", $uvrGovSource), "editableCatalogs(array \$actor): array\n    {\n        \$visible = \$this->requireAnyCatalog(\$actor, 'edit_draft', 'catalog.edit_draft');\n        \$catalogs = [];\n\n        foreach (CatalogReferenceRepository::uvrCatalogs()"),
+    'UVR-ELIG-02: editableCatalogs() usa CatalogReferenceRepository::uvrCatalogs() igual que proposalCatalogs().'
+);
+$check(
+    str_contains($uvrGovSource, 'CatalogReferenceRepository::isUvrEligible($code)')
+        && substr_count($uvrGovSource, '$this->isUvrCatalog(') >= 3
+        && !str_contains($uvrGovSource, 'if ($code === self::LEGACY_CATALOG_CODE)'),
+    'UVR-ELIG-03: propose(), decide() y publish() validan elegibilidad UVR sin bypass legacy.'
+);
+$check(
+    str_contains($uvrRepoSource, 'JOIN public.os_uvr_eligible_catalog'),
+    'UVR-ELIG-04: UvrRepository::linkedPrestaciones() exige catálogo elegible en U7-B.'
+);
+$check(
+    str_contains($uvrMigSql, "IN ('dentar-pr', 'oftar-pr')")
+        && !str_contains($uvrMigSql, "'dentar-dx'")
+        && !str_contains($uvrMigSql, "'oftar-dx'")
+        && !str_contains($uvrMigSql, 'DROP TABLE')
+        && !str_contains($uvrMigSql, 'TRUNCATE')
+        && str_contains($uvrMigSql, 'GRANT SELECT ON TABLE public.os_uvr_eligible_catalog TO origen_med')
+        && str_contains($uvrMigSql, 'CREATE OR REPLACE VIEW public.v_os_uvr_prestacion_public')
+        && str_contains($uvrMigSql, 'trg_os_uvr_prestacion_valuation_eligible'),
+    'UVR-ELIG-05: la migración SQL es aditiva, habilita solo dentar-pr y oftar-pr, y protege U7-B y permisos.'
+);
+$check(
+    is_file($root . '/docs/audit/implementacion-elegibilidad-catalogos-uvr.md'),
+    'UVR-ELIG-06: el informe de implementación y pruebas debe estar documentado.'
 );
 
 // Resultado.

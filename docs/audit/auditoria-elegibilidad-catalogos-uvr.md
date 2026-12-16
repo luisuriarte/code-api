@@ -2,7 +2,7 @@
 
 **Proyecto:** Origen Salud (`code-api`)  
 **Fecha:** 2026-12-16  
-**Estado:** FASE 1 completada (solo auditoría y documentación; sin cambios de código, sin migraciones ni modificaciones en base de datos).
+**Estado:** FASE 1–3 implementadas en el repositorio local (ver informe en [`docs/audit/implementacion-elegibilidad-catalogos-uvr.md`](implementacion-elegibilidad-catalogos-uvr.md)). Despliegue en producción (VPS) pendiente de backup y autorización expresa.
 
 ---
 

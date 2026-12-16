@@ -129,6 +129,9 @@ final class UvrRepository
                     pc.id AS link_id, pc.correspondence_type, pc.review_status
                FROM public.os_prestacion_codigo pc
                JOIN public.os_prestacion p ON p.id = pc.prestacion_id
+               JOIN public.os_uvr_eligible_catalog e
+                 ON e.catalog_code = pc.catalog_code
+                AND e.is_active = TRUE
               WHERE pc.catalog_code = :catalog
                 AND pc.item_id = :item
                 AND pc.review_status IN (\'approved\', \'deprecated\')
