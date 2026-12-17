@@ -41,10 +41,10 @@
 ## 4. Estrategia batch para evitar consultas N+1 (Fase 3)
 
 - **Requisitos obligatorios:**
-  1. Evitar consultas N+1 (ningún loop que dispare queries por cada ítem listado).
-  2. Resolver equivalencias aprobadas y vigentes por lotes (`IN (...)`).
-  3. Resolver UVR publicada y vigente por lotes (`IN (...)`).
-  4. Medir las consultas SQL reales ejecutadas durante las pruebas de implementación y documentar el número efectivo obtenido tras implementar y probar (sin asumir ni fijar de antemano un conteo teórico).
+  1. Ausencia de consultas N+1 (ningún loop que dispare queries por cada ítem listado).
+  2. Consultas batch para equivalencias aprobadas y vigentes (`IN (...)`).
+  3. Consultas batch para UVR publicada y vigente (`IN (...)`).
+  4. Medición de consultas reales y pruebas de rendimiento con datos representativos, documentando el número efectivo de queries tras implementar y probar (sin asumir ni fijar de antemano un máximo arbitrario).
 
 ---
 

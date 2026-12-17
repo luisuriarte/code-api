@@ -51,13 +51,14 @@ Cada mecanismo posee tablas, campos de revisión y máquinas de estado propias:
 - **`rejected`:** excluido de exposición pública y propagación.
 - **`narrower` / `broader` / `related`:** no asumen equivalencia 1:1 ni habilitan propagación automática.
 
-### Seis requisitos obligatorios para habilitar resolución UVR
-1. Relación aprobada (`approved`).
-2. Relación vigente (no `deprecated`, no `retired`).
-3. Tipo de correspondencia compatible (`corresponding`, `equivalent` o `referencia_literal` validada).
-4. Prestación canónica activa.
-5. Catálogo elegible en `public.os_uvr_eligible_catalog`.
-6. Valoración efectivamente publicada (`published`) y vigente.
+### Cinco requisitos obligatorios para resolver UVR desde un código externo
+1. Correspondencia aprobada y vigente (`approved`).
+2. Tipo de correspondencia compatible con resolución (`corresponding`, `equivalent` o `referencia_literal` validada).
+3. Prestación canónica activa.
+4. Catálogo elegible para UVR (`public.os_uvr_eligible_catalog`).
+5. Valoración efectivamente publicada (`published`) y vigente.
+
+*(Si el esquema real de producción en `origen_codes` no pudo verificarse desde el entorno local, la presencia efectiva de filas y tipos queda marcada como pendiente de verificación.)*
 
 ---
 
