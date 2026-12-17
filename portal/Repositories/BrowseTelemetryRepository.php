@@ -26,6 +26,8 @@ final class BrowseTelemetryRepository
 
     private const JSON_COLUMNS = ['filter_keys', 'catalog_codes', 'domain_codes'];
 
+    private const BOOL_COLUMNS = ['has_q', 'has_filters', 'cache_hit'];
+
     public function __construct(
         private readonly PDO $pdo,
         private readonly string $table = 'os_browse_telemetry.browse_event',
@@ -50,12 +52,27 @@ final class BrowseTelemetryRepository
         $columns = implode(', ', self::COLUMNS);
         $binds = [];
         $values = [];
+        $types = [];
         foreach (self::COLUMNS as $column) {
             $placeholder = ':' . $column;
-            $binds[] = in_array($column, self::JSON_COLUMNS, true) && $this->jsonb
+            $isJson = in_array($column, self::JSON_COLUMNS, true);
+            $binds[] = $isJson && $this->jsonb
                 ? 'CAST(' . $placeholder . ' AS jsonb)'
                 : $placeholder;
-            $values[$placeholder] = $event[$column];
+
+            $value = $event[$column];
+            if ($isJson) {
+                if (is_array($value)) {
+                    $value = json_encode(array_values($value), JSON_UNESCAPED_UNICODE);
+                } elseif ($value === null) {
+                    $value = '[]';
+                }
+            } elseif (in_array($column, self::BOOL_COLUMNS, true)) {
+                $value = (bool) $value;
+                $types[$placeholder] = PDO::PARAM_BOOL;
+            }
+
+            $values[$placeholder] = $value;
         }
 
         $sql = 'INSERT INTO ' . $this->table . ' (' . $columns . ') VALUES ('
@@ -64,7 +81,19 @@ final class BrowseTelemetryRepository
 
         try {
             $statement = $this->pdo->prepare($sql);
-            $statement->execute($values);
+            foreach ($values as $placeholder => $value) {
+                $type = $types[$placeholder] ?? null;
+                if ($type === PDO::PARAM_BOOL) {
+                    $statement->bindValue($placeholder, $value, PDO::PARAM_BOOL);
+                } elseif ($value === null) {
+                    $statement->bindValue($placeholder, null, PDO::PARAM_NULL);
+                } elseif (is_int($value)) {
+                    $statement->bindValue($placeholder, $value, PDO::PARAM_INT);
+                } else {
+                    $statement->bindValue($placeholder, $value, PDO::PARAM_STR);
+                }
+            }
+            $statement->execute();
 
             return $statement->rowCount() > 0;
         } catch (PDOException) {
