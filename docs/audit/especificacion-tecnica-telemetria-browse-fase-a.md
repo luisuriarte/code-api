@@ -1,25 +1,27 @@
 # Especificación técnica: telemetría Browse Fase A
 
+> Nota de cierre: las secciones 5 a 19 registran el análisis y las propuestas evaluadas durante Fase A. La sección final **“Especificación P1 aprobada para implementación”** constituye la decisión definitiva y prevalece sobre cualquier opción anterior (por ejemplo, cookies de telemetría, `session_key` persistente, `query_fingerprint` o ventanas fijas de deduplicación).
+
 ## 1. Resumen ejecutivo
 
 - **Objetivo:** definir una especificación técnica (no implementación) para medir utilización profesional del módulo Browse (`/{locale}/browse`) con telemetría mínima, verificable, privacy-first y compatible con la arquitectura actual.
 - **Base confirmada en código (HEAD):** Browse es público. Resuelve en backend PHP (`BrowseController` -> `BrowseService` -> `CatalogRepository` / `UvrPublicRepository`) contra PostgreSQL local vía `PortalDatabase` (PDO, `PORTAL_DB_*`, `statement_timeout`). No usa API pública; `/search` legacy sí usa `ApiClient`/`/v1/search` y está separado.
 - **Brecha principal:** no existe telemetría persistente de Browse (búsqueda/ficha/UVR/equivalencias/valores). Solo hay mecanismos técnicos no analíticos: cache en memoria 60s y rate limit por sesión en acción `browse` cuando hay `q`.
-- **Recomendación P0/P1:** instrumentar en backend (servicio/recorder/repositorio dedicado) eventos mínimos `browse.search_executed` y `browse.item_opened`, con dedupe, sin `q`, sin IP/UA crudos y sin bloquear respuestas. JS no es fuente de verdad.
-- **Privacidad:** prohibido persistir `q` o texto clínico libre. Registrar solo metadatos estructurados (catálogo, acción, resultado, IDs técnicos, canal, timestamps, identificadores seudonimizados solo si se aprueba).
+- **Recomendación P0/P1 (cerrada en la sección final):** instrumentar en backend (servicio/recorder/repositorio dedicado) cuatro eventos definitivos: `browse.search_executed`, `browse.search_rejected`, `browse.search_failed` y `browse.item_opened`, sin cookies persistentes ni identificadores de visitante; con dedupe técnico por operación, sin `q`, sin IP/UA crudos y sin bloquear respuestas. JS no es fuente de verdad.
+- **Privacidad:** prohibido persistir `q` o texto clínico libre. Registrar solo metadatos estructurados permitidos (catálogo, acción, resultado, IDs técnicos de operación/prestación, canal, timestamps). Sin `query_fingerprint`, sin cookies de telemetría y sin identificadores persistentes de búsqueda.
 - **Equivalencias:** el código público filtra `review_status='approved'` en mapeos/relaciones; no se observan validaciones de vigencia (`valid_from/valid_to`) ni de “destino activo/publicado” en consultas públicas. `os_prestacion_codigo` y `os_oftar_nomenclador_match` no son usados por Browse PHP.
-- **No se modificó código, SQL, configuración ni base de datos.** Solo se crea este documento.
+- **No se modificó código, SQL, configuración ni base de datos.** En esta revisión solo se actualiza este documento.
 
 ## 2. Estado del repositorio y commit
 
 | Campo | Valor |
 |---|---|
-| Fecha de análisis | 2026-12-17 (hora local observada en sesión: 10:19:45 -03:00) |
+| Fecha de análisis | 2026-12-17 (última verificación en cierre: 10:37:29 -03:00) |
 | Rama | `main` |
-| Tracking | `origin/main` (`## main...origin/main`) |
-| Commit analizado (HEAD) | `6d43ea06a48b0c16591b6a2bf210030761129bab` |
-| Mensaje HEAD | `docs: add technical audit documentation for Browse module and adoption telemetry` |
-| Working tree | Limpio al inicio y al cierre de esta tarea |
+| Tracking | `origin/main` (`## main...origin/main`; sin indicador `ahead`/`behind` en `git status -sb`) |
+| Commit analizado (HEAD) | `b8f95b55bde24eadf878a1ca8e48d327e732e619` |
+| Mensaje HEAD | `docs: add technical audit documentation for Browse telemetry Phase A` |
+| Working tree | Sin modificaciones locales al inicio; al cierre solo el documento Fase A actualizado |
 
 Referencias estratégicas revisadas: `docs/strategy/adopcion-profesional-uvr/metricas-adopcion.md`, `especificacion-tecnica-consulta-unificada.md`, `auditoria-busqueda-profesional.md`, `diseno-consulta-unificada.md`.
 
@@ -41,7 +43,7 @@ Referencias estratégicas revisadas: `docs/strategy/adopcion-profesional-uvr/met
 | Brecha equivalencias: sin vigencia/activo destino explícita | Ver sección 14 | Confirmado como brecha observable en código |
 
 **Discrepancias/precisiones:**
-- **Commit:** la auditoría anterior declara `68c2716...`; el HEAD actual `6d43ea0...` agrega ese documento. El código Browse inspeccionado coincide con la auditoría.
+- **Commit:** la auditoría anterior declara `68c2716...`; la primera versión de esta especificación usó `6d43ea0...` y el cierre usa HEAD `b8f95b5...` (que incorpora la especificación Fase A). El código Browse inspeccionado coincide con la auditoría en los tres estados.
 - **Precisión:** `os_customer.audit_log` no aparece integrado a Browse (confirmado por ausencia en código). Existencia/datos reales en DB siguen NO VERIFICABLES.
 - **Precisión:** el filtro `approved` existe; la ausencia de vigencia/activo en SQL público se confirma por falta de predicados en consultas de `CatalogRepository` (no prueba controles externos en DB).
 
@@ -88,7 +90,7 @@ flowchart TD
 - `RateLimiter` usa sesión PHP ya iniciada (`portal/bootstrap.php`): hay base técnica anónima, no identidad profesional.
 - Errores de repositorio se enmascaran como `RepositoryException`/`error_query`: la telemetría debe registrar solo códigos estables, nunca SQL.
 
-## 5. Taxonomía de eventos propuesta
+## 5. Taxonomía de eventos evaluada en Fase A (histórica; la taxonomía definitiva P1 está en la sección final)
 
 ### 5.1 Principios
 
@@ -125,7 +127,7 @@ flowchart TD
 - **UVR en P1:** propiedad `has_uvr/uvr_count` en `item_opened`; evento dedicado solo con interacción explícita.
 - **No contar:** refresh, retries JS, render de fragmentos que no implican nueva ejecución semántica.
 
-## 6. Modelo de sesiones anónimas
+## 6. Modelo de sesiones anónimas evaluado en Fase A (histórico; en P1 no se usan cookies ni visitantes persistentes)
 
 ### 6.1 Modelo recomendado
 
@@ -167,7 +169,7 @@ flowchart TD
 
 Reglas: no reutilizar un mismo identificador para categorías distintas; no inferir profesional por catálogo/especialidad/cuenta; no inferir adopción desde API keys; `os_admin` no aplica a Browse público.
 
-## 8. Política de privacidad
+## 8. Política de privacidad (base; completada por la sección P1 final)
 
 ### 8.1 Datos prohibidos
 `q`, texto libre de búsqueda, nombres, documentos, emails, teléfonos, direcciones, diagnósticos/datos clínicos de pacientes o ingresados en búsqueda, IP cruda, User-Agent crudo, cookies, tokens, API keys, secretos, payloads completos request/response.
@@ -189,7 +191,7 @@ Reglas: no reutilizar un mismo identificador para categorías distintas; no infe
 ### 8.3 Controles
 Allowlist de campos; descartar claves sensibles (`q`,`query`,`term`,`email`,`name`,`document`, etc.); pseudonimización con secreto server-side; separación lógica de auditoría admin/seguridad; acceso mínimo por rol; agregación para reporting.
 
-## 9. Política de retención
+## 9. Política de retención (propuesta Fase A; ajustada en la sección P1 final)
 
 | Dataset | Retención propuesta | Justificación | Estado |
 |---|---|---|---|
@@ -201,7 +203,7 @@ Allowlist de campos; descartar claves sensibles (`q`,`query`,`term`,`email`,`nam
 
 No implementar retención en esta fase.
 
-## 10. Modelo conceptual de almacenamiento
+## 10. Modelo conceptual de almacenamiento (propuesta Fase A; revisada en la sección P1 final)
 
 No DDL. Propuesta conceptual (separada de catálogos y de audit logs):
 
@@ -210,7 +212,7 @@ No DDL. Propuesta conceptual (separada de catálogos y de audit logs):
 
 Reglas: sin FK bloqueante a catálogos clínicos; sin payload libre; schema validado para `metadata_json`; índices conceptuales por fecha/evento/catálogo/item/sesión; partición mensual futura si volumen lo exige.
 
-## 11. Arquitectura de registro
+## 11. Arquitectura de registro (compatible con P1; confirmada en la sección final)
 
 ```mermaid
 flowchart LR
@@ -230,7 +232,7 @@ flowchart LR
 - **Fallo:** `try/catch`, timeout corto, fail-open, circuit breaker simple. Ningún fallo de telemetría bloquea búsqueda/detalle/UVR.
 - **Infra:** no colas/Redis/servicios externos en P1 sin justificación.
 
-## 12. Métricas y fórmulas de cálculo
+## 12. Métricas y fórmulas de cálculo (marco general; P1 final en la sección final)
 
 Fuente: `docs/strategy/adopcion-profesional-uvr/metricas-adopcion.md`.
 
@@ -269,7 +271,7 @@ Fuente: `docs/strategy/adopcion-profesional-uvr/metricas-adopcion.md`.
 ### 12.4 Gobernanza
 `os_governance_review/decision/request` solo para gobernanza/revisión. Nunca adopción Browse.
 
-## 13. Reglas de deduplicación
+## 13. Reglas de deduplicación (propuesta inicial; sustituida por la sección P1 final)
 
 | Caso | Regla |
 |---|---|
@@ -327,7 +329,7 @@ Fuente: `docs/strategy/adopcion-profesional-uvr/metricas-adopcion.md`.
 | B-07 | Telemetría bloqueante | Degrada Browse | P0 |
 | B-08 | Retención no aprobada | Riesgo compliance | P0 |
 
-## 16. Plan de pruebas
+## 16. Plan de pruebas (base; casos P1 definitivos en la sección final)
 
 | Caso | Esperado | Criterio aceptación |
 |---|---|---|
@@ -346,7 +348,7 @@ Fuente: `docs/strategy/adopcion-profesional-uvr/metricas-adopcion.md`.
 | Concurrencia | consistente | Sin pérdida/bloqueo |
 | Inyección en `q` | `q` no almacenado | Solo metadatos allowlisted |
 
-## 17. Priorización P0/P1/P2/P3
+## 17. Priorización P0/P1/P2/P3 (histórica; P1 definitivo en la sección final)
 
 - **P0 (bloqueantes):** prohibición técnica de `q`/texto libre + allowlist; modelo de identidad separado; retención/acceso aprobados; fail-open; diccionario canal/catálogos; regla anti-mezcla API/web/gobernanza.
 - **P1 (mínimo):** `search_executed` + `item_opened` backend; `request_id` + dedupe; `session_key` anónima seudónima o modo sin cookie; agregación diaria mínima.
@@ -362,7 +364,7 @@ Fuente: `docs/strategy/adopcion-profesional-uvr/metricas-adopcion.md`.
 5. Habilitar agregados/consultas P1.
 6. Revisión de privacidad antes de producción.
 
-## 19. Decisiones que requieren aprobación
+## 19. Decisiones que requieren aprobación (lista inicial; lista definitiva en la sección final)
 
 1. Cookie anónima separada (`origen_browse_sid`) vs modo sin cookie (sin recurrencia).
 2. Retención: 180 días detalle, 24-36 meses agregados (propuesta).
@@ -372,7 +374,7 @@ Fuente: `docs/strategy/adopcion-profesional-uvr/metricas-adopcion.md`.
 6. Registrar `cache_hit=true` (recomendado: sí).
 7. Incluir `error_query`/rate-limited como estados (recomendado: sí, separado).
 
-## 20. Conclusiones
+## 20. Conclusiones (a la fecha de la primera especificación; véase cierre P1 al final)
 
 - La auditoría anterior es mayormente correcta y se confirma en código actual; diferencia relevante: HEAD posterior (`6d43ea0`) por incorporación del doc auditado (`68c2716`).
 - Browse puede instrumentarse en backend sin cambiar arquitectura ni exponer DB al cliente.
@@ -417,3 +419,296 @@ flowchart TB
     T x-- no mezclar --x AL
     T x-- no mezclar --x GDB
 ```
+
+## Especificación P1 aprobada para implementación
+
+Esta sección cierra Fase A y prevalece sobre las alternativas evaluadas en secciones anteriores. P1 significa **instrumentación mínima de uso agregado de Browse**, no adopción profesional individual y no analítica de visitantes.
+
+### 1. Decisiones finales
+
+- Browse continúa siendo público; no se exige registro, autenticación, matrícula, especialidad ni organización.
+- No se implementan cookies de telemetría en P1. Quedan excluidos `origen_browse_sid` y cualquier identificador persistente de visitante.
+- No se implementa fingerprinting, seguimiento entre sitios, identificación probabilística, IP persistente ni User-Agent como identificador.
+- No se almacena `q`, texto libre, datos clínicos, información diagnóstica, datos personales innecesarios, tokens, contraseñas, claves API ni cookies de autenticación.
+- Se registran cuatro eventos backend únicamente: `browse.search_executed`, `browse.search_rejected`, `browse.search_failed` y `browse.item_opened`.
+- La fuente de verdad es el backend. JavaScript no registra eventos de negocio.
+- La arquitectura conceptual es `BrowseController -> BrowseService -> BrowseTelemetryRecorder -> Repositorio de telemetría`; si en implementación existe un componente equivalente, se usa ese componente sin imponer nombres nuevos.
+- El repositorio usa la infraestructura de conexión existente del portal (`PortalDatabase`), con una estructura de telemetría independiente; no usa la API pública.
+- La telemetría es fail-open: si falla, Browse sigue funcionando con normalidad.
+- P1 mide eventos/operaciones agregadas; no mide usuarios únicos, visitantes recurrentes ni profesionales identificados.
+
+### 2. Eventos definitivos
+
+| Evento | Finalidad | Momento exacto de generación | Categoría |
+|---|---|---|---|
+| `browse.search_executed` | Medir búsquedas efectivamente procesadas por backend, con o sin resultados | Después de superar normalización y validaciones previas, y después de obtener el resultado del repositorio o de la caché interna, inmediatamente antes de devolver la respuesta de `BrowseService::search()` | Operación ejecutada |
+| `browse.search_rejected` | Medir solicitudes rechazadas antes de ejecutar búsqueda | En el punto exacto donde `BrowseService::search()` decide no continuar por validación, configuración o límite, antes de consultar repositorio/caché | Solicitud rechazada |
+| `browse.search_failed` | Medir búsquedas intentadas que no pudieron completarse por error técnico | Cuando se ha intentado ejecutar la búsqueda y ocurre una excepción/error que impide completarla, antes de devolver el resultado controlado | Operación fallida |
+| `browse.item_opened` | Medir apertura efectiva de una ficha de prestación | Después de que `BrowseService::detail()` resuelve un item existente y completa sus secciones/UVR pública, antes de devolver la respuesta | Operación ejecutada |
+
+Reglas semánticas:
+
+- `search_executed` incluye `outcome=ok` con resultados y `outcome=no_results` sin resultados.
+- `search_rejected` no se contabiliza nunca como búsqueda ejecutada.
+- `search_failed` no se contabiliza nunca como búsqueda ejecutada ni como rechazo de validación.
+- `item_opened` solo se genera si la ficha existe y se resolvió efectivamente. Las fichas inexistente/inválidas no generan evento P1.
+- Una búsqueda servida desde caché cuenta como `search_executed` con `cache_hit=true`: hubo una operación de consulta del usuario, aunque no se ejecutara SQL nuevo.
+- El rate limit actual de `BrowseService` devuelve un código genérico `error_query`; en la futura instrumentación debe clasificarse en el punto de decisión como `search_rejected` con `reason_code=rate_limited`, no inferirse del texto genérico devuelto a la vista.
+
+Códigos controlados iniciales propuestos:
+
+- `reason_code` para rechazos: `invalid_domain`, `invalid_catalog`, `invalid_combination`, `not_configured`, `rate_limited`.
+- `error_code` para fallos: `error_query` o código estable equivalente definido en implementación.
+- `outcome`: `ok`, `no_results`, `rejected`, `failed`, `opened`.
+
+No se registran mensajes de excepción, SQL, stack traces ni textos de error provenientes de PostgreSQL o PHP.
+
+### 3. Campos permitidos
+
+Campos comunes permitidos:
+
+| Campo | Uso | Justificación |
+|---|---|---|
+| `event_id` | Identificador técnico del evento | Idempotencia administrativa e integridad del registro; no identifica visitantes |
+| `event_name` | Tipo de evento | Diferencia ejecutado/rechazado/fallido/ficha |
+| `event_version` | Versión del esquema | Evolución controlada sin romper métricas |
+| `occurred_at_utc` | Fecha/hora UTC | Evolución temporal y agregados |
+| `channel` | Valor fijo `web_browse` | Separa Browse de API, admin y gobernanza |
+| `request_id` | Identificador efímero por solicitud HTTP | Deduplicación técnica de reintentos dentro de una misma operación |
+| `operation_id` | Identificador efímero por operación backend | Distinción entre operaciones dentro de una misma solicitud |
+| `locale` | Idioma solicitado | Contexto estructural de consulta |
+| `outcome` | Resultado controlado | Cálculo de ejecutadas/vacías/rechazadas/fallidas/abiertas |
+
+Campos permitidos para búsqueda:
+
+| Campo | Uso | Justificación |
+|---|---|---|
+| `has_q` | Booleano que indica si existió término de búsqueda | Mide uso de búsqueda por texto sin registrar texto |
+| `has_filters` | Booleano | Mide uso de filtros sin registrar valores |
+| `filter_keys[]` | Nombres de filtros normalizados | Mide qué tipos de filtro se usan; nunca valores |
+| `catalog_codes[]` | Códigos de catálogo permitidos | Distribución DENTAR/OFTAR/nomencladores |
+| `domain_codes[]` | Códigos de dominio permitidos | Solo cuando corresponda y estén en whitelist |
+| `result_count` | Entero con cantidad devuelta | Distingue resultados/vacío sin texto |
+| `page` | Entero | Contexto de paginación; no contenido |
+| `limit` | Entero dentro de límites permitidos | Contexto técnico |
+| `cache_hit` | Booleano | Distingue operación servida desde caché |
+| `reason_code` | Código controlado de rechazo | Solo en `search_rejected` |
+| `error_code` | Código controlado de fallo | Solo en `search_failed` |
+
+Campos permitidos para ficha:
+
+| Campo | Uso | Justificación |
+|---|---|---|
+| `item_key` | Identificador técnico normalizado de prestación | Prestaciones consultadas; se deriva de claves normalizadas existentes, no de texto libre |
+| `catalog_code` | Catálogo resuelto | Distribución por catálogo |
+| `domain_code` | Dominio resuelto, si aplica | Contexto estructurado |
+| `source_type` | Tipo de fuente ya normalizada por repositorio | Contexto técnico agregado |
+
+`request_id` y `operation_id` son valores efímeros: sirven solo para correlacionar reintentos técnicos de una misma operación. No se persisten como identificadores de visitante, no se reutilizan entre solicitudes y no se usan para medir usuarios ni recurrencia.
+
+### 4. Campos prohibidos
+
+Prohibido en P1, sin excepción:
+
+- `q`, `query`, `term`, texto libre de búsqueda y cualquier derivado del texto de búsqueda.
+- `query_fingerprint`, hashes de parámetros de búsqueda, hashes de `q` o identificadores estables derivados de consultas.
+- Nombres, documentos, emails, teléfonos, direcciones.
+- Diagnósticos, datos clínicos de pacientes o datos clínicos introducidos en búsqueda.
+- IP cruda o persistente; User-Agent crudo.
+- Cookies, cookies de autenticación, tokens, contraseñas, claves API, secretos.
+- URL completa o `request_uri` sin sanear (puede contener `q`).
+- Mensajes de error crudos, excepciones, SQL, stack traces.
+- Valores libres de filtros.
+- `session_key`, identificador de sesión persistente, identificador de visitante, profesional, usuario u organización.
+- Cualquier campo no incluido explícitamente en la lista permitida.
+
+El recorder debe rechazar o descartar campos no autorizados antes de persistir. No debe recibir texto libre.
+
+### 5. Arquitectura propuesta
+
+```mermaid
+flowchart LR
+    C[BrowseController] --> S[BrowseService]
+    S --> O1[search / detail operation]
+    O1 --> E{Resultado backend}
+    E -->|ejecutada| R[BrowseTelemetryRecorder]
+    E -->|rechazada| R
+    E -->|fallida| R
+    R --> V[Validación allowlist + rechazo de texto libre]
+    V --> TR[Repositorio de telemetría]
+    TR --> DB[(Almacén separado)]
+    R -. fallo .-> LOG[Log técnico sin PII]
+    R -. fail-open .-> S
+```
+
+Compatibilidad con código real:
+
+- `BrowseController` ya recibe y normaliza parámetros (`q/domain/catalog/filters/page/focus/tab/fragment`) y decide vista/fragmento.
+- `BrowseService::search()` contiene los puntos reales de validación, rate limit, caché, ejecución y error; es el lugar correcto para `search_executed`, `search_rejected` y `search_failed`.
+- `BrowseService::detail()` contiene el punto real donde el item existe y se resuelve; es el lugar correcto para `item_opened`.
+- No existe actualmente un recorder ni repositorio de telemetría; se proponen como componentes nuevos en futura implementación.
+- `PortalDatabase` ya provee conexión PDO con timeout; el repositorio de telemetría debe usar la infraestructura existente con privilegios separados sobre el almacén de telemetría.
+- No se usa `ApiClient`, `/v1/*`, `/fhir/*` ni ningún servicio externo.
+- No se acopla a tablas funcionales de catálogos, prestaciones, UVR ni a `os_admin.audit_log` / `os_customer.audit_log`.
+- No se introducen Redis, colas ni servicios externos en P1 sin justificación técnica demostrable; la escritura directa best-effort es suficiente para el mínimo inicial.
+
+Comportamiento del recorder:
+
+- Recibe solo estructuras permitidas.
+- Valida lista blanca de eventos y campos.
+- Rechaza texto libre y campos sensibles.
+- Dedupe técnico por `event_name + request_id + operation_id`.
+- Persiste de forma append-only.
+- Nunca lanza excepciones hacia `BrowseService`.
+- Registra fallos internos solo como log técnico mínimo sin PII.
+- Mantiene separación de responsabilidades: `BrowseService` decide qué ocurrió; recorder valida y persiste; repositorio solo escribe.
+
+### 6. Deduplicación
+
+P1 no usa ventanas fijas de 30 minutos, cookies ni fingerprinting para deduplicar.
+
+| Situación | Tratamiento P1 |
+|---|---|
+| Solicitud HTTP | Cada solicitud tiene `request_id` efímero. No identifica persona ni visita recurrente. |
+| Operación backend | Cada operación ejecutada por el servicio tiene `operation_id` efímero. Un `request_id` puede contener varias operaciones. |
+| Reintento técnico interno | Si el mismo `event_name + request_id + operation_id` se emite más de una vez, se persiste una sola vez. |
+| Recarga de página | Nueva solicitud HTTP, nuevo `request_id`: cuenta como nueva operación. No se suprime por ventana temporal. |
+| Navegación directa a ficha | Cuenta como `item_opened` si la ficha se resolvió. |
+| Fragmento `results`/`detail` | Cuenta solo si el backend ejecutó la operación correspondiente. No se inventa una interacción humana adicional. |
+| Fallo y reintento del recorder | El repositorio usa idempotencia por `event_id`/clave técnica de operación para no duplicar. |
+| Refresh automático/reintento JS | No se dedupe por identidad de visitante; solo por operación técnica ya registrada. Si es una solicitud nueva, cuenta como nueva operación. |
+
+Qué se cuenta:
+
+- Una operación backend confirmada por evento, deduplicada técnicamente.
+
+Qué no se cuenta:
+
+- Solicitudes rechazadas dentro de `search_executed`.
+- Errores técnicos dentro de `search_executed`.
+- Reintentos internos duplicados de la misma operación.
+- Usuarios, visitantes, profesionales ni organizaciones.
+
+Limitación: P1 mide operaciones, no personas ni interacciones humanas únicas. Una recarga legítima cuenta como operación nueva; una sola persona puede generar muchas operaciones y muchas personas pueden compartir navegador. Esto debe declararse en todo reporte.
+
+### 7. Privacidad
+
+- Minimización por lista permitida; cualquier dato no autorizado se descarta antes de persistir.
+- No se registra `q`, texto clínico, diagnósticos, datos personales ni valores libres de filtros.
+- No se registran IP, User-Agent, cookies, tokens ni secretos.
+- No se usan cookies de telemetría, fingerprinting, hashes de búsqueda ni identificadores persistentes de visitante.
+- `request_id`/`operation_id` son efímeros y no sirven para seguimiento entre solicitudes.
+- No se crean perfiles profesionales ni se vincula Browse con identidad civil, matrícula, especialidad u organización en P1.
+- El almacén de telemetría debe ser lógicamente separado de catálogos, UVR, auditoría de seguridad y gobernanza.
+- El acceso a eventos detallados debe estar restringido a roles operativos autorizados; el reporting usa agregados sin datos individuales.
+- La telemetría no debe incluir consentimiento ni preferencias personales en P1 porque no identifica personas.
+
+### 8. Retención propuesta
+
+Hipótesis iniciales, pendientes de aprobación formal:
+
+| Clase | Retención propuesta | Finalidad |
+|---|---:|---|
+| Eventos detallados de Browse | Hasta 180 días | Depuración, verificación de métricas y Tendencias de corto plazo |
+| Métricas agregadas | Hasta 24 meses | Evolución temporal y reportes agregados |
+| Logs técnicos de fallo de telemetría | 30-90 días | Diagnóstico operativo sin PII |
+
+Reglas:
+
+- La política de eventos operativos de Browse no se aplica automáticamente a logs de seguridad ni registros administrativos.
+- `os_admin.audit_log` y `os_customer.audit_log` conservan sus propias políticas y finalidades; no se reutilizan como telemetría de producto.
+- La gobernanza (`os_governance_*`) conserva su finalidad de revisión/aprobación.
+- Al vencer retención: eliminar eventos detallados o anonimizarlos de forma irreversible; conservar solo agregados ya calculados si fueron aprobados.
+- Los agregados no deben permitir reconstruir eventos individuales ni patrones de búsqueda derivados de texto.
+- Debe auditarse el acceso a eventos detallados: quién consulta, cuándo y para qué finalidad operativa.
+
+### 9. Métricas disponibles en P1
+
+| Métrica | Fórmula sobre eventos P1 | Límite de interpretación |
+|---|---|---|
+| Búsquedas ejecutadas | `count(browse.search_executed)` dedup por operación | Incluye con y sin resultados; no cuenta rechazos ni fallos |
+| Búsquedas con resultados | `count(search_executed where outcome='ok' and result_count>0)` | No implica usuario ni profesional |
+| Búsquedas sin resultados | `count(search_executed where outcome='no_results')` | No revela qué se buscó |
+| Solicitudes rechazadas | `count(browse.search_rejected)` por `reason_code` | No son consultas efectivas |
+| Búsquedas fallidas | `count(browse.search_failed)` por `error_code` | No son consultas efectivas ni rechazos de validación |
+| Aperturas de ficha | `count(browse.item_opened)` dedup por operación | Operaciones de ficha, no personas |
+| Prestaciones consultadas | `count(distinct item_key)` en `item_opened` | Indica catálogo/prestación consultada, no profesional |
+| Catálogos consultados | `count(distinct catalog_codes)` y distribución por código | Solo códigos permitidos |
+| Evolución temporal | Agrupar eventos por fecha/hora, canal y tipo | Series de operaciones |
+| Distribución por catálogo | `count(eventos) group by catalog_code` | No mezclar con API ni gobernanza |
+
+Distinciones obligatorias:
+
+- **Evento:** registro persistido de una operación backend.
+- **Operación:** acción ejecutada/rechazada/fallida dentro de `BrowseService`.
+- **Solicitud HTTP:** transporte que puede contener una o más operaciones.
+- **Métrica agregada:** resultado calculado a partir de eventos, sin identificar personas.
+
+No se definen usuarios únicos, visitantes recurrentes ni profesionales recurrentes en P1.
+
+### 10. Limitaciones
+
+- No se puede medir personas únicas ni recurrencia de visitantes.
+- No se puede afirmar adopción profesional individual.
+- No se puede distinguir profesional de usuario genérico.
+- No se puede medir organizaciones activas.
+- No se puede saber si dos operaciones provinieron de la misma persona.
+- No se puede identificar el origen humano real de una recarga o de una navegación automatizada sin señales explícitas adicionales.
+- No se debe comparar directamente volumen de eventos Browse con consumo API ni con participación en gobernanza.
+- Las métricas por catálogo muestran uso agregado de Browse, no adopción clínica validada.
+
+### 11. Pruebas futuras
+
+| Caso | Resultado esperado |
+|---|---|
+| Búsqueda exitosa con resultados | Un `browse.search_executed`, `outcome=ok`, `result_count>0`; sin `q` |
+| Búsqueda exitosa sin resultados | Un `browse.search_executed`, `outcome=no_results`; sin texto buscado |
+| Solicitud rechazada por parámetro inválido | `browse.search_rejected` con `reason_code` controlado; no `search_executed` |
+| Rate limit | `browse.search_rejected` con `reason_code=rate_limited`; no `search_executed` |
+| Error interno de repositorio | `browse.search_failed` con `error_code` controlado; no mensaje crudo |
+| Apertura de ficha existente | Un `browse.item_opened` con `item_key` normalizado |
+| Recarga de ficha | Nueva operación con nuevo `request_id`; cuenta como nueva apertura, sin dedupe por ventana |
+| Reintento técnico interno | Solo un evento persistido para el mismo `event_name + request_id + operation_id` |
+| Fallo del repositorio de telemetría | Browse responde normalmente; no se propagan excepciones; se registra log técnico sin PII |
+| Ausencia de JavaScript | Eventos backend se generan igual, porque JS no es fuente de verdad |
+| Ausencia de cookies de telemetría | El sistema funciona y no crea ni lee cookies nuevas |
+| Intento de registrar `q` | El campo es rechazado/descartado; no aparece en almacén ni logs |
+| Intento de registrar información clínica | No se persiste; allowlist bloquea campos libres |
+| Intento de registrar IP o User-Agent | No se persisten; no se usan como identificadores |
+| Evento duplicado | Idempotencia técnica evita duplicado de la misma operación |
+| Consultas concurrentes | Eventos consistentes; sin bloqueo de Browse ni pérdida por falla de telemetría |
+
+### 12. Dependencias
+
+- Aprobación formal de la taxonomía P1 y del documento.
+- Aprobación de retención de 180 días para eventos detallados y 24 meses para agregados.
+- Definición del almacén independiente, esquema de evento y privilegios mínimos de escritura/lectura.
+- Registro de `reason_code` y `error_code` estables.
+- Confirmación de `item_key` canónico usando normalización ya existente en `BrowseService`/`CatalogRepository`.
+- Definición de `request_id`/`operation_id` efímeros sin uso como identificadores de visitante.
+- Revisión de privacidad/legal antes de implementar.
+- Entorno de prueba que no modifique producción.
+
+### 13. Criterios de aceptación
+
+- Browse funciona aunque la telemetría falle completamente.
+- Ningún evento contiene `q`, texto libre clínico, IP, User-Agent, cookies, tokens ni datos personales.
+- No se crean cookies de telemetría ni identificadores persistentes de visitante.
+- `search_rejected` y `search_failed` nunca se contabilizan como búsquedas ejecutadas.
+- `item_opened` se genera solo para fichas efectivamente resueltas.
+- Los duplicados técnicos de una misma operación no se persisten más de una vez.
+- Las recargas y nuevas solicitudes cuentan como nuevas operaciones; no se usan ventanas fijas para ocultarlas.
+- Las métricas se pueden reproducir desde eventos permitidos y agregados.
+- Los reportes indican explícitamente que miden operaciones agregadas, no personas ni profesionales.
+- No se modifica API pública, catálogos, UVR, autenticación ni auditoría de seguridad.
+
+### 14. Decisiones que todavía requieren aprobación
+
+1. Retención final: 180 días eventos detallados y 24 meses agregados.
+2. Nombre/ubicación del almacén de telemetría y rol de base de datos con privilegios mínimos.
+3. Esquema exacto del evento y versión inicial (`event_version`).
+4. Registro definitivo de `reason_code`/`error_code`.
+5. Confirmación de que P1 no incluye agregados diarios hasta ver volumen real; si se incluyen, deben derivarse solo de campos permitidos.
+6. Política de eliminación/anonimización y evidencia de auditoría de acceso.
+7. Autorización de roles que podrán consultar eventos detallados.
+8. Confirmación de que las operaciones por fragmento cuentan como operaciones backend, con la limitación ya documentada.
