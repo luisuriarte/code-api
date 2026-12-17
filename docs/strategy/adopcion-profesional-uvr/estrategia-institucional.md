@@ -2,35 +2,43 @@
 
 ## 1. Estados de vinculación institucional
 
-Ninguna institución puede figurar como colaboradora ni como validadora formal sin evidencia documental verificable. No deben atribuirse acuerdos, avales ni validaciones inexistentes.
+Ninguna entidad puede promoverse a un estado superior sin evidencia documental verificable. No deben atribuirse acuerdos, avales ni validaciones inexistentes.
 
 - **Potencial:** actor identificado, sin contacto documentado.
 - **Contactado:** existe evidencia de contacto.
-- **Colaborador:** existe participación efectiva documentada.
-- **Validador formal:** existe acuerdo o evidencia formal de validación.
-
-> **Regla de fuentes públicas:** el uso de nomencladores, aranceles o publicaciones de acceso público como referencia técnica no implica asociación, aval ni validación institucional hacia Origen Salud.
+- **Colaborador efectivo:** existe participación documentada.
+- **Validador formal:** existe respaldo o validación formal documentada.
 
 ---
 
-## 2. Tabla de actores y posibles ámbitos de colaboración
+## 2. Separación expresa de roles institucionales
 
-| Actor | Dimensión | Posible ámbito de colaboración | Estado de vinculación |
-| --- | --- | --- | --- |
-| **Colegios y círculos profesionales** | Gobernanza y adopción profesional | Posible validación futura de nomenclaturas locales y criterios profesionales bajo acuerdo formal (no realizan actualmente validación de nomenclaturas para Origen Salud). | Potencial |
-| **Asociaciones de especialistas** | Normalización clínica (`DENTAR` / `OFTAR`) | Posible revisión clínica futura de `DENTAR` y `OFTAR` y de perfiles metodológicos bajo acuerdo documentado (no realizan actualmente revisión de `DENTAR`/`OFTAR`). | Potencial |
-| **Instituciones académicas / universidades** | Metodología UVR | Posible participación futura en estudios metodológicos, análisis de tiempos o auditoría metodológica UVR bajo convenio (no realizan actualmente auditoría metodológica UVR). | Potencial |
-| **Financiadores (obras sociales, prepagas, ART)** | Aranceles y convenios (Fase 6) | Posible validación o publicación futura de sus propios convenios, planes y aranceles bajo acuerdo formal (no realizan actualmente validación de aranceles en la plataforma). | Potencial |
-| **Entidades emisoras de nomencladores** | Fuentes de referencia | Publicación de códigos y versiones oficiales; utilizadas exclusivamente como referencia pública sin vínculo ni respaldo institucional. | Potencial |
-| **Profesionales referentes** | Pilotos (Fases 4–5) | Posible participación voluntaria individual en pruebas piloto de Odontología (Fase 4) y Oftalmología (Fase 5), sin representación institucional salvo mandato documentado. | Potencial |
+Deben mantenerse estrictamente separados cinco roles sin transferencias automáticas entre sí:
+
+1. **Usuario de la plataforma:** profesional u organización que consulta la herramienta.
+2. **Fuente de información:** entidad emisora de códigos, catálogos o publicaciones de referencia.
+3. **Entidad que publica aranceles o nomencladores:** organismo, asociación o financiador que difunde sus propios listados o convenios.
+4. **Entidad que valida criterios:** institución o comisión que emite dictamen técnico documentado (`Validador formal`).
+5. **Institución que respalda formalmente una metodología:** entidad con aval institucional vigente y documentado.
+
+> **Regla de no aval implícito:** ninguna institución debe presentarse como avalista de `UVR`, `DENTAR` u `OFTAR` sin documentación verificable; el uso de información pública no implica asociación, aval ni validación institucional.
 
 ---
 
-## 3. Secuencia de acercamiento por fases (Fases 1–6)
+## 3. Tabla de actores institucionales y posibles ámbitos de colaboración
 
-La estrategia respeta las seis fases del programa (`docs/strategy/adopcion-profesional-uvr/README.md`):
+| Actor institucional | Dimensión de interés | Posibles ámbitos de colaboración | Estado de vinculación | Evidencia documental |
+| --- | --- | --- | --- | --- |
+| **Colegios y círculos profesionales** | Consultar / Valorar / Normalizar | Posible revisión futura de nomenclaturas locales y criterios profesionales bajo acuerdo formal (no realizan validación actual). | Potencial | Sin documentación de contacto ni acuerdo |
+| **Asociaciones de especialistas** | Normalizar / Valorar | Posible revisión clínica futura de `DENTAR` y `OFTAR` y de perfiles metodológicos bajo acuerdo (no realizan revisión actual). | Potencial | Sin documentación de contacto ni acuerdo |
+| **Federaciones profesionales** | Consultar / Valorar | Posible difusión institucional y canalización de mesas técnicas bajo acuerdo formal. | Potencial | Sin documentación de contacto ni acuerdo |
+| **Instituciones académicas / universidades** | Valorar | Posible participación futura en estudios metodológicos o análisis de tiempos bajo convenio (no realizan auditoría metodológica UVR). | Potencial | Sin documentación de contacto ni acuerdo |
+| **Financiadores (obras sociales, prepagas, ART)** | Consultar (Fase 6) | Posible confirmación o publicación futura de convenios, planes y aranceles propios bajo acuerdo (no validan aranceles actualmente). | Potencial | Sin documentación de contacto ni acuerdo |
+| **Entidades emisoras de nomencladores** | Consultar / Normalizar | Referencia de códigos y versiones oficiales públicas (rol de fuente de información, sin vínculo institucional). | Potencial | Publicaciones oficiales de acceso público (no implica vínculo) |
+| **Profesionales referentes** | Consultar / Valorar / Normalizar | Posible participación voluntaria individual en pilotos de Odontología (Fase 4) y Oftalmología (Fase 5). | Potencial | Sin registro formal de piloto activo |
 
-1. **Fases 1–2:** consolidar la auditoría, especificación y mapeo de actores potenciales sin atribuir avales.
-2. **Fase 3:** ofrecer Browse unificado como herramienta de consulta cotidiana.
-3. **Fases 4–5:** invitar a profesionales referentes y entidades a pilotos voluntarios (Odontología y Oftalmología) y documentar contactos, colaboraciones o validaciones únicamente cuando exista evidencia verificable.
-4. **Fase 6:** incorporar aranceles y convenios con financiadores bajo acuerdos documentados.
+---
+
+## 4. Secuencia progresiva por fases (Fases 1–6)
+
+Se mantienen las seis fases del programa ([`README.md`](README.md)): (1) Consolidación estratégica y auditoría documental, (2) Verificación operativa y especificación técnica, (3) Implementación de consulta profesional unificada, (4) Piloto odontológico `DENTAR`, (5) Expansión oftalmológica `OFTAR`, y (6) Desarrollo de Aranceles y Convenios.
