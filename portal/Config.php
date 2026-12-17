@@ -42,6 +42,29 @@ final class Config
     }
 
     /**
+     * Almacén independiente de telemetría de Browse (P1).
+     *
+     * No reutiliza `PORTAL_DB_*`: el rol público de solo lectura no debe
+     * obtener permisos de escritura. Sin configuración explícita la telemetría
+     * queda deshabilitada y Browse sigue funcionando (fail-open).
+     *
+     * @return array{enabled: bool, dsn: string, user: string, pass: string, timeout: int}
+     */
+    public static function browseTelemetry(): array
+    {
+        return [
+            'enabled' => filter_var(env('PORTAL_TELEMETRY_ENABLED', false), FILTER_VALIDATE_BOOL),
+            'dsn' => (string) env('PORTAL_TELEMETRY_DB_DSN', ''),
+            'user' => (string) env('PORTAL_TELEMETRY_DB_USER', ''),
+            'pass' => (string) env('PORTAL_TELEMETRY_DB_PASS', ''),
+            'timeout' => max(1, (int) env(
+                'PORTAL_TELEMETRY_DB_STATEMENT_TIMEOUT',
+                (string) env('PORTAL_DB_STATEMENT_TIMEOUT', '3')
+            )),
+        ];
+    }
+
+    /**
      * Conexión exclusiva de la Solicitud de Servicios (Etapa 10).
      *
      * El sitio público sigue leyendo desde `PORTAL_DB_DSN`. Las tablas de la

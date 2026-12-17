@@ -4,6 +4,7 @@ Tests básicos sin framework ni base de datos.
 
 ```bash
 php tests/run.php
+php tests/browse_telemetry.php
 ```
 
 Cubren:
@@ -19,7 +20,11 @@ Cubren:
 - alineación de READMEs con los recuentos reales y el estado de FHIR;
 - navegación: el enlace roto `/cart` apunta a `#plataforma` y `web/sitemap.php`
   genera XML válido solo con rutas reales (sin `/cart`, AN/CL ni catálogos
-  reservados).
+  reservados);
+- telemetría P1 de Browse: cuatro eventos, allowlist/privacidad, idempotencia,
+  fail-open, integración en `BrowseService` e invariantes de la migración.
+  `tests/browse_telemetry.php` ejecuta solo ese bloque; `tests/run.php` lo
+  incluye en la suite completa.
 
 ## Dominios cubiertos y ejecución
 

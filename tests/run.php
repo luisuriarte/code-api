@@ -7462,6 +7462,10 @@ $check(
     'UVR-ELIG-06: el informe de implementación y pruebas debe estar documentado.'
 );
 
+// Telemetría P1 de Browse: eventos, privacidad, idempotencia y fail-open.
+require_once __DIR__ . '/browse_telemetry_cases.php';
+run_browse_telemetry_cases($check);
+
 // Resultado.
 if ($failures !== []) {
     fwrite(STDERR, "FALLOS (" . count($failures) . " de $checks):\n");

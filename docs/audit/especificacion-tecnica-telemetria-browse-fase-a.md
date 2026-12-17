@@ -1,6 +1,6 @@
 # Especificación técnica: telemetría Browse Fase A
 
-> Nota de cierre: las secciones 5 a 19 registran el análisis y las propuestas evaluadas durante Fase A. La sección final **“Especificación P1 cerrada técnicamente — pendiente de aprobación operativa”** constituye la decisión técnica definitiva y prevalece sobre cualquier opción anterior (por ejemplo, cookies de telemetría, `session_key` persistente, `query_fingerprint` o ventanas fijas de deduplicación). El cierre técnico **no** equivale a aprobación operativa, de privacidad ni de implementación: las decisiones de su sección 14 siguen pendientes.
+> Nota de estado: las secciones 5 a 19 registran el análisis y las propuestas evaluadas durante Fase A. La sección **“Especificación P1 cerrada técnicamente — pendiente de aprobación operativa”** constituye la decisión técnica definitiva y prevalece sobre cualquier opción anterior (por ejemplo, cookies de telemetría, `session_key` persistente, `query_fingerprint` o ventanas fijas de deduplicación). Con la instrucción de implementación de P1 recibida posteriormente se ejecutó el código y las migraciones descritos en la sección 15. La implementación **no** equivale a instalación en producción: siguen pendientes la aprobación operativa, la retención definitiva y el resto de decisiones de la sección 14.
 
 ## 1. Resumen ejecutivo
 
@@ -737,3 +737,17 @@ No se definen usuarios únicos, visitantes recurrentes ni profesionales recurren
 7. Autorización de roles que podrán consultar eventos detallados.
 8. Confirmación de que las operaciones por fragmento cuentan como operaciones backend, con la limitación ya documentada.
 9. Lista definitiva de `item_kind` que se contabilizan como prestaciones (si `procedure` y `os_catalog_item` se incluyen o se reportan como otros elementos).
+
+### 15. Implementación P1 ejecutada (agregado posterior)
+
+La instrucción de implementación recibida después del cierre documental autorizó el código P1. La sección 14 **no** queda totalmente resuelta: se implementaron las decisiones funcionales definidas por la instrucción, mientras que la retención, la instalación productiva y las decisiones aún no aprobadas siguen pendientes. Informe operativo detallado: `docs/audit/implementacion-p1-telemetria-browse.md`.
+
+- **Arquitectura real implementada:** `BrowseController` (sin cambios) → `BrowseService` → `BrowseTelemetryRecorderInterface` → `BrowseTelemetryRecorder` → `BrowseTelemetryRepository` → PostgreSQL. Se agregó `BrowseCatalogGateway` como frontera de pruebas; en producción delega literalmente en `CatalogRepository`.
+- **Eventos instrumentados:** los cuatro definitivos en `BrowseService::search()` y `BrowseService::detail()`. `results_viewed`, UVR, equivalencias, aranceles y comparación siguen fuera de P1.
+- **Campos persistidos:** `event_id`, `event_name`, `event_version`, `occurred_at_utc`, `channel`, `request_id`, `operation_id`, `locale`, `outcome`, `has_q`, `has_filters`, `filter_keys`, `catalog_codes`, `domain_codes`, `result_count`, `result_status`, `page`, `page_limit`, `cache_hit`, `reason_code`, `error_code`, `item_key`, `item_kind`, `item_domain`, `catalog_code`. `page_limit` es la columna física del campo documentado `limit`.
+- **Almacenamiento:** esquema separado `os_browse_telemetry`, tabla `browse_event`, migración `sql/11_browse_telemetry/V14.001__browse_telemetry.up.sql` y verificación solo lectura `V14.001__browse_telemetry.verify.sql`. Sin `DROP`, `TRUNCATE`, purga ni retención ejecutada.
+- **Conexión:** `PORTAL_TELEMETRY_DB_*`, credencial dedicada, patrón PDO + `statement_timeout`; `origen_med` y `PortalDatabase` no se amplían.
+- **Fail-open:** configuración ausente deshabilita la telemetría; errores de conexión, inserción o normalización se degradan sin excepciones hacia Browse y sin reintentos.
+- **Pruebas ejecutadas:** `php tests/browse_telemetry.php` (22 comprobaciones) y `php tests/run.php` (4702 comprobaciones). Incluyen los cuatro eventos, privacidad, idempotencia, fail-open, integración y no alteración de resultados.
+- **No implementado:** dashboard, exportaciones, endpoints nuevos, identidad profesional, organizaciones, métricas de adopción, cookies, fingerprinting ni identificadores persistentes.
+- **Pendiente:** aprobación de retención, roles de lectura, lista final de `item_kind` como prestación, `procedure`/`os_catalog_item`, agregados diarios y ejecución autorizada de la migración en un entorno de pruebas.

@@ -29,6 +29,27 @@ final class BrowseService
     /** @var array<string, array{time: int, value: array<string, mixed>}> */
     private static array $detailCache = [];
 
+    private static ?BrowseCatalogGateway $catalogGateway = null;
+
+    /** Sustituye el acceso a catálogo solo en pruebas aisladas. */
+    public static function setCatalogGateway(?BrowseCatalogGateway $gateway): void
+    {
+        self::$catalogGateway = $gateway;
+    }
+
+    /** Limpia la caché en proceso; previsto para pruebas aisladas. */
+    public static function resetCaches(): void
+    {
+        self::$searchCache = [];
+        self::$facetCache = [];
+        self::$detailCache = [];
+    }
+
+    private static function catalog(): BrowseCatalogGateway
+    {
+        return self::$catalogGateway ??= new PortalBrowseCatalogGateway();
+    }
+
     /** @return array{ok: bool, error: ?string, items: list<array<string, mixed>>, total: int, page: int, pages: int, has_more: bool} */
     public static function search(
         string $query,
@@ -39,6 +60,8 @@ final class BrowseService
         ?string $catalog = null,
         array $filters = []
     ): array {
+        $operationId = BrowseTelemetry::operationId();
+        $requestId = BrowseTelemetry::requestId();
         $limit = max(1, min(self::MAX_LIMIT, $limit));
         $page = max(1, $page);
         $offset = min(5000, ($page - 1) * $limit);
@@ -46,26 +69,65 @@ final class BrowseService
         $filters = CatalogRepository::normalizeFilters($filters);
         $domains = CatalogRepository::normalizeDomains($domain);
 
+        $reject = static function (string $reason) use ($requestId, $operationId, $language): void {
+            BrowseTelemetry::recorder()->record(BrowseTelemetryRecorder::SEARCH_REJECTED, [
+                'request_id' => $requestId,
+                'operation_id' => $operationId,
+                'locale' => $language,
+                'reason_code' => $reason,
+            ]);
+        };
+        $emitExecuted = static function (array $result, bool $cacheHit) use (
+            $requestId, $operationId, $language, $query, $filters, $catalogs, $domains, $page, $limit
+        ): void {
+            $total = max(0, (int) ($result['total'] ?? 0));
+            BrowseTelemetry::recorder()->record(BrowseTelemetryRecorder::SEARCH_EXECUTED, [
+                'request_id' => $requestId,
+                'operation_id' => $operationId,
+                'locale' => $language,
+                'has_q' => $query !== '',
+                'has_filters' => $filters !== [],
+                'filter_keys' => array_keys($filters),
+                'catalog_codes' => $catalogs,
+                'domain_codes' => $domains,
+                'result_count' => $total,
+                'result_status' => $total > 0 ? 'ok' : 'no_results',
+                'page' => $page,
+                'limit' => $limit,
+                'cache_hit' => $cacheHit,
+            ]);
+        };
+
         if ($domain !== '' && $domains === []) {
+            $reject('invalid_domain');
+
             return self::empty('invalid_domain', $page);
         }
 
         if (($catalog ?? '') !== '' && $catalogs === []) {
+            $reject('invalid_catalog');
+
             return self::empty('invalid_catalog', $page);
         }
 
         if ($catalogs !== [] && $domain !== ''
             && !in_array($domain, ['odontologia', 'oftar'], true)) {
+            $reject('invalid_catalog');
+
             return self::empty('invalid_catalog', $page);
         }
 
-        if (!CatalogRepository::available()) {
+        if (!self::catalog()->available()) {
+            $reject('not_configured');
+
             return self::empty('not_configured', $page);
         }
 
         if ($query !== '') {
             $limits = Config::rateLimits();
             if (!RateLimiter::hit('browse', $limits['browse'], $limits['window'])) {
+                $reject('rate_limited');
+
                 return self::empty('error_query', $page);
             }
         }
@@ -75,11 +137,13 @@ final class BrowseService
         ]);
         $cached = self::cacheRead(self::$searchCache, $cacheKey);
         if ($cached !== null) {
+            $emitExecuted($cached, true);
+
             return $cached;
         }
 
         try {
-            $result = CatalogRepository::search(
+            $result = self::catalog()->search(
                 $query,
                 $domains,
                 $language,
@@ -89,6 +153,13 @@ final class BrowseService
                 $filters
             );
         } catch (RepositoryException) {
+            BrowseTelemetry::recorder()->record(BrowseTelemetryRecorder::SEARCH_FAILED, [
+                'request_id' => $requestId,
+                'operation_id' => $operationId,
+                'locale' => $language,
+                'error_code' => 'repository_error',
+            ]);
+
             return self::empty('error_query', $page);
         }
 
@@ -102,6 +173,7 @@ final class BrowseService
             'has_more' => $result['has_more'],
         ];
         self::$searchCache[$cacheKey] = ['time' => time(), 'value' => $response];
+        $emitExecuted($response, false);
 
         return $response;
     }
@@ -114,6 +186,8 @@ final class BrowseService
      */
     public static function detail(string $id, string $language, ?string $catalog = null): array
     {
+        $operationId = BrowseTelemetry::operationId();
+        $requestId = BrowseTelemetry::requestId();
         $catalog = ($catalog ?? '') !== '' ? $catalog : null;
         $emptySections = self::emptySections();
 
@@ -121,7 +195,7 @@ final class BrowseService
             return ['ok' => false, 'error' => 'invalid_catalog', 'item' => null, 'sections' => $emptySections];
         }
 
-        if (!CatalogRepository::available()) {
+        if (!self::catalog()->available()) {
             return ['ok' => false, 'error' => 'not_configured', 'item' => null, 'sections' => $emptySections];
         }
 
@@ -129,11 +203,13 @@ final class BrowseService
         $cacheKey = self::cacheKey('detail', [$id, $language, $catalogs]);
         $cached = self::cacheRead(self::$detailCache, $cacheKey);
         if ($cached !== null) {
+            self::emitItemOpened($cached['item'], $requestId, $operationId, $language, true);
+
             return $cached;
         }
 
         try {
-            $item = CatalogRepository::find(
+            $item = self::catalog()->find(
                 $id,
                 $language,
                 implode(',', $catalogs)
@@ -147,7 +223,7 @@ final class BrowseService
         }
 
         try {
-            $sections = CatalogRepository::detailSections(
+            $sections = self::catalog()->detailSections(
                 $id,
                 $language,
                 implode(',', $catalogs)
@@ -187,8 +263,34 @@ final class BrowseService
 
         $response = ['ok' => true, 'error' => null, 'item' => $item, 'sections' => $sections];
         self::$detailCache[$cacheKey] = ['time' => time(), 'value' => $response];
+        self::emitItemOpened($item, $requestId, $operationId, $language, false);
 
         return $response;
+    }
+
+    /** @param array<string, mixed> $item */
+    private static function emitItemOpened(
+        array $item,
+        string $requestId,
+        string $operationId,
+        string $language,
+        bool $cacheHit
+    ): void {
+        $itemKey = self::normalizeResultKey((string) ($item['id'] ?? ''));
+        if ($itemKey === '') {
+            return;
+        }
+
+        BrowseTelemetry::recorder()->record(BrowseTelemetryRecorder::ITEM_OPENED, [
+            'request_id' => $requestId,
+            'operation_id' => $operationId,
+            'locale' => $language,
+            'item_key' => $itemKey,
+            'item_kind' => (string) ($item['kind'] ?? ''),
+            'item_domain' => (string) ($item['domain'] ?? ''),
+            'catalog_code' => (string) ($item['catalog_code'] ?? ''),
+            'cache_hit' => $cacheHit,
+        ]);
     }
 
     /**
@@ -206,14 +308,14 @@ final class BrowseService
         if (($catalog ?? '') !== '' && $catalogs === []) {
             return [];
         }
-        if (!CatalogRepository::available()) {
+        if (!self::catalog()->available()) {
             return [];
         }
 
         $items = [];
         try {
             foreach ($normalized as $key) {
-                $item = CatalogRepository::find(
+                $item = self::catalog()->find(
                     $key,
                     $language,
                     implode(',', $catalogs)
@@ -232,7 +334,7 @@ final class BrowseService
     /** @return list<array{code: string, label: string}> */
     public static function domains(string $locale): array
     {
-        if (!CatalogRepository::available()) {
+        if (!self::catalog()->available()) {
             return [];
         }
 
@@ -252,7 +354,7 @@ final class BrowseService
     public static function facets(): array
     {
         $empty = ['families' => [], 'types' => [], 'categories' => [], 'versions' => [], 'statuses' => []];
-        if (!CatalogRepository::available()) {
+        if (!self::catalog()->available()) {
             return $empty;
         }
 
