@@ -1,61 +1,47 @@
 # Plan de Adopción Profesional — Origen Salud
 
-## 1. Tres puertas de entrada (sin orden rígido)
+## 1. Puertas de entrada estratégicas
 
-Un profesional o institución puede ingresar al ecosistema Origen Salud por cualquiera de estas tres dimensiones:
-1. **Consultar aranceles y convenios:** resolver una necesidad inmediata de consultorio/facturación (cuánto paga un financiador, vigencia, código, coseguro, autorización).
-2. **Consultar y utilizar UVR:** comparar complejidad relativa técnica de prestaciones y metodologías documentadas.
-3. **Utilizar catálogos propios (`DENTAR`, `OFTAR`):** adoptar terminología clínica normalizada, interoperable con SNOMED CT, CIE-10, CDT y FHIR R4.
+Un profesional o institución puede acercarse a Origen Salud por cualquiera de las tres dimensiones:
+1. **Consultar:** búsqueda de nomencladores y prestaciones (hoy en Browse Codes), y a futuro consulta de aranceles y convenios por financiador.
+2. **Valorar:** consulta y análisis de valoraciones UVR publicadas y sus componentes metodológicos.
+3. **Normalizar:** adopción progresiva de `DENTAR` (`dentar-pr/dx`) y `OFTAR` (`oftar-pr/dx`).
 
-### Recorrido demostrativo recomendado
-`Consulta de nomencladores y aranceles` → `Conocimiento de UVR` → `Integración con prestaciones canónicas` → `Adopción de DENTAR / OFTAR` → `Utilización progresiva del ecosistema Origen Salud`.
-
----
-
-## 2. Taxonomía de usuarios y niveles de adopción
-
-> Un registro de usuario en la plataforma **no** constituye prueba de adopción real.
-
-| Perfil | Qué hace | Evidencia verificable |
-| --- | --- | --- |
-| **Usuario que consulta** | Busca aranceles, códigos o nomencladores de forma puntual o frecuente. | Consultas registradas en logs / sesiones |
-| **Usuario que utiliza UVR** | Consulta valoraciones UVR publicadas y sus componentes. | Consultas a `/uvr`, API o módulo UVR |
-| **Usuario que aporta información** | Reporta actualizaciones o condiciones arancelarias (`pendiente de verificación`). | Envíos con trazabilidad de aporte |
-| **Profesional validador** | Participa en revisión técnica de equivalencias o criterios metodológicos. | Registro de revisión en gobernanza |
-| **Institución que adopta/respalda** | Colegio, asociación o financiador que valida criterios o publica información documentada. | Acta/referencia documental verificada |
-| **Usuario que adopta catálogos propios** | Integra `DENTAR-PR/DX` u `OFTAR-PR/DX` en su práctica o software vía API (`/v1`, `/fhir`). | Consumo activo con API Key o portal |
+> Una puerta de entrada estratégica **no** implica que todas sus capacidades estén completamente implementadas hoy: la consulta de nomencladores y la infraestructura UVR ya existen en código (`IMPLEMENTADO EN REPOSITORIO`), mientras que la consulta contractual por financiador requiere desarrollo y datos validados (`PENDIENTE DE DESARROLLO`).
 
 ---
 
-## 3. Plan de fases actualizado
+## 2. Fases del proyecto
 
-### Fase 1 — Consolidación estratégica y auditoría *(etapa actual)*
-- Revisar la infraestructura UVR existente (`/admin/uvr`, `UvrGovernanceService`, `os_uvr_eligible_catalog`).
-- Revisar la experiencia pública actual (`/uvr`, `/browse`, `/docs`).
-- Analizar Regional IV Capital como referencia funcional ([`analisis-regional4-capital.md`](analisis-regional4-capital.md)).
-- Auditar el modelo de datos existente y compatibilidad ([`modelo-datos-aranceles.md`](modelo-datos-aranceles.md)).
-- Evaluar la disponibilidad y procedencia de información arancelaria.
-- Identificar brechas funcionales y definir el módulo `Aranceles y convenios`.
+### Fase 1 — Consolidación estratégica y auditoría documental
+**Estado:** **COMPLETADA DOCUMENTALMENTE**
 
-### Fase 2 — Primera experiencia profesional
-- Consulta unificada de prestaciones y nomencladores conocidos reutilizando `BrowseService` y `CatalogRepository` (sin depender de la API externa), según [`especificacion-tecnica-consulta-unificada.md`](especificacion-tecnica-consulta-unificada.md).
-- Consulta pública transparente de valoraciones UVR publicadas (`UvrPublicRepository` / `v_os_uvr_prestacion_public`) y ficha en 4 bloques según [`diseno-consulta-unificada.md`](diseno-consulta-unificada.md).
-- Consulta de aranceles y condiciones disponibles (exclusivamente cuando exista información validada y fuente documentada).
-- Diseño de experiencia profesional centrada en consultorio (búsqueda rápida, vigencias visibles, sin jerga interna).
+Incluye: definición de las tres dimensiones, estrategia de adopción profesional, auditoría de producto UVR, auditoría de búsqueda (`BrowseController`/`BrowseService` y `/search`), análisis funcional de Regional IV Capital, análisis conceptual de aranceles y diseño conceptual de consulta unificada.
 
-### Fase 3 — Piloto odontológico
-- Integración operativa del `nomenclador-odontologico-ar`.
-- Uso y ampliación de equivalencias validadas hacia `DENTAR-PR`.
-- Consulta de UVR odontológicas publicadas.
-- Consulta de aranceles y condiciones odontológicas disponibles por financiador.
-- Prueba guiada con profesionales odontólogos referentes y recolección de observaciones.
+### Fase 2 — Verificación operativa y especificación técnica
+**Estado:** **DOCUMENTADA, CON VERIFICACIONES OPERATIVAS PENDIENTES**
 
-### Fase 4 — Expansión oftalmológica
-- Integración de nomencladores oftalmológicos (`nomenclador-oftalmologico-cao-ar`, `nomenclador-oftalmologico-regional-ar`).
-- Aprobación de correspondencias hacia `OFTAR-PR` en `os_oftar_nomenclador_match`.
-- Consulta UVR publicada sobre `OFTAR-PR` e incorporación diagnóstica con `OFTAR-DX` (sin UVR).
-- Piloto con profesionales de oftalmología.
+- **Comprobado en código (`IMPLEMENTADO EN REPOSITORIO`):** flujo administrativo UVR (`/admin/uvr/*`), elegibilidad en `os_uvr_eligible_catalog` (`dentar-pr`, `oftar-pr`), arquitectura de `BrowseService` / `UvrPublicRepository`, modelo `os_prestacion*`, limitaciones de `os_fee_*` / `os_pricing_values`, y especificación técnica sin N+1.
+- **No comprobado en base viva (`NO VERIFICABLE`):** conteos de registros publicados en producción (`v_os_uvr_valuation_public`, `v_os_uvr_prestacion_public`, `os_prestacion`, `os_uvr_profile`, `os_fee_schedule`, `os_oftar_nomenclador_match`) y verificación directa en el VPS del estado de `os_uvr_eligible_catalog`.
 
-### Fase 5 — Expansión interdisciplinaria
-- Evaluar `kinesiologia`, `salud-mental`, `imagenes-ar` y otras especialidades respetando sus metodologías y unidades propias.
-- No incorporar disciplinas indiscriminadamente ni asumir que comparten la misma metodología de valoración que odontología u oftalmología.
+### Fase 3 — Implementación de consulta profesional unificada
+**Estado:** **PENDIENTE DE AUTORIZACIÓN**
+
+- Evolucionar **Browse Codes** sin crear un buscador paralelo ni reconstruir `/search`.
+- Alcance inicial: búsqueda única, filtros existentes, agrupación por prestación canónica cuando corresponda, identificación de códigos de origen, equivalencias aprobadas, UVR publicada y ficha en 4 bloques.
+- Los aranceles por financiador quedan condicionados a contar con modelo y datos validados.
+
+### Fase 4 — Piloto odontológico
+**Estado:** **PENDIENTE**
+
+- Utilizar `nomenclador-odontologico-ar`, `dentar-pr`, equivalencias aprobadas, UVR publicada cuando exista y aranceles verificados únicamente si están disponibles.
+
+### Fase 5 — Expansión oftalmológica
+**Estado:** **PENDIENTE**
+
+- Reutilizar el mismo motor de consulta adaptando las particularidades de `oftar-pr` y los nomencladores CAO/Regionales.
+
+### Fase 6 — Ampliación de aranceles y convenios
+**Estado:** **PENDIENTE DE DISEÑO E IMPLEMENTACIÓN**
+
+- Desarrollar el modelo de financiadores, planes, convenios, coseguros, autorizaciones y vigencias ([`modelo-datos-aranceles.md`](modelo-datos-aranceles.md)), sin asumir que `os_fee_schedule` / `os_fee_item` actuales cubren esa necesidad.

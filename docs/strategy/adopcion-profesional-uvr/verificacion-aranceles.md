@@ -5,38 +5,36 @@
 
 ---
 
-## 1. Inventario real de estructuras en el repositorio (`[REPO]`)
+## 1. Inventario real de estructuras en el repositorio (`IMPLEMENTADO EN REPOSITORIO`)
 
-Al auditar `sql/` y `portal/` se identificaron las siguientes tablas y servicios vinculados a precios/unidades:
-
-| Elemento en repo | Archivo / Línea | Qué representa realmente | ¿Sirve para aranceles por financiador? |
+| Estructura / Método | Ubicación real | Qué representa exactamente | ¿Constituye modelo de convenios/financiadores? |
 | --- | --- | --- | --- |
-| `os_pricing_unit` | `sql/02_catalogs/origen_catalog_engine.sql:142` | Unidades de medida genéricas (ej. `KM`). | Solo unidad auxiliar; no modela convenios. |
-| `os_fee_schedule` | `sql/02_catalogs/origen_catalog_engine.sql:150` | Cabecera ligada a `catalog_id` (`name`, `valid_from`, `valid_to`, `currency`, `unit_monetary_value`). | **No:** carece de financiador, plan, región, fuente y estado editorial. |
-| `os_fee_item` | `sql/02_catalogs/origen_catalog_engine.sql:162` | Ítem (`fee_schedule_id`, `item_id`, `pricing_unit_id`, `units_amount`, `fixed_price`, `expenses_amount`). | **No:** carece de código externo del financiador, coseguro, autorización, tope de sesiones y restricciones. |
-| `os_pricing_values` | `sql/02_catalogs/origen_catalog_engine.sql:177` | Valores RVU legacy por `catalog_code` y `pricing_system`. | **No:** es un esquema previo de RVU/referencia, **nunca** un arancel de obra social. |
-| `CatalogRepository::itemValues()` | `portal/Repositories/CatalogRepository.php:3385` | Lee `os_fee_item` + `os_fee_schedule` + `os_pricing_unit` por `item_id` (`ALLOW_RESTRICTED_SELECTS = true`). | **IMPLEMENTADO PARCIALMENTE:** muestra valores genéricos si existen filas, no convenios por financiador. |
-| `os_uvr_conversion` | `sql/08_arquitectura/fase6_uvr.sql:121` | Factor de conversión monetaria UVR (`uvr_value`, `payer`, `contract`, `jurisdiction`, `period_start/end`). | Es conversión de unidad UVR, no un nomenclador arancelario por prestación/plan/coseguro. |
-| `InvoiceNinjaCatalogService` | `portal/Services/InvoiceNinjaCatalogService.php` | Productos y precios propios de **Origen Salud** (`/solicitud`). | Uso comercial B2B de Origen Salud, ajeno a aranceles médicos. |
+| `os_pricing_unit` | `sql/02_catalogs/origen_catalog_engine.sql:142` | Unidad auxiliar de valoración (ej. `KM`). | **No.** |
+| `os_fee_schedule` | `sql/02_catalogs/origen_catalog_engine.sql:150` | Estructura genérica de valores asociada a un `catalog_id` (`name`, `valid_from`, `valid_to`, `currency`, `unit_monetary_value`). | **No:** carece de financiador, plan, región, fuente y estado editorial. |
+| `os_fee_item` | `sql/02_catalogs/origen_catalog_engine.sql:162` | Valor o composición económica de un ítem (`fee_schedule_id`, `item_id`, `pricing_unit_id`, `units_amount`, `fixed_price`, `expenses_amount`). | **No:** carece de código externo por financiador, coseguro, autorización, tope y restricciones. |
+| `os_pricing_values` | `sql/02_catalogs/origen_catalog_engine.sql:177` | Estructura legacy de RVU/referencia (`work_rvu`, `conversion_factor`, `estimated_payment`). | **No:** nunca debe interpretarse ni presentarse como arancel de obra social. |
+| `CatalogRepository::itemValues()` | `portal/Repositories/CatalogRepository.php:3385` | Lee `os_fee_item` + `os_fee_schedule` + `os_pricing_unit` por `item_id` (`ALLOW_RESTRICTED_SELECTS = true`). | **IMPLEMENTADO PARCIALMENTE:** devuelve valores genéricos de catálogo si existen filas, no convenios contractuales. |
+| `os_uvr_conversion` | `sql/08_arquitectura/fase6_uvr.sql:121` | Factor de conversión monetaria de UVR (`uvr_value`, texto libre `payer`/`contract`, `period_start/end`). | Conversión metodológica UVR; no reemplaza un nomenclador arancelario. |
+| `InvoiceNinjaCatalogService` | `portal/Services/InvoiceNinjaCatalogService.php` | Productos y precios comerciales propios de **Origen Salud** (`/solicitud`). | Uso comercial B2B de Origen Salud, ajeno a aranceles asistenciales. |
 
 ---
 
-## 2. Matriz de disponibilidad real (Código vs. DB vs. Producción)
+## 2. Matriz de disponibilidad real
 
-| Dato requerido | Existe en código (`[REPO]`) | Existe en esquema SQL (`[REPO]`) | Tiene registros en producción | Verificado |
+| Dato requerido | Existe en código (`[REPO]`) | Existe en esquema SQL (`[REPO]`) | Registros en producción | Verificado |
 | --- | --- | --- | --- | --- |
-| **Financiadores (obras sociales/prepagas)** | **PENDIENTE DE DESARROLLO** | **PENDIENTE DE DESARROLLO** (solo texto libre `payer` en `os_uvr_conversion`) | No aplica | **IMPLEMENTADO EN REPOSITORIO** = No |
+| **Financiadores (obras sociales/prepagas)** | **PENDIENTE DE DESARROLLO** | **PENDIENTE DE DESARROLLO** | No aplica | No |
 | **Planes** | **PENDIENTE DE DESARROLLO** | **PENDIENTE DE DESARROLLO** | No aplica | No |
-| **Convenios** | **PENDIENTE DE DESARROLLO** | **PENDIENTE DE DESARROLLO** (`os_fee_schedule` es por `catalog_id`, no por financiador) | No aplica | No |
-| **Códigos externos (por financiador)** | **PENDIENTE DE DESARROLLO** (solo `os_catalog_identifier`) | **PENDIENTE DE DESARROLLO** | **NO VERIFICABLE** | No |
-| **Importes y monedas** | **IMPLEMENTADO PARCIALMENTE** (`CatalogRepository::itemValues()`) | **IMPLEMENTADO EN REPOSITORIO** (`os_fee_schedule`, `os_fee_item`) | **NO VERIFICABLE** | Pendiente consulta en VPS |
-| **Vigencias** | **IMPLEMENTADO PARCIALMENTE** (`valid_from` / `valid_to` en `os_fee_schedule`) | **IMPLEMENTADO EN REPOSITORIO** (`os_fee_schedule`) | **NO VERIFICABLE** | Pendiente consulta en VPS |
-| **Procedencia / fuente documental** | **PENDIENTE DE DESARROLLO** | **PENDIENTE DE DESARROLLO** (falta `source_type` y validación en `os_fee_*`) | No aplica | No |
+| **Convenios** | **PENDIENTE DE DESARROLLO** | **PENDIENTE DE DESARROLLO** | No aplica | No |
+| **Códigos externos por financiador** | **PENDIENTE DE DESARROLLO** | **PENDIENTE DE DESARROLLO** | No aplica | No |
+| **Importes y monedas genéricos** | **IMPLEMENTADO PARCIALMENTE** (`itemValues()`) | **IMPLEMENTADO EN REPOSITORIO** (`os_fee_schedule`, `os_fee_item`) | **NO VERIFICABLE** | No |
+| **Vigencias genéricas** | **IMPLEMENTADO PARCIALMENTE** (`itemValues()`) | **IMPLEMENTADO EN REPOSITORIO** (`os_fee_schedule`) | **NO VERIFICABLE** | No |
+| **Procedencia / fuente documental** | **PENDIENTE DE DESARROLLO** | **PENDIENTE DE DESARROLLO** | No aplica | No |
 | **Coseguros, autorizaciones, topes y restricciones** | **PENDIENTE DE DESARROLLO** | **PENDIENTE DE DESARROLLO** | No aplica | No |
 
 ---
 
-## 3. Qué se puede consultar hoy vs. qué requiere desarrollo posterior
+## 3. Alcance funcional permitido
 
-- **Consultable hoy (`IMPLEMENTADO PARCIALMENTE`):** si existen filas en `os_fee_schedule` / `os_fee_item` en `origen_codes`, `BrowseService::detail()` ya las devuelve en `$sections['values']` con vigencia y moneda. *(No debe confundirse con aranceles de obras sociales mientras no tenga financiador ni fuente verificada.)*
-- **Requiere desarrollo posterior (`PENDIENTE DE DESARROLLO`):** implementar el modelo conceptual definido en [`modelo-datos-aranceles.md`](modelo-datos-aranceles.md) (`payer`, `payer_plan`, `fee_agreement`, `fee_agreement_item`, `fee_item_condition`, `fee_item_canonical_link`, `fee_item_bundle`) y el módulo `Administración → Gestión → Aranceles y convenios`.
+- La consulta unificada solo podrá mostrar información económica existente cuando su **naturaleza** (valor genérico vs. convenio), **fuente**, **vigencia** y **permisos** estén comprobados. Nunca se rotulará un registro de `os_fee_item` o `os_pricing_values` como arancel contractual de obra social.
+- El módulo completo de financiadores, planes y convenios queda en **PENDIENTE DE DESARROLLO** (Fase 6 de `plan-adopcion.md`, diseño conceptual en `modelo-datos-aranceles.md`).
