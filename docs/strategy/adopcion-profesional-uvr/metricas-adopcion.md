@@ -1,32 +1,28 @@
 # Métricas de Adopción y Conversión
 
-Alineado con [`docs/adopcion/README.md`](../../adopcion/README.md): **cero estimaciones**. Todo indicador sin evento o registro real verificado se informa como `sin datos disponibles` o `PENDIENTE DE DESARROLLO`.
+Alineado con [`docs/adopcion/README.md`](../../adopcion/README.md): **cero estimaciones**. Ningún consumo de `api_clients` o `api_trial_clients` prueba adopción profesional en la web, ni `os_customer.audit_log` prueba por sí solo el uso específico de DENTAR/OFTAR sin verificar qué catálogo y acción registra.
 
 ---
 
-## 1. Reglas de conteo y separación obligatoria
+## 1. Métricas separadas por dimensión y canal (A–G)
 
-- **API externa vs. adopción web:** una llamada a la API REST/FHIR (`/v1/*`, `/fhir/*`) **no** demuestra automáticamente adopción profesional de `DENTAR` u `OFTAR` en la web (`med.origen.ar`). Deben medirse por separado.
-- **Excluir siempre de equivalencias activas:** `deprecated`, `rejected`, `draft`, `reviewed` y `proposed`. Contabilizar únicamente equivalencias aprobadas y vigentes por mecanismo y campo real (`os_prestacion_codigo.review_status = 'approved'` con `corresponding`/`equivalent`; `os_oftar_nomenclador_match.review_status = 'approved'`; `os_catalog_relation` solo `referencia_literal` aprobada; `os_concept_mapping` separado como mapeo externo D-19).
-- **Separación económica estricta:** mantener totalmente separados (1) **información económica genérica de catálogos** (`os_fee_item` / `os_fee_schedule`), (2) **UVR** (`os_uvr_*`), y (3) **aranceles contractuales por financiador** (Fase 6). Nunca contabilizar valores genéricos ni conversiones UVR como convenios o aranceles.
-
----
-
-## 2. Métricas separadas por canal y estado real
-
-| Indicador | Canal / Fuente real | Estado de instrumentación |
-| --- | --- | --- |
-| **Consumo de API por clientes externos** | `public.api_clients` + `public.api_trial_clients` + logs de `api.origen.ar` | Parcial (claves emitidas registradas; telemetría agregada por dominio pendiente de consolidación) |
-| **Consulta de catálogos desde Browse (web)** | `/{locale}/browse` (`BrowseController` / `BrowseService`) | `PENDIENTE DE DESARROLLO` |
-| **Consulta de prestaciones canónicas** | `/{locale}/browse` | `PENDIENTE DE DESARROLLO` |
-| **Consulta de UVR publicada** | `UvrPublicRepository` | `PENDIENTE DE DESARROLLO` |
-| **Uso recurrente de DENTAR / OFTAR en Browse** | `/{locale}/browse` (sesiones/usuarios web recurrentes) | `PENDIENTE DE DESARROLLO` *(no mezclar con consumo API)* |
-| **Consulta de información económica genérica** | `CatalogRepository::itemValues()` (`os_fee_*`) | `PENDIENTE DE DESARROLLO` |
-| **Consulta de aranceles contractuales** | Módulo futuro Fase 6 | `PENDIENTE DE DESARROLLO` *(activar solo en Fase 6)* |
-| **Participación en revisiones y validaciones** | `os_governance_review` e informes en `docs/adopcion/informes/AAAA-MM.md` | Disponible cuando existan registros gobernados |
+| Dimensión | Fuente real | Evento o registro necesario | Instrumentación actual | Estado |
+| --- | --- | --- | --- | --- |
+| **A. Consumo de API por clientes externos** | `public.api_clients`, `public.api_trial_clients`, logs de `api.origen.ar` | Autenticación B2B/Demo y requests a `/v1/*` o `/fhir/*` por cliente/dominio | Parcial (claves emitidas registradas; desagregación por dominio en logs Nginx) | Parcial *(no mide adopción web)* |
+| **B. Consulta de catálogos desde Browse** | `/{locale}/browse` (`BrowseController` / `BrowseService`) | Evento de búsqueda indicando `catalog`/`domain`, `q` (sin PII) y timestamp | No existe telemetría dedicada en Browse (solo log HTTP general) | `PENDIENTE DE DESARROLLO` |
+| **C. Consulta de prestaciones canónicas** | `/{locale}/browse` | Evento de apertura o agrupación sobre prestación canónica (`os_prestacion` / `dentar-pr` / `oftar-pr`) | No existe | `PENDIENTE DE DESARROLLO` |
+| **D. Consulta de equivalencias aprobadas** | `BrowseService` / `CatalogRepository` | Evento sobre equivalencias vigentes (`os_prestacion_codigo.review_status = 'approved'` con `corresponding`/`equivalent`; `os_oftar_nomenclador_match.review_status = 'approved'`; `os_catalog_relation.relation_type = 'referencia_literal'`). Excluir `deprecated`, `rejected`, `draft`, `reviewed`, `proposed`. | No existe | `PENDIENTE DE DESARROLLO` |
+| **E. Consulta de UVR publicada** | `UvrPublicRepository` (`v_os_uvr_prestacion_public`, `v_os_uvr_valuation_public`) | Evento de visualización efectiva de valoración UVR publicada y vigente | No existe | `PENDIENTE DE DESARROLLO` |
+| **F. Adopción de DENTAR/OFTAR en la experiencia web** | `/{locale}/browse` (sesiones/usuarios web recurrentes) | Uso recurrente (3+ semanas/trimestre) consultando `dentar-pr/dx` u `oftar-pr/dx` en la web *(no usar `api_clients`, `api_trial_clients` ni `os_customer.audit_log` sin verificar registro de catálogo y acción)* | No existe | `PENDIENTE DE DESARROLLO` |
+| **G. Participación en gobernanza y validaciones** | `os_governance_review`, `os_governance_decision`, `docs/adopcion/informes/AAAA-MM.md` | Revisiones/decisiones aprobadas y actas institucionales fechadas | Disponible cuando existan registros gobernados en BD/informes | Disponible según registros |
 
 ---
 
-## 3. Distinción de usuarios
+## 2. Separación económica obligatoria
 
-- **Registrados** (`os_customer.app_user` / `api_trial_clients` — no implica adopción) · **Activos** (30 días) · **Recurrentes** (3+ semanas/trimestre) · **Consumidores API externos** · **Usuarios de consulta web** · **Usuarios de UVR** · **Participantes en validaciones** · **Usuarios web recurrentes de DENTAR/OFTAR**.
+Mantener estrictamente separados:
+1. **Información económica genérica de catálogos** (`os_fee_item` / `os_fee_schedule` vía `CatalogRepository::itemValues()` — sin telemetría dedicada: `PENDIENTE DE DESARROLLO`).
+2. **UVR** (`os_uvr_*` — valoración técnica relativa).
+3. **Aranceles contractuales por financiador** (pertenecen exclusivamente a **Fase 6**: `PENDIENTE DE DESARROLLO`).
+
+Nunca contabilizar valores genéricos ni conversiones UVR como convenios o aranceles de financiadores.

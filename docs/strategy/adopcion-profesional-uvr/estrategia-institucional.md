@@ -2,34 +2,32 @@
 
 ## 1. Grados de madurez en la relación institucional
 
-Ninguna entidad debe promoverse de un nivel al siguiente sin evidencia documental verificable:
+Ninguna entidad debe promoverse de nivel sin evidencia documental verificable:
 
-1. **Actor potencial:** entidad identificada por su rol público en nomencladores, aranceles o especialidades (sin contacto aún).
+1. **Actor potencial:** entidad identificada por su rol público (sin contacto ni vínculo activo aún).
 2. **Institución contactada:** entidad con contacto formal registrado y fecha.
-3. **Institución colaboradora:** entidad que participa activamente en intercambio técnico o pilotos voluntarios.
-4. **Entidad que efectivamente valida:** entidad o comisión técnica con revisión formal documentada de equivalencias, criterios o metodologías.
-5. **Institución con aval formal documentado:** entidad que suscribió un respaldo o acuerdo formal documentado y vigente.
-
-> **Regla:** ninguna de las actividades potenciales detalladas abajo se realiza actualmente con instituciones externas sin evidencia documental verificable.
+3. **Institución colaboradora:** entidad con participación sujeta a acuerdos de intercambio o piloto voluntario.
+4. **Entidad que efectivamente valida:** entidad o comisión con validación técnica formal y evidencia documentada.
+5. **Institución con aval formal documentado:** entidad que suscribió un respaldo o acuerdo formal vigente.
 
 ---
 
-## 2. Actores y ámbitos potenciales de colaboración
+## 2. Actores potenciales y posibles ámbitos de colaboración
 
-| Tipo de actor | Posible ámbito de colaboración (potencial, no asumido como activo) |
+| Actor potencial | Posible ámbito de colaboración (sujeto a acuerdos; sin participación actual verificada) |
 | --- | --- |
-| **Colegios y círculos profesionales** | Potencial validador de criterios profesionales y referencia de nomenclaturas/aranceles locales. |
-| **Asociaciones de especialistas** | Posible participante en la revisión clínica de `DENTAR` u `OFTAR` y perfiles metodológicos. |
-| **Instituciones académicas / universidades** | Posible colaborador en estudios metodológicos, análisis de tiempos y evaluación científica. |
-| **Financiadores (obras sociales, prepagas, ART)** | Potencial emisor y validador de sus propios convenios, planes, códigos y aranceles contractuales. |
+| **Colegios y círculos profesionales** | Posible ámbito de colaboración para revisión de nomenclaturas locales y criterios profesionales; **solo** habrá validación efectiva cuando exista evidencia documentada. |
+| **Asociaciones de especialistas** | Posible ámbito de colaboración para revisión clínica de `DENTAR` u `OFTAR` y perfiles metodológicos, sujeta a acuerdos formales. |
+| **Instituciones académicas / universidades** | Posible ámbito de colaboración en estudios metodológicos o análisis de tiempos, sujeta a acuerdos (no realizan actualmente auditoría UVR de Origen Salud). |
+| **Financiadores (obras sociales, prepagas, ART)** | Posibles emisores y validadores de sus propios convenios, planes, códigos y aranceles contractuales, sujetos a acuerdos. |
 | **Entidades emisoras de nomencladores** | Fuentes de códigos y versiones oficiales (su publicación pública no implica respaldo a Origen Salud). |
-| **Profesionales referentes** | Participación voluntaria en pilotos (Fase 4 Odontología, Fase 5 Oftalmología) sin representar formalmente a su institución. |
+| **Profesionales referentes** | Posibles participantes voluntarios en pilotos (Fase 4 Odontología, Fase 5 Oftalmología), sin representar formalmente a su institución. |
 
 ---
 
-## 3. Separación de roles, atribución y acercamiento
+## 3. Separación de roles, atribución y secuencia de acercamiento
 
-Deben mantenerse separados siete roles sin transferencias automáticas: (1) usuario de plataforma, (2) fuente de información, (3) entidad que publica nomencladores, (4) entidad que publica aranceles, (5) financiador, (6) profesional o comisión que valida equivalencias, y (7) institución que respalda formalmente una metodología.
+Deben mantenerse separados siete roles sin transferencias automáticas: (1) usuario de plataforma, (2) fuente de información, (3) entidad que publica nomencladores, (4) entidad que publica aranceles, (5) financiador, (6) entidad que efectivamente valida cuando exista evidencia, y (7) institución con aval formal documentado.
 
-- **Atribución:** no atribuir acuerdos, avales, alianzas ni validaciones sin documentación; no usar logotipos sin autorización; no llamar oficial a un arancel sin fuente verificable.
-- **Secuencia progresiva:** (1) identificar referentes y actores potenciales → (2) validar utilidad de Browse (Fase 3) → (3) presentar metodología UVR → (4) invitar a revisión técnica de equivalencias → (5) ejecutar pilotos voluntarios (Fases 4–5) → (6) documentar validaciones y acuerdos cuando exista evidencia → (7) ampliar adopción de `DENTAR` y `OFTAR`.
+- **Prohibición expresa de avales no documentados:** no atribuir acuerdos, avales, alianzas, validaciones efectivas ni logotipos sin documentación verificable.
+- **Secuencia progresiva:** (1) identificar actores potenciales y referentes → (2) validar utilidad cotidiana de Browse (Fase 3) → (3) presentar metodología UVR → (4) invitar a revisión técnica bajo acuerdos → (5) ejecutar pilotos voluntarios (Fases 4–5) → (6) documentar validaciones efectivas y avales cuando exista evidencia → (7) ampliar adopción de `DENTAR` y `OFTAR`.

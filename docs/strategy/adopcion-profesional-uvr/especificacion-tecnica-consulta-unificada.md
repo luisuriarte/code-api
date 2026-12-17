@@ -16,9 +16,13 @@
 
 ## 2. Alcance de parámetros en Fase 3
 
-- **Incluidos en Fase 3:** `q` (código o descripción), `domain` (especialidad/dominio), `catalog` (catálogo/nomenclador), facetas existentes (`family`, `type`, `category`, `status`, `version`, `validity`) y `has_uvr` (resuelto exclusivamente contra UVR publicada y vigente en `v_os_uvr_prestacion_public` y `v_os_uvr_valuation_public`).
-- **Fuera de Fase 3 (pertenecen a Fase 6):** `payer`, `has_fee`, filtros por plan/convenio y cualquier parámetro de aranceles contractuales.
-- **`mode=pro`:** fuera de alcance mientras no exista una diferencia funcional y de permisos justificada respecto de Browse actual.
+- **Parámetros permitidos en Fase 3:**
+  - `q`: código o descripción (ya existente en Browse).
+  - `domain`: especialidad o dominio (ya existente en Browse).
+  - `catalog`: catálogo o nomenclador (ya existente en Browse).
+  - Facetas existentes (`family`, `type`, `category`, `status`, `version`, `validity`).
+  - `has_uvr`: opcional, exclusivamente para filtrar disponibilidad de UVR publicada y vigente (`v_os_uvr_prestacion_public` y `v_os_uvr_valuation_public`).
+- **Fuera de Fase 3 (corresponden a Fase 6):** `payer`, `has_fee`, filtros por plan/convenio, consultas batch de aranceles, `FeeAgreementRepository` y resumen arancelario en `BrowseService::search()`.
 
 ---
 
@@ -26,25 +30,24 @@
 
 ### A. Reutilización inmediata (`IMPLEMENTADO EN REPOSITORIO`)
 - `BrowseController` (`portal/Controllers/BrowseController.php`), `BrowseService` (`portal/Services/BrowseService.php`), `CatalogRepository` (`portal/Repositories/CatalogRepository.php`), `UvrPublicRepository` (`portal/Repositories/UvrPublicRepository.php`), `portal/Views/browse.php` y `portal/Views/partials/browse/detail/uvr.php`.
+- **Resolución UVR ya existente en ficha (`BrowseService::detail()`):** ya resuelve UVR publicada mediante códigos alternos (`$alternateCodes` extraídos de `os_catalog_identifier`) al llamar a `UvrPublicRepository::publishedForItem()`. No se reconstruye esta funcionalidad.
 
 ### B. Ampliaciones de Fase 3 (`PENDIENTE DE DESARROLLO`)
-- `CatalogRepository::relationsBatchForItems(array $itemIds)`: recuperación por lotes (batch) de equivalencias `approved` vigentes (excluyendo `deprecated`).
-- `UvrPublicRepository::publishedBatchForItems(array $itemRefs)`: recuperación por lotes (batch) de UVR publicada y vigente sobre vistas públicas existentes.
-- Agrupación por prestación canónica en `BrowseService::search()` aplicando las reglas de [`verificacion-equivalencias.md`](verificacion-equivalencias.md#4-reglas-de-estados-y-agrupación).
-- Ficha profesional con cuatro bloques desacoplados (Identificación, Equivalencias, UVR publicada y el Bloque D de Aranceles documentado únicamente como extensión futura de Fase 6, fuera del criterio de aceptación de Fase 3).
-- Métricas de consulta sin datos clínicos personales.
-
-*(Nota: el módulo completo de aranceles, financiadores, planes y convenios corresponde exclusivamente a la **Fase 6** y no forma parte de esta especificación de Fase 3.)*
+- **Exposición de equivalencias en resultados (`BrowseService::search()`):** actualmente las equivalencias solo se consultan al abrir la ficha (`detail()`); exponer equivalencias aprobadas y vigentes en el listado paginado queda como ampliación de Fase 3.
+- `CatalogRepository::relationsBatchForItems(array $itemIds)`: recuperación batch de equivalencias `approved` y vigentes (excluyendo `deprecated`).
+- `UvrPublicRepository::publishedBatchForItems(array $itemRefs)`: recuperación batch de UVR publicada y vigente sobre las vistas públicas existentes.
+- Agrupación por prestación canónica en `BrowseService::search()` aplicando las reglas de [`verificacion-equivalencias.md`](verificacion-equivalencias.md).
+- Ficha profesional con cuatro bloques desacoplados (Identificación, Equivalencias, UVR publicada, y Bloque D de Aranceles y Convenios documentado únicamente como extensión futura de Fase 6, fuera de los requisitos de Fase 3).
 
 ---
 
 ## 4. Estrategia batch para evitar consultas N+1 (Fase 3)
 
 - **Requisitos obligatorios:**
-  1. Ausencia de consultas N+1 (ningún loop que dispare queries por cada ítem listado).
-  2. Consultas batch para equivalencias aprobadas y vigentes (`IN (...)`).
-  3. Consultas batch para UVR publicada y vigente (`IN (...)`).
-  4. Medición de consultas reales y pruebas de rendimiento con datos representativos, documentando el número efectivo de queries tras implementar y probar (sin asumir ni fijar de antemano un máximo arbitrario).
+  1. Ausencia de N+1 (ningún ciclo por ítem que dispare consultas individuales).
+  2. Resolución batch de equivalencias aprobadas y vigentes (`IN (...)`).
+  3. Resolución batch de UVR publicada y vigente (`IN (...)`).
+  4. Mediciones posteriores a la implementación con datos representativos, documentando el volumen real de consultas tras implementar y probar.
 
 ---
 
@@ -80,6 +83,6 @@
 ## 6. Criterios de aceptación de la Fase 3
 
 1. Búsqueda única por código/descripción y filtros por especialidad/catálogo sobre Browse Codes (sin buscador paralelo).
-2. Identificación clara de códigos de origen, equivalencias vigentes (`approved`) y UVR publicada y vigente.
-3. Carga por lotes de equivalencias y UVR sin consultas N+1, con medición real documentada post-implementación.
-4. Ficha en 4 bloques desacoplados donde el Bloque D (Aranceles) queda como extensión futura de Fase 6 sin bloquear Fase 3.
+2. Identificación de códigos de origen, equivalencias aprobadas vigentes y UVR publicada vigente.
+3. Resolución batch de equivalencias y UVR sin consultas N+1, con mediciones reales documentadas tras implementar.
+4. Ficha con cuatro bloques desacoplados donde el Bloque D (Aranceles y Convenios) queda como extensión de Fase 6 sin bloquear Fase 3.
