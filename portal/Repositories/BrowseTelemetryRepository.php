@@ -68,8 +68,8 @@ final class BrowseTelemetryRepository
                     $value = '[]';
                 }
             } elseif (in_array($column, self::BOOL_COLUMNS, true)) {
-                $value = (bool) $value;
-                $types[$placeholder] = PDO::PARAM_BOOL;
+                // String literals avoid PDO pgsql bool-casting issues ('' for false).
+                $value = $value ? '1' : '0';
             }
 
             $values[$placeholder] = $value;
@@ -83,9 +83,7 @@ final class BrowseTelemetryRepository
             $statement = $this->pdo->prepare($sql);
             foreach ($values as $placeholder => $value) {
                 $type = $types[$placeholder] ?? null;
-                if ($type === PDO::PARAM_BOOL) {
-                    $statement->bindValue($placeholder, $value, PDO::PARAM_BOOL);
-                } elseif ($value === null) {
+                if ($value === null) {
                     $statement->bindValue($placeholder, null, PDO::PARAM_NULL);
                 } elseif (is_int($value)) {
                     $statement->bindValue($placeholder, $value, PDO::PARAM_INT);
