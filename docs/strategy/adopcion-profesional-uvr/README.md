@@ -53,9 +53,11 @@ No existe un orden rígido: un profesional puede entrar por **Consultar arancele
 | --- | --- | --- |
 | [`plan-adopcion.md`](plan-adopcion.md) | Puertas de entrada, perfiles de usuario y Fases 1–5 actualizadas. | Actualizado |
 | [`auditoria-producto-uvr.md`](auditoria-producto-uvr.md) | Verificación de `/admin/uvr`, `/uvr` y brechas para adopción profesional. | Actualizado |
-| [`analisis-regional4-capital.md`](analisis-regional4-capital.md) | Análisis funcional de `regional4.org.ar/aranceles.php` como referencia. | Nuevo |
-| [`estrategia-aranceles-convenios.md`](estrategia-aranceles-convenios.md) | Propuesta del módulo `Administración → Gestión → Aranceles y convenios`. | Nuevo |
-| [`modelo-datos-aranceles.md`](modelo-datos-aranceles.md) | Modelo conceptual de financiadores, planes, convenios, condiciones y compatibilidad. | Nuevo |
+| [`auditoria-busqueda-profesional.md`](auditoria-busqueda-profesional.md) | Auditoría de `BrowseController`, `BrowseService`, `UvrPublicRepository`, equivalencias y aranceles. | Nuevo |
+| [`diseno-consulta-unificada.md`](diseno-consulta-unificada.md) | Diseño de búsqueda unificada, ficha de 4 bloques, pilotos y backlog priorizado. | Nuevo |
+| [`analisis-regional4-capital.md`](analisis-regional4-capital.md) | Análisis funcional de `regional4.org.ar/aranceles.php` como referencia. | Completado |
+| [`estrategia-aranceles-convenios.md`](estrategia-aranceles-convenios.md) | Propuesta del módulo `Administración → Gestión → Aranceles y convenios`. | Completado |
+| [`modelo-datos-aranceles.md`](modelo-datos-aranceles.md) | Modelo conceptual de financiadores, planes, convenios, condiciones y compatibilidad. | Completado |
 | [`estrategia-dentar-oftar.md`](estrategia-dentar-oftar.md) | Puente nomencladores ↔ catálogos propios ↔ UVR ↔ aranceles. | Actualizado |
 | [`estrategia-institucional.md`](estrategia-institucional.md) | Actores institucionales, fuentes, validadores y reglas de aval. | Actualizado |
 | [`metricas-adopcion.md`](metricas-adopcion.md) | Indicadores de aranceles, UVR, conversión y retención. | Actualizado |

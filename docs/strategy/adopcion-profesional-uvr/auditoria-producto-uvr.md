@@ -20,9 +20,9 @@
 
 ### 1.2 Elegibilidad, API pública y sitio web
 - **Elegibilidad centralizada:** `CatalogReferenceRepository::uvrEligibleCatalogs()` y `isUvrEligible()` contra `public.os_uvr_eligible_catalog` (`sql/08_arquitectura/uvr_elegibilidad_catalogos.sql`).
-- **Exposición pública en API:** `RelatedCodesResolver::collectUvr()` lee `public.v_os_uvr_prestacion_public` (solo valoraciones publicadas en catálogos elegibles).
-- **Sitio público:** `/{locale}/uvr` (`web/uvr.php`) explica la metodología de solo lectura; `/{locale}/browse` (`portal/Views/browse.php`) permite explorar catálogos y ver detalle UVR publicado (`portal/Views/partials/browse/detail/uvr.php`).
-- **API Demo:** emisión automática de claves `org_demo_...` (10 días, rate limitado) mediante `TrialApiProvisioner` en Solicitud de Servicios (`API-DEMO-10D`).
+- **Exposición pública en API y Browse:** `RelatedCodesResolver::collectUvr()` y `UvrPublicRepository::publishedForItem()` leen `public.v_os_uvr_prestacion_public` (y `v_os_uvr_valuation_public`), excluyendo diagnósticos (`dentar-dx`, `oftar-dx`).
+- **Buscadores existentes (ver [`auditoria-busqueda-profesional.md`](auditoria-busqueda-profesional.md)):** `/{locale}/browse` (`BrowseController` + `BrowseService` + `CatalogRepository` directo a PostgreSQL con `ALLOW_RESTRICTED_SELECTS = true`) y `/search` legacy (`web/search.php` → `/v1/search`).
+- **Sitio público y Demo:** `/{locale}/uvr` (`web/uvr.php`) explica la metodología de solo lectura; `TrialApiProvisioner` emite claves Demo `org_demo_...` (10 días, rate limitado) en Solicitud de Servicios (`API-DEMO-10D`).
 
 ---
 

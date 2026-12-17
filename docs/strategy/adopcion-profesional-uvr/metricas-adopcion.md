@@ -22,7 +22,7 @@ Alineado con [`docs/adopcion/README.md`](../../adopcion/README.md): **cero estim
 - Consultas segmentadas por **especialidad** y **región/jurisdicción**.
 
 ### B. Dimensión UVR y Equivalencias
-- Consultas a `/uvr` y a valoraciones UVR publicadas (`v_os_uvr_prestacion_public`).
+- Consultas a `/uvr`, `/browse` (fichas con UVR/equivalencias) y a valoraciones UVR publicadas (`v_os_uvr_prestacion_public`).
 - Prestaciones valoradas y publicadas en `os_uvr_valuation` / `os_uvr_prestacion_valuation`.
 - Equivalencias aprobadas (`os_catalog_relation`, `os_oftar_nomenclador_match` con `review_status = 'approved'`).
 
