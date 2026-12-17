@@ -1,37 +1,35 @@
-# Estrategia DENTAR y OFTAR: Nomencladores Habituales → Catálogos Propios
+# Estrategia DENTAR y OFTAR: Nomencladores, UVR, Aranceles y Catálogos Propios
 
-## 1. Principio rector
+## 1. Integración de las cuatro capas sin confusión conceptual
 
-Los profesionales ya operan con nomencladores nacionales y sectoriales. Exigir un reemplazo inmediato genera fricción. Por eso, Origen Salud usa los **nomencladores habituales como puente** hacia **DENTAR** y **OFTAR** mediante equivalencias revisadas, manteniendo una única valoración UVR por prestación canónica.
+Un profesional debe poder buscar un código que ya conoce (nomenclador habitual o código de financiador) y visualizar claramente cuatro capas separadas:
 
----
-
-## 2. Integración con nomencladores habituales
-
-| Especialidad | Nomencladores habituales en `code-api` | Catálogo propio canónico | Mecanismo de vínculo |
-| --- | --- | --- | --- |
-| **Odontología** | `nomenclador-odontologico-ar` (135 ítems), `ADA CDT 2025` | `dentar-pr` (844 prestaciones) | `os_catalog_relation` (`referencia_literal`, 270 vínculos) + `os_concept_mapping` |
-| **Oftalmología** | `nomenclador-oftalmologico-cao-ar`, `nomenclador-oftalmologico-regional-ar` | `oftar-pr` (154 prestaciones) | `os_oftar_nomenclador_match` (`proposed` → `approved` → `referencia_literal`) |
-| **Diagnósticos** | CIE-10 (`cie10`), SNOMED CT (`snomed`) | `dentar-dx` (223), `oftar-dx` (CIE-10 H00–H59) | Mapeos terminológicos (`os_concept_mapping`), **nunca** reciben UVR |
-
-### Reglas de equivalencia y no duplicación
-1. **No duplicar índices UVR:** la UVR se asigna sobre la prestación canónica (`dentar-pr` u `oftar-pr`), no sobre el nomenclador externo.
-2. **Revisión obligatoria:** un par en `os_oftar_nomenclador_match` en estado `proposed` o `rejected` **no** habilita consulta ni herencia de UVR.
-3. **Equivalencias parciales:** cuando un código externo agrupa o subdivide prestaciones respecto del catálogo propio, se documenta el rol/equivalencia (`narrower`, `broader`, `related`) antes de mostrar una referencia UVR.
+1. **Identificación y catálogo de origen:** código consultado, descripción y catálogo (`nomenclador-odontologico-ar`, `nomenclador-oftalmologico-cao-ar`, etc.).
+2. **Equivalencia canónica y estado de validación:** correspondencia hacia `DENTAR-PR` u `OFTAR-PR` con su estado explícito (`approved` vs. `proposed` / parcial / sin correspondencia).
+3. **Valoración UVR publicada (si existe):** derivada exclusivamente de la prestación canónica elegible (`dentar-pr` u `oftar-pr`).
+4. **Aranceles por financiador y convenio (si existen):** valores monetarios, moneda, vigencia, coseguro y condiciones de autorización por obra social/plan.
 
 ---
 
-## 3. Ruta progresiva de adopción
+## 2. Reglas estrictas de propagación y seguridad semántica
 
-### Etapa A — Entrada por UVR y nomenclador conocido
-- El profesional consulta su código habitual (ej. Nomenclador Odontológico Nacional o CAO).
-- Visualiza la correspondencia con `DENTAR-PR` / `OFTAR-PR` y los componentes relativos de valoración.
+- **Sin propagación no validada:** si una correspondencia entre nomenclador externo (o código de financiador) y `DENTAR-PR` / `OFTAR-PR` está en estado `proposed`, `rejected` o es parcial sin validar, **no** se propaga UVR ni equivalencia monetaria automáticamente.
+- **Sin UVR en diagnósticos:** `DENTAR-DX` (odontología) y `OFTAR-DX` (oftalmología, CIE-10 H00–H59) permanecen estrictamente separados como catálogos diagnósticos; nunca reciben valoración UVR.
+- **Sin duplicación:** los nomencladores externos no duplican la prestación ni generan índices UVR paralelos.
 
-### Etapa B — Adopción de `DENTAR-PR` y `OFTAR-PR`
-- El profesional o institución adopta los códigos permanentes (`DNT-PR-NNNNNN`, `OFT-PR-NNNNNN`) por su granularidad clínica, estabilidad entre versiones y mapeo nativo a SNOMED CT / CDT / FHIR R4 (`/fhir/CodeSystem/$lookup`, `/fhir/ConceptMap/$translate`).
+---
 
-### Etapa C — Incorporación de `DENTAR-DX` y `OFTAR-DX`
-- Se suman diagnósticos estructurados para justificar pertinencia clínica y auditoría prestacional, manteniendo estricta separación: **prestaciones = valorables (UVR); diagnósticos = justificación clínica (sin UVR)**.
+## 3. Ruta progresiva por especialidad
 
-### Etapa D — Especialidades futuras (Fase 5)
-- `kinesiologia`, `salud-mental`, `imagenes-ar` y `nn-pmo`/`pmo-ar` se evaluarán caso por caso solo cuando cuenten con perfil metodológico propio y sin mezclar unidades (`UB`, módulos o pesos fijos).
+### Odontología (Piloto — Fase 3)
+- **Puente habitual:** `nomenclador-odontologico-ar` (135 ítems) + `ADA CDT 2025`.
+- **Catálogo canónico de prestaciones:** `dentar-pr` (844 ítems, 270 relaciones `referencia_literal` existentes).
+- **Catálogo diagnóstico complementario:** `dentar-dx` (223 ítems, sin UVR).
+
+### Oftalmología (Expansión — Fase 4)
+- **Puente habitual:** `nomenclador-oftalmologico-cao-ar` y `nomenclador-oftalmologico-regional-ar`.
+- **Catálogo canónico de prestaciones:** `oftar-pr` (154 ítems, habilitado en `os_uvr_eligible_catalog`), gobernado por `os_oftar_nomenclador_match`.
+- **Catálogo diagnóstico complementario:** `oftar-dx` (sin UVR).
+
+### Otras especialidades (Fase 5)
+- `kinesiologia`, `salud-mental`, `imagenes-ar` y `nn-pmo` pueden ingresar primero por consulta de nomencladores/aranceles, evaluando sus metodologías de valoración de forma independiente.

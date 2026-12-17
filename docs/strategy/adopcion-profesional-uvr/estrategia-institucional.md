@@ -1,27 +1,32 @@
-# Estrategia de Vinculación Institucional
+# Estrategia Institucional — Origen Salud
 
-## 1. Objetivo
+## 1. Principios de vinculación y atribución
 
-Construir legitimidad técnica y validar los criterios de valoración UVR y los catálogos DENTAR y OFTAR junto con actores representativos del sistema de salud, evitando publicar criterios propios como si fueran aranceles oficiales.
+- **Nunca atribuir avales sin documentación:** ningún colegio, asociación o financiador figurará como entidad que respalda una metodología o arancel sin respaldo documental verificable.
+- **Separación de roles:** usar datos públicos de referencia o recibir aportes no convierte a una institución en socia ni en validadora oficial.
 
 ---
 
-## 2. Segmentos de actores objetivo
+## 2. Mapa de actores en las tres dimensiones
 
-| Segmento | Rol en el proyecto | Propuesta de valor |
+| Actor | Dimensión principal | Rol dentro del ecosistema |
 | --- | --- | --- |
-| **Colegios y círculos profesionales** | Validación de nomenclaturas habituales, tiempos clínicos y complejidad relativa en odontología y oftalmología. | Herramienta transparente para justificar honorarios relativos separados de la inflación nominal. |
-| **Asociaciones de especialistas** | Revisión clínica de `DENTAR-PR/DX` y `OFTAR-PR/DX`, equivalencias y perfiles metodológicos. | Catálogos estructurados con respaldo SNOMED CT / CIE-10 / FHIR sin perder referencia local. |
-| **Federaciones y confederaciones** | Difusión a escala, mesas técnicas de homogeneización y pilotos regionales. | Estándar común comparable entre jurisdicciones (`os_uvr_geo_index`). |
-| **Instituciones académicas / cátedras** | Auditoría metodológica, revisión de literatura y estudios de tiempos/esfuerzo. | Base trazable y versionada para investigación en gestión y economía sanitaria. |
-| **Profesionales referentes (early adopters)** | Participación en grupos piloto (Fase 2 odontología, Fase 4 oftalmología) y feedback temprano de usabilidad. | Acceso anticipado a API Demo / Portal de clientes y canal directo de sugerencias. |
-| **Financiadores / áreas de auditoría** | Contraste de correspondencias con nomencladores vigentes (PMO, CAO, C.O.R.A.). | Reducción de ambigüedad entre prestación facturada, código canónico y diagnóstico. |
+| **Colegios y círculos profesionales** | Consultar / Valorar | Publican aranceles éticos o convenios sectoriales; validan nomenclaturas locales y criterios relativos. |
+| **Asociaciones de especialistas** | Valorar / Normalizar | Revisan `DENTAR-PR/DX`, `OFTAR-PR/DX`, equivalencias clínicas y perfiles metodológicos por especialidad. |
+| **Federaciones y confederaciones** | Consultar / Valorar | Mesas técnicas regionales e interoperabilidad entre jurisdicciones. |
+| **Instituciones académicas / cátedras** | Valorar / Normalizar | Auditoría metodológica de componentes UVR, estudios de tiempos y rigor clínico. |
+| **Entidades que publican nomencladores** | Consultar / Normalizar | Emisores de nomencladores nacionales/sectoriales (PMO, NBU, CAO, C.O.R.A., MSAL). |
+| **Organizaciones que publican aranceles** | Consultar | Entidades gremiales/regionales que difunden valores vigentes por obra social (ej. referencia funcional Regional IV). |
+| **Financiadores (obras sociales, prepagas, ART)** | Consultar | Emisores oficiales de convenios, planes, aranceles, coseguros y reglas de autorización. |
+| **Profesionales referentes (early adopters)** | Consultar / Valorar / Normalizar | Pruebas piloto en odontología y oftalmología, validación de usabilidad y reporte de brechas. |
 
 ---
 
-## 3. Dinámica de trabajo institucional
+## 3. Distinción formal de roles
 
-1. **Presentación institucional acotada:** mostrar el funcionamiento real de UVR (componentes `work`, `practice_expense`, `professional_liability`, separación del valor monetario) y las equivalencias con nomencladores existentes.
-2. **Grupos de validación y piloto:** conformar grupos reducidos por especialidad (primero odontología, luego oftalmología) con objetivos claros de revisión de ítems prioritarios.
-3. **Trazabilidad documental:** toda observación o validación institucional se registra como evidencia (`source_reference` / `eligibility_evidence`) en el módulo de gobernanza y en los informes mensuales de [`docs/adopcion/`](../../adopcion/README.md).
-4. **Comunicación honesta:** distinguir siempre entre **metodología propuesta**, **propuesta en revisión institucional** y **criterio validado**.
+En registros, documentación y pantallas públicas se deberá distinguir explícitamente entre:
+1. **Usuario de la plataforma:** profesional u organización que consulta o prueba la herramienta.
+2. **Fuente de información:** documento, publicación o aporte de origen de un arancel o nomenclador.
+3. **Entidad que publica aranceles:** organización o financiador que difunde el valor monetario.
+4. **Entidad que valida criterios:** equipo o comisión que revisa equivalencias o parámetros metodológicos.
+5. **Institución que respalda una metodología:** entidad con acuerdo o validación formal documentada sobre criterios UVR o catálogos propios.
