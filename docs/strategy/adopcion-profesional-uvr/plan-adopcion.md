@@ -38,7 +38,7 @@ Un profesional o institución puede ingresar al ecosistema Origen Salud por cual
 - Identificar brechas funcionales y definir el módulo `Aranceles y convenios`.
 
 ### Fase 2 — Primera experiencia profesional
-- Consulta unificada de prestaciones y nomencladores conocidos reutilizando `BrowseService` y `CatalogRepository` (sin depender de la API externa).
+- Consulta unificada de prestaciones y nomencladores conocidos reutilizando `BrowseService` y `CatalogRepository` (sin depender de la API externa), según [`especificacion-tecnica-consulta-unificada.md`](especificacion-tecnica-consulta-unificada.md).
 - Consulta pública transparente de valoraciones UVR publicadas (`UvrPublicRepository` / `v_os_uvr_prestacion_public`) y ficha en 4 bloques según [`diseno-consulta-unificada.md`](diseno-consulta-unificada.md).
 - Consulta de aranceles y condiciones disponibles (exclusivamente cuando exista información validada y fuente documentada).
 - Diseño de experiencia profesional centrada en consultorio (búsqueda rápida, vigencias visibles, sin jerga interna).

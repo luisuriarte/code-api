@@ -8,7 +8,8 @@ Alineado con [`docs/adopcion/README.md`](../../adopcion/README.md): **cero estim
 
 - **Registrados:** cuentas creadas en `os_customer.app_user` o claves `api_trial_clients` emitidas. *(No equivale a adopción.)*
 - **Activos:** usuarios/organizaciones con al menos una consulta o interacción efectiva en los últimos 30 días.
-- **Recurrentes:** usuarios/organizaciones que consultan en 3 o más semanas distintas dentro de un trimestre.
+- **Recurrentes (vuelven a consultar):** usuarios/organizaciones que consultan en 3 o más semanas distintas dentro de un trimestre.
+- **Desglose por dimensión (sin doble conteo):** separar explícitamente usuarios que consultan **prestaciones**, **equivalencias**, **UVR**, **aranceles**, y quienes integran **DENTAR** u **OFTAR**, sin registrar datos clínicos personales ni sensibles.
 
 ---
 

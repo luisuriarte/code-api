@@ -2,7 +2,7 @@
 
 **Proyecto:** Origen Salud (`med.origen.ar`)  
 **Alcance:** Auditoría de código del repositorio (`[REPO]`) sobre buscadores, UVR pública, equivalencias y aranceles.  
-**Estado:** Auditoría y diseño (sin modificaciones de código ni base de datos).
+**Estado:** Auditoría y diseño (sin modificaciones de código ni base de datos). Ver verificación detallada por dimensión en [`verificacion-operativa-uvr.md`](verificacion-operativa-uvr.md), [`verificacion-equivalencias.md`](verificacion-equivalencias.md) y [`verificacion-aranceles.md`](verificacion-aranceles.md).
 
 ---
 

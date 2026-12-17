@@ -1,6 +1,6 @@
 # Diseño de la Experiencia de Consulta Profesional Unificada
 
-**Objetivo:** diseñar una interfaz profesional cotidiana sobre `med.origen.ar` que integre **Consultar** (nomencladores y aranceles), **Valorar** (UVR) y **Normalizar** (`DENTAR` / `OFTAR`) reutilizando `BrowseService`, `CatalogRepository` y `UvrPublicRepository`, sin tocar el motor UVR ni depender de la API pública externa.
+**Objetivo:** diseñar una interfaz profesional cotidiana sobre `med.origen.ar` que integre **Consultar** (nomencladores y aranceles), **Valorar** (UVR) y **Normalizar** (`DENTAR` / `OFTAR`) reutilizando `BrowseService`, `CatalogRepository` y `UvrPublicRepository`, sin tocar el motor UVR ni depender de la API pública externa. Ver detalle técnico de contratos y consultas batch en [`especificacion-tecnica-consulta-unificada.md`](especificacion-tecnica-consulta-unificada.md).
 
 ---
 

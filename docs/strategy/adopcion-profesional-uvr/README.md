@@ -53,8 +53,12 @@ No existe un orden rígido: un profesional puede entrar por **Consultar arancele
 | --- | --- | --- |
 | [`plan-adopcion.md`](plan-adopcion.md) | Puertas de entrada, perfiles de usuario y Fases 1–5 actualizadas. | Actualizado |
 | [`auditoria-producto-uvr.md`](auditoria-producto-uvr.md) | Verificación de `/admin/uvr`, `/uvr` y brechas para adopción profesional. | Actualizado |
-| [`auditoria-busqueda-profesional.md`](auditoria-busqueda-profesional.md) | Auditoría de `BrowseController`, `BrowseService`, `UvrPublicRepository`, equivalencias y aranceles. | Nuevo |
-| [`diseno-consulta-unificada.md`](diseno-consulta-unificada.md) | Diseño de búsqueda unificada, ficha de 4 bloques, pilotos y backlog priorizado. | Nuevo |
+| [`auditoria-busqueda-profesional.md`](auditoria-busqueda-profesional.md) | Auditoría de `BrowseController`, `BrowseService`, `UvrPublicRepository`, equivalencias y aranceles. | Completado |
+| [`diseno-consulta-unificada.md`](diseno-consulta-unificada.md) | Diseño conceptual de búsqueda unificada, ficha de 4 bloques, pilotos y backlog. | Completado |
+| [`verificacion-operativa-uvr.md`](verificacion-operativa-uvr.md) | Fase 2: auditoría operativa del flujo UVR, elegibilidad y vistas públicas. | Nuevo |
+| [`verificacion-equivalencias.md`](verificacion-equivalencias.md) | Fase 2: modelo canónico `os_prestacion*`, equivalencias y pilotos DENTAR/OFTAR. | Nuevo |
+| [`verificacion-aranceles.md`](verificacion-aranceles.md) | Fase 2: auditoría de `os_fee_*` / `os_pricing_*` y matriz real de disponibilidad. | Nuevo |
+| [`especificacion-tecnica-consulta-unificada.md`](especificacion-tecnica-consulta-unificada.md) | Fase 2: arquitectura técnica sin N+1 sobre `BrowseService` y contratos de datos. | Nuevo |
 | [`analisis-regional4-capital.md`](analisis-regional4-capital.md) | Análisis funcional de `regional4.org.ar/aranceles.php` como referencia. | Completado |
 | [`estrategia-aranceles-convenios.md`](estrategia-aranceles-convenios.md) | Propuesta del módulo `Administración → Gestión → Aranceles y convenios`. | Completado |
 | [`modelo-datos-aranceles.md`](modelo-datos-aranceles.md) | Modelo conceptual de financiadores, planes, convenios, condiciones y compatibilidad. | Completado |
