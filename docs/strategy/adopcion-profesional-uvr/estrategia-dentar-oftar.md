@@ -21,15 +21,15 @@ Un profesional debe poder buscar un código que ya conoce (nomenclador habitual 
 
 ## 3. Ruta progresiva por especialidad
 
-### Odontología (Piloto — Fase 3)
+### Odontología (Piloto — Fase 4)
 - **Puente habitual:** `nomenclador-odontologico-ar` (135 ítems) + `ADA CDT 2025`.
 - **Catálogo canónico de prestaciones:** `dentar-pr` (844 ítems, 270 relaciones `referencia_literal` existentes).
 - **Catálogo diagnóstico complementario:** `dentar-dx` (223 ítems, sin UVR).
 
-### Oftalmología (Expansión — Fase 4)
+### Oftalmología (Expansión — Fase 5)
 - **Puente habitual:** `nomenclador-oftalmologico-cao-ar` y `nomenclador-oftalmologico-regional-ar`.
 - **Catálogo canónico de prestaciones:** `oftar-pr` (154 ítems, habilitado en `os_uvr_eligible_catalog`), gobernado por `os_oftar_nomenclador_match`.
 - **Catálogo diagnóstico complementario:** `oftar-dx` (sin UVR).
 
-### Otras especialidades (Fase 5)
+### Otras especialidades (futuro, posterior a Fase 5–6)
 - `kinesiologia`, `salud-mental`, `imagenes-ar` y `nn-pmo` pueden ingresar primero por consulta de nomencladores/aranceles, evaluando sus metodologías de valoración de forma independiente.
