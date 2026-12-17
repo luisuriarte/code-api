@@ -5,46 +5,50 @@
 
 ---
 
-## 1. Modelo canónico existente (`IMPLEMENTADO EN REPOSITORIO`)
+## 1. Arquitectura canónica (`IMPLEMENTADO EN REPOSITORIO`)
 
-Se mantiene la arquitectura existente sin crear una segunda entidad canónica:
 - **Nivel de catálogo:** `os_catalog`, `os_catalog_item`, `os_catalog_identifier`.
-- **Nivel transversal de prestación canónica:** `os_prestacion` (identidad única) y `os_prestacion_codigo` (vínculo con códigos de distintos catálogos).
+- **Nivel prestación canónica transversal:** `os_prestacion` (identidad única) y `os_prestacion_codigo` (vínculos hacia códigos de catálogos).
 
 ---
 
-## 2. Semántica real de cada mecanismo de relación
+## 2. Mecanismos diferentes y sus campos de estado reales
 
-Los mecanismos del repositorio **no** comparten las mismas máquinas de estados:
+No deben unificarse artificialmente los estados de estos cuatro mecanismos; cada uno conserva su columna de estado y semántica:
 
-| Mecanismo | Archivo SQL | Estados / Tipos reales | Semántica real |
-| --- | --- | --- | --- |
-| **`os_prestacion_codigo`** | `sql/08_arquitectura/uvr_transversal_prestaciones.sql:80` | `review_status`: `draft`, `reviewed`, `approved`, `deprecated`<br>`correspondence_type`: `corresponding`, `equivalent`, `narrower`, `broader`, `related` | `draft` / `reviewed` no son aprobaciones formales. `approved` es vigente. `deprecated` es histórico/obsoleto (aunque la vista SQL actual `v_os_uvr_prestacion_public` incluye `IN ('approved', 'deprecated')`, en la consulta profesional unificada `deprecated` **no** debe usarse para agrupación activa ni propagación vigente). |
-| **`os_oftar_nomenclador_match`** | `sql/03_oftar/nomencladores_oftar_mapping.sql:38` | `review_status`: `proposed`, `approved`, `rejected`<br>`match_basis`: `texto_identico_normalizado`, `revision_manual` | Staging de revisión editorial para CAO/Regional → `oftar-pr`. Solo `approved` publica relaciones en `os_catalog_relation`. |
-| **`os_catalog_relation`** | `sql/03_dentar/nomenclador_odontologico_nacional.sql:534`, `sql/03_oftar/aprobar_mapeo_nomencladores_oftar.sql:196` | `relation_type`: `referencia_literal` y 14 tipos CDT-2025 (`alternate_benefit`, `integral_to`, `interchangeable_with`, etc.) | Relación directa entre `source_item_id` y `target_item_id`; carece de columna `review_status` propia (la gobernanza se aplica antes de insertar filas aprobadas). |
-| **`os_concept_mapping`** | `sql/02_catalogs/origen_catalog_engine.sql` | `SNOMED CT`, `CIE-10`, `CDT-2025`; gobernado por D-19 (`os_field_review`) | Mapeos terminológicos externos. **Nunca** propagan UVR ni aranceles. |
-
----
-
-## 3. Reglas obligatorias de estados y agrupación
-
-### 3.1 Tratamiento por estado en consulta unificada
-- **`approved`:** única equivalencia confirmada vigente; habilita agrupación por prestación canónica y resolución de UVR publicada (si se cumplen el resto de condiciones de vigencia y elegibilidad).
-- **`deprecated`:** relación histórica u obsoleta. **No** participa en agrupación activa como equivalencia vigente, **no** propaga UVR ni aranceles; solo puede mostrarse en la ficha como antecedente histórico rotulado como obsoleto.
-- **`draft` / `reviewed` / `proposed`:** no son equivalencias confirmadas; no agrupan ni propagan UVR o aranceles, y nunca deben presentarse como aprobadas.
-- **`rejected`:** excluida de exposición pública y propagación.
-- **`narrower` / `broader` / `related`:** correspondencias parciales o relacionadas (no equivalencia 1:1); se muestran explícitamente como parciales y **no** habilitan propagación automática.
-
-### 3.2 Cinco condiciones obligatorias para agrupar por prestación canónica
-1. Identidad canónica válida (`os_prestacion` o ítem canónico verificado).
-2. Relación en estado `approved` y vigente (nunca `deprecated` ni `proposed`).
-3. Tipo de correspondencia compatible con agrupación (`corresponding` / `equivalent` / `referencia_literal`, excluyendo parciales no equivalentes).
-4. Prestación en estado activo (`is_active` / `status` vigente).
-5. Ausencia de contradicciones en los mapeos (no fusionar prestaciones distintas por similitud textual; conservar siempre código y catálogo de origen).
+| Mecanismo | Tabla SQL | Campo de aprobación / estado | Valores reales | Semántica |
+| --- | --- | --- | --- | --- |
+| **`os_prestacion_codigo`** | `uvr_transversal_prestaciones.sql:80` | `review_status` + `correspondence_type` | `draft`, `reviewed`, `approved`, `deprecated` | `reviewed` no equivale a `approved`. **Solo `approved` es vigente.** *(Nota técnica: la vista SQL actual `v_os_uvr_prestacion_public` admite `IN ('approved', 'deprecated')`, pero la consulta unificada de Fase 3 **no** debe usar `deprecated` para agrupación activa ni propagación.)* |
+| **`os_oftar_nomenclador_match`** | `nomencladores_oftar_mapping.sql:38` | `review_status` + `match_basis` | `proposed`, `approved`, `rejected` | Staging editorial CAO/Regional → `oftar-pr`. Solo `approved` publica filas en `os_catalog_relation`. |
+| **`os_catalog_relation`** | `nomenclador_odontologico_nacional.sql:534`, `aprobar_mapeo_nomencladores_oftar.sql:196` | **Sin columna de estado propia** (`relation_type`) | `referencia_literal` y 14 tipos CDT-2025 | Almacena relaciones ya aprobadas antes de su inserción entre `source_item_id` y `target_item_id`. |
+| **`os_concept_mapping`** | `origen_catalog_engine.sql` | `review_status` (FK a `os_review_state.code`) | `unknown`, `draft`, `in_review`, `reviewed`, `approved`, `published`, `retired` | Mapeos hacia `SNOMED CT`, `CIE-10`, `CDT-2025` (D-19). **Nunca** propagan UVR ni aranceles. |
 
 ---
 
-## 4. Piloto odontológico (Fase 4) vs. Expansión oftalmológica (Fase 5)
+## 3. Reglas obligatorias por estado y tipo de correspondencia
 
-- **Odontología (`nomenclador-odontologico-ar` ↔ `dentar-pr`):** artefactos y `270` relaciones `referencia_literal` documentados en `README.md` (`IMPLEMENTADO EN REPOSITORIO`); conteo y estado vivo en `origen_codes` **`NO VERIFICABLE`** desde entorno local.
-- **Oftalmología (`CAO` / `Regional` ↔ `oftar-pr`):** `oftar-pr` habilitado en `os_uvr_eligible_catalog` y tabla `os_oftar_nomenclador_match` (`IMPLEMENTADO EN REPOSITORIO`); aprobación editorial de correspondencias `proposed` → `approved` **`PENDIENTE DE DATOS`**.
+### 3.1 Estados de relaciones
+- **`approved`:** equivalencia aprobada y vigente (si registro y prestación están activos). Habilita agrupación (si el tipo es compatible) y consulta de UVR publicada de la prestación canónica; no hereda aranceles automáticamente.
+- **`deprecated`:** relación obsoleta o retirada. **No** participa en agrupación activa ni propaga UVR o aranceles. Se conserva para trazabilidad y puede mostrarse en una sección histórica con su estado explícito.
+- **`draft` / `reviewed` / `proposed`:** no son equivalencias confirmadas; no agrupan ni propagan UVR ni aranceles.
+- **`rejected`:** no agrupa ni propaga; se conserva para trazabilidad de revisión.
+
+### 3.2 Tipos de correspondencia (`correspondence_type`)
+- **`corresponding` y `equivalent`:** habilitan agrupación si existe aprobación `approved` vigente y compatibilidad semántica.
+- **`narrower` y `broader`:** correspondencia parcial (no 1:1); **no** habilitan herencia automática de UVR.
+- **`related`:** relación semántica, no equivalencia; no agrupa.
+- **Tipos desconocidos:** no habilitan agrupación automática.
+
+### 3.3 Cinco condiciones para agrupación activa
+1. Prestación canónica identificada.
+2. Relación `approved` y vigente (nunca `deprecated`, `draft`, `reviewed` o `proposed`).
+3. Tipo de correspondencia compatible (`corresponding`, `equivalent` o `referencia_literal` validada).
+4. Prestación activa (`status` vigente).
+5. Ausencia de contradicciones o conflictos de mapeo (conservar siempre código, catálogo y descripción originales; nunca fusionar por similitud textual).
+
+---
+
+## 4. Piloto odontológico (Fase 4) y Expansión oftalmológica (Fase 5)
+
+- **Fase 4 (Odontología):** `nomenclador-odontologico-ar` ↔ `dentar-pr` cuenta en el repositorio con `270` relaciones `referencia_literal` documentadas en `README.md` (corte `2026-11-19`); su estado vivo en `origen_codes` es **`NO VERIFICABLE`** localmente.
+- **Fase 5 (Oftalmología):** `oftar-pr` habilitado en `os_uvr_eligible_catalog` + staging `os_oftar_nomenclador_match` (`IMPLEMENTADO EN REPOSITORIO`); aprobación editorial `proposed` → `approved` **`PENDIENTE DE DATOS`**.

@@ -1,69 +1,83 @@
 # Especificación Técnica — Consulta Profesional Unificada
 
 **Proyecto:** Adopción Profesional UVR (`med.origen.ar`)  
-**Estado:** Especificación lista para revisión previa a autorización de la Fase 3. No implementada en código.
+**Estado:** Especificación técnica de Fase 2 lista para revisión antes de autorizar la **Fase 3**. No implementada en código.
 
 ---
 
-## 1. Arquitectura y buscadores existentes
+## 1. Arquitectura obligatoria y buscadores
 
-- **Acceso interno directo a PostgreSQL:** `med.origen.ar` consulta PostgreSQL desde el backend PHP (`PortalDatabase::connection()`, rol de solo lectura `origen_med`). El navegador nunca accede a PostgreSQL y la consulta interna **no** depende de la API REST pública `/v1/*`.
-- **Evolución de Browse principal (`/{locale}/browse`):** la Fase 3 evoluciona Browse Codes sin crear un tercer buscador.
-- **Buscador legacy (`/search` — `web/search.php`):** permanece intacto; su mantenimiento o retiro futuro queda fuera de alcance y sujeto a decisión posterior.
+- **PostgreSQL desde backend:** `med.origen.ar` consulta PostgreSQL desde el backend PHP (`PortalDatabase::connection()`, rol de solo lectura `origen_med`). El navegador nunca accede directamente a la base de datos.
+- **Independencia de la API pública:** la consulta interna no depende de `api.origen.ar` (`/v1/*`).
+- **Evolución de Browse Codes (`/{locale}/browse`):** la Fase 3 evoluciona Browse sin crear un tercer buscador.
+- **Buscador legacy (`/search` — `web/search.php`):** permanece intacto; su mantenimiento o retiro queda fuera de alcance y sujeto a decisión posterior.
 
 ---
 
-## 2. Clasificación de componentes técnicos
+## 2. Clasificación de parámetros de consulta
+
+### Fase 3 (sobre infraestructura existente)
+- `q` (código o descripción — ya implementado en Browse).
+- `domain` (especialidad/dominio — ya implementado en Browse).
+- `catalog` (catálogo de origen — ya implementado en Browse).
+- Facetas actuales (`family`, `type`, `category`, `status`, `version`, `validity` — ya implementadas en Browse).
+- `has_uvr` — implementable en Fase 3 únicamente resuelto contra `v_os_uvr_prestacion_public` y `v_os_uvr_valuation_public` (valoraciones **publicadas y vigentes**).
+
+### Fase 6 (condicionados al módulo de aranceles y convenios)
+- `payer`, `has_fee` (cuando represente arancel contractual) y filtros por plan/convenio.
+- `mode=pro`: **no se incorporará** salvo justificación funcional explícita de qué cambia respecto de Browse actual y con qué modelo de permisos se respalda.
+
+---
+
+## 3. Componentes técnicos: Reutilización vs. Ampliación vs. Futuro
 
 ### A. Reutilización inmediata (`IMPLEMENTADO EN REPOSITORIO`)
-- `portal/Controllers/BrowseController.php` (`index()`, `detail()`, fragmentos AJAX `fragment=results|detail`, 404 SEO-07).
-- `portal/Services/BrowseService.php` (`search()`, `detail()`, `facets()`, `RateLimiter::hit('browse', ...)`, caché 60 s).
-- `portal/Repositories/CatalogRepository.php` (`search()`, `find()`, `itemRelations()`, `itemValues()`, `catalogFacets()`).
-- `portal/Repositories/UvrPublicRepository.php` (`publishedForItem()` sobre `v_os_uvr_prestacion_public` y `v_os_uvr_valuation_public`).
-- `portal/Views/browse.php` y `portal/Views/partials/browse/detail/uvr.php`.
+- `BrowseController` (`portal/Controllers/BrowseController.php`), `BrowseService` (`portal/Services/BrowseService.php`), `CatalogRepository` (`portal/Repositories/CatalogRepository.php`), `UvrPublicRepository` (`portal/Repositories/UvrPublicRepository.php`), `portal/Views/browse.php` y `portal/Views/partials/browse/detail/uvr.php`.
 
-### B. Ampliaciones necesarias para la Fase 3 (`PENDIENTE DE DESARROLLO`)
-- **Recuperación batch de equivalencias:** nuevo método en `CatalogRepository` (`relationsBatchForItems(array $itemIds)`) por `WHERE item_id IN (...)` filtrando relaciones `approved` vigentes (excluyendo `deprecated` de la agrupación activa).
-- **Recuperación batch de UVR publicada:** nuevo método en `UvrPublicRepository` (`publishedBatchForItems(array $itemRefs)`) sobre las vistas públicas existentes.
-- **Agrupación por prestación canónica:** en `BrowseService::search()`, aplicando estrictamente las 5 reglas de [`verificacion-equivalencias.md`](verificacion-equivalencias.md#32-cinco-condiciones-obligatorias-para-agrupar-por-prestación-canónica).
-- **Ficha profesional en 4 bloques y mejoras visuales** en vistas de Browse.
-- **Métricas de consulta** sin datos clínicos personales.
+### B. Ampliaciones necesarias en Fase 3 (`PENDIENTE DE DESARROLLO`)
+- `CatalogRepository::relationsBatchForItems(array $itemIds)` → equivalencias **`approved` y vigentes** por `IN (...)`.
+- `UvrPublicRepository::publishedBatchForItems(array $itemRefs)` → UVR **publicada y vigente** por `IN (...)` sobre vistas públicas existentes.
+- Agrupación por prestación canónica en `BrowseService::search()` respetando las 5 reglas de [`verificacion-equivalencias.md`](verificacion-equivalencias.md#33-cinco-condiciones-para-agrupación-activa).
+- Ficha en 4 bloques y mejoras visuales sobre Browse.
 
-### C. Funcionalidades condicionadas o futuras (`PENDIENTE DE DESARROLLO` / `DATOS`, Fase 6)
-- Módulo completo de financiadores, planes, convenios, coseguros, autorizaciones, restricciones y comparación de convenios (`modelo-datos-aranceles.md`).
-- Consultas batch futuras contra el repositorio de convenios que se diseñe en la Fase 6 (hoy **no** existe en código un repositorio de financiadores/convenios).
+### C. Componentes futuros de Fase 6 (`PENDIENTE DE DISEÑO E IMPLEMENTACIÓN`)
+- El futuro `FeeAgreementRepository` (financiadores, planes, convenios, aranceles y condiciones contractuales) **no existe actualmente** en el repositorio y queda fuera del alcance obligatorio de la Fase 3.
 
 ---
 
-## 3. Clasificación de parámetros de búsqueda
+## 4. Consultas batch (cero N+1)
 
-| Parámetro | Clasificación | Justificación |
-| --- | --- | --- |
-| `q`, `domain`, `catalog`, facetas actuales (`family`, `type`, `category`, `status`, `version`, `validity`) | **Disponible / reutilizable** | Ya implementados en `BrowseController` y `BrowseService`. |
-| `has_uvr` | **Implementable en Fase 3** | Puede resolverse contra `v_os_uvr_prestacion_public` y `v_os_uvr_valuation_public` si existen valoraciones publicadas en producción. |
-| `payer` | **Condicionado (Fase 6)** | Requiere modelo de financiadores y convenios hoy inexistente. |
-| `has_fee` | **Condicionado (Fase 6)** | Requiere definir qué valor monetario califica legítimamente como arancel contractual/verificado. |
-| `mode=pro` | **Condicionado (pendiente de definición)** | Requiere justificar qué cambia funcionalmente y en permisos respecto de Browse actual. |
+- **Fase 3 (3 consultas SQL constantes por página de `N` ítems):**
+  1. Búsqueda base paginada (`CatalogRepository::search()`).
+  2. Equivalencias `approved` y vigentes (`relationsBatchForItems()`).
+  3. UVR publicada y vigente (`publishedBatchForItems()`).
+- **Fase 6 (futura, no obligatoria en Fase 3):** consultas batch de financiadores, convenios, aranceles y condiciones contractuales.
 
 ---
 
-## 4. Separación del bloque económico y estrategia sin N+1
+## 5. Contrato de datos propuesto
 
-### Bloque económico
-Debe distinguir tres realidades incompatibles entre sí:
-1. Valores genéricos existentes en `os_fee_schedule` / `os_fee_item` (nunca llamarlos aranceles de obra social).
-2. Valores de conversión UVR (`os_uvr_conversion` → `importe_referencial`, estimación metodológica).
-3. Aranceles contractuales por financiador (futuro, Fase 6).
-Si una información monetaria existente no puede clasificarse con certeza, no se muestra como arancel.
-
-### Consultas batch de Fase 3 (cero N+1)
-Para una página de `N` resultados: (1) `CatalogRepository::search()`, (2) `CatalogRepository::relationsBatchForItems()`, (3) `UvrPublicRepository::publishedBatchForItems()`. Total: **3 consultas SQL constantes** en Fase 3 sobre estructuras ya existentes en el repositorio, sin depender del módulo futuro de aranceles.
-
----
-
-## 5. Criterios de aceptación para autorizar la Fase 3
-
-1. Reutiliza `BrowseController`, `BrowseService`, `CatalogRepository` y `UvrPublicRepository` sin duplicar buscadores ni motor UVR.
-2. Cero consultas N+1 por ítem en el listado paginado.
-3. Solo agrupa y propaga UVR a través de relaciones `approved` y vigentes (nunca `deprecated`, `draft`, `reviewed`, `proposed` ni parciales).
-4. Bloquea exposición de UVR no publicada y no depende de la Fase 6.
+```text
+{
+  identification: { item_id, domain, catalog_code, catalog_label, official_code, permanent_code, term, is_diagnosis },
+  equivalences_active: [
+    { target_catalog, target_code, target_term, correspondence_type, is_equivalent, review_status: "approved", source }
+  ],
+  equivalences_partial: [
+    { target_catalog, target_code, target_term, correspondence_type, is_equivalent: false, review_status: "approved", source }
+  ],
+  equivalences_historical: [
+    { target_catalog, target_code, target_term, correspondence_type, is_equivalent: false, review_status: "deprecated", source }
+  ],
+  uvr: {
+    eligible: bool,
+    published_current: bool,
+    items: [ { profile_code, version_tag, methodology, work_uvr, practice_expense_uvr, professional_liability_uvr, total_uvr, valid_from, valid_to, currency, reference_amount, is_estimate: true } ]
+  },
+  economic_info: {
+    contractual_fees_enabled: false,
+    generic_values: []
+  }
+}
+```
+> **Reglas del contrato:** nunca devolver una relación `deprecated` dentro de `equivalences_active`; nunca asignar `is_equivalent: true` a relaciones parciales (`narrower`, `broader`, `related`).

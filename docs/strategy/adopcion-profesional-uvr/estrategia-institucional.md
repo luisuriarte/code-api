@@ -1,63 +1,41 @@
 # Estrategia Institucional — Origen Salud
 
-## 1. Tipos de actores
+## 1. Roles institucionales obligatorios (separados)
 
-### A. Entidades que publican nomencladores
-- Entidades emisoras de nomencladores nacionales, regionales o sectoriales (MSAL, NBU, CAO, C.O.R.A., etc.).
-- Son fuentes de códigos, descripciones y versiones. **Su publicación pública no implica respaldo a Origen Salud.**
+Una institución o entidad puede desempeñar más de un rol, pero cada rol debe documentarse por separado sin transferencias automáticas:
 
-### B. Entidades que publican aranceles
-- Colegios, círculos, federaciones, organizaciones regionales y financiadores.
-- Publican valores de referencia o aranceles propios; siempre debe identificarse quién publica cada dato y bajo qué autoridad.
+1. **Fuente de información:** quien origina o aporta un dato, documento o tabla.
+2. **Entidad que publica nomencladores:** emisores de nomencladores nacionales, regionales o sectoriales (MSAL, NBU, CAO, C.O.R.A., etc.).
+3. **Entidad que publica aranceles:** colegios, círculos, federaciones, organizaciones regionales o financiadores que difunden valores de referencia o aranceles propios.
+4. **Financiador:** obras sociales, prepagas, ART y otros organismos pagadores que definen convenios, planes, códigos, importes y condiciones.
+5. **Entidad que participa en validación técnica:** colegios, círculos, asociaciones, comisiones técnicas, sociedades científicas y cátedras/universidades que revisan equivalencias o metodologías.
+6. **Institución que respalda formalmente una metodología:** entidad con acuerdo o aval documental explícito sobre criterios UVR o catálogos propios.
+7. **Usuario de Origen Salud:** profesional u organización que consulta o utiliza la plataforma.
 
-### C. Financiadores
-- Obras sociales, prepagas, ART y otros organismos financiadores.
-- Fuentes potenciales de convenios, planes, códigos externos, importes y condiciones.
-
-### D. Entidades de validación profesional
-- Colegios, círculos, asociaciones de especialistas, comisiones técnicas y sociedades científicas.
-- Pueden participar en revisión clínica, nomenclatural o metodológica.
-
-### E. Instituciones académicas
-- Universidades, cátedras y centros de investigación.
-- Pueden participar en estudios metodológicos, análisis de tiempos y validación científica.
-
-### F. Profesionales referentes
-- Participantes voluntarios en pilotos, revisores clínicos, usuarios tempranos y aportantes de observaciones.
+### Ejemplos de no transferencia de roles
+- Una entidad puede publicar un nomenclador **sin** respaldar UVR.
+- Un financiador puede publicar un arancel **sin** validar nomencladores.
+- Un colegio puede revisar equivalencias **sin** ser patrocinador de Origen Salud.
+- Una universidad puede colaborar en una evaluación metodológica **sin** otorgar aval institucional.
+- Un profesional puede participar en un piloto **sin** representar formalmente a su institución.
 
 ---
 
-## 2. Separación formal de roles
+## 2. Reglas de atribución
 
-Deben distinguirse obligatoriamente seis roles distintos (que **no** se transfieren automáticamente entre sí):
-1. **Fuente de información.**
-2. **Entidad que publica un nomenclador.**
-3. **Entidad que publica un arancel.**
-4. **Entidad que participa en validación técnica.**
-5. **Institución que respalda formalmente una metodología.**
-6. **Usuario o institución que utiliza Origen Salud.**
-
-> Una entidad que proporciona datos no se convierte en validadora; una entidad que participa en una consulta no se convierte en patrocinadora; una institución que revisa un nomenclador no respalda automáticamente UVR; y un financiador que publica un arancel no respalda la metodología UVR.
-
----
-
-## 3. Reglas obligatorias de atribución
-
-- **Nunca atribuir avales sin documentación** verificable.
+- **No atribuir acuerdos, avales, alianzas ni representaciones** que no estén documentados *(actualmente no existen acuerdos ni socios confirmados documentados)*.
 - **No utilizar logotipos institucionales** como señal de respaldo sin autorización expresa.
-- **No llamar oficial a un arancel** si no existe fuente y autoridad que lo justifiquen.
-- Registrar procedencia, fecha, versión y alcance de cada información.
-- Diferenciar datos oficiales, referencias sectoriales, aportes de usuarios y datos pendientes de verificación.
-- Documentar acuerdos institucionales y su vigencia. *(Actualmente no se asumen acuerdos ni socios confirmados.)*
+- **No llamar oficial a un arancel** sin fuente y autoridad verificables.
+- Registrar procedencia, fecha, versión y alcance de cada información, diferenciando datos oficiales, referencias sectoriales, aportes de usuarios y datos pendientes de verificación.
 
 ---
 
-## 4. Secuencia de acercamiento institucional
+## 3. Acercamiento progresivo
 
-1. Identificar profesionales referentes y entidades con experiencia en cada especialidad.
-2. Validar la utilidad cotidiana de **Browse Codes** (y la consulta profesional unificada en Fase 3).
-3. Presentar **UVR** como metodología transparente y documentada.
-4. Invitar a revisar criterios y equivalencias de forma técnica.
-5. Desarrollar pilotos con participación voluntaria (Fase 4 Odontología, Fase 5 Oftalmología).
-6. Buscar acuerdos formales con instituciones cuando exista evidencia suficiente.
-7. Ampliar progresivamente la adopción de **DENTAR** y **OFTAR**.
+1. Identificar profesionales referentes con experiencia en cada especialidad.
+2. Validar la utilidad cotidiana de Browse (Fase 3).
+3. Presentar UVR como metodología transparente y documentada.
+4. Invitar a revisión técnica de equivalencias y criterios.
+5. Ejecutar pilotos voluntarios (Fase 4 Odontología, Fase 5 Oftalmología).
+6. Formalizar acuerdos institucionales cuando exista evidencia documental suficiente.
+7. Ampliar progresivamente el uso de `DENTAR` y `OFTAR`.

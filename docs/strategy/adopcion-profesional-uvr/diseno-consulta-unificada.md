@@ -1,22 +1,22 @@
 # Diseño Funcional de la Consulta Profesional Unificada
 
-**Objetivo:** definir el comportamiento funcional de **Browse Codes** (`/{locale}/browse`) para la Fase 3 y fases posteriores, manteniendo los cuatro bloques independientes y sin mostrar datos ficticios.
+**Objetivo:** definir el comportamiento de **Browse Codes** (`/{locale}/browse`) para la **Fase 3**, manteniendo cuatro bloques independientes y diferenciando disponibilidad actual vs. Fase 6.
 
 ---
 
 ## 1. Búsqueda única y agrupación
 
-- **Barra única (`q`):** busca por código, descripción, nombre de prestación o nomenclador.
-- **Filtros actuales reutilizables:** dominio/especialidad, catálogo de origen y facetas (`family`, `type`, `category`, `status`, `version`, `validity`), más `has_uvr` cuando existan datos UVR publicados.
-- **Agrupación:** únicamente bajo las 5 reglas de [`verificacion-equivalencias.md`](verificacion-equivalencias.md#32-cinco-condiciones-obligatorias-para-agrupar-por-prestación-canónica) (solo relaciones `approved` y vigentes, nunca `deprecated`, nunca por similitud textual), conservando visibles el código y catálogo originales.
+- **Barra única (`q`):** código, descripción, nombre de prestación o nomenclador.
+- **Filtros:** dominio/especialidad, catálogo de origen, facetas existentes y `has_uvr` (cuando exista UVR publicada y vigente).
+- **Agrupación:** únicamente bajo las 5 reglas de [`verificacion-equivalencias.md`](verificacion-equivalencias.md#33-cinco-condiciones-para-agrupación-activa), conservando siempre código, catálogo y descripción originales.
 
 ---
 
 ## 2. Ficha de Prestación en 4 bloques independientes
 
-| Bloque | Con datos válidos | Sin datos o funcionalidad aún no habilitada |
+| Bloque | Reglas de contenido válido | Comportamiento sin datos o en desarrollo |
 | --- | --- | --- |
-| **1. Identificación** | Nombre localizado, código oficial, código permanente, catálogo de origen, especialidad y marca explícita si es diagnóstico. | — *(siempre presente desde `os_catalog` / `os_catalog_item`)*. |
-| **2. Equivalencias** | Lista únicamente equivalencias **`approved` y vigentes** como confirmadas; muestra parciales (`narrower`/`broader`/`related`) explícitamente rotuladas; si existen relaciones `deprecated`, solo como antecedente histórico obsoleto (sin propagar UVR ni aranceles). | *"Sin equivalencias confirmadas registradas"* (nunca muestra `draft`/`reviewed`/`proposed` como aprobadas). |
-| **3. UVR** | Muestra `total_uvr`, componentes (`work`, `practice_expense`, `professional_liability`), perfil, versión, vigencia e `importe_referencial` (si hay conversión aprobada), aclarando que es una **valoración relativa técnica, no un arancel oficial**. | Diagnósticos (`dentar-dx`, `oftar-dx`): *"No aplica UVR a diagnósticos"*. Prestaciones sin publicación: *"Sin valoración UVR publicada aún"*. |
-| **4. Aranceles y Convenios** | En Fase 6, muestra aranceles por financiador/plan con vigencia, condiciones, fuente y estado de verificación. Valores genéricos previos (`os_fee_schedule` / `os_fee_item`) nunca se presentan como aranceles de obra social. | *"Módulo de aranceles por financiador pendiente de implementación / sin datos disponibles"* (sin valores ficticios ni errores de consulta). |
+| **A. Identificación** | Código original, descripción, catálogo de origen, especialidad e identificador canónico cuando exista. | Siempre presente desde `os_catalog` / `os_catalog_item`. |
+| **B. Equivalencias** | Separa explícitamente: (1) **Equivalencias vigentes (`approved`)**, (2) **Correspondencias parciales** (`narrower`/`broader`/`related`, sin herencia automática), (3) **Propuestas** (solo si está autorizado) y (4) **Históricas (`deprecated`)** en sección separada, nunca como activas. | *"Sin equivalencias confirmadas registradas"*. |
+| **C. UVR** | Muestra únicamente valoraciones **publicadas**, **vigentes**, de **catálogos elegibles**, con versión y perfil metodológico identificables. Cualquier importe derivado (`os_uvr_conversion`) se rotula como **estimación metodológica**, nunca como arancel contractual. | Diagnósticos (`dentar-dx`, `oftar-dx`): *"No aplica UVR a diagnósticos"*. Sin publicación: *"Sin valoración UVR publicada vigente"*. |
+| **D. Aranceles** | Pertenece conceptualmente al diseño, pero el módulo completo por financiador depende de la **Fase 6** (no bloquea la Fase 3). Si existe un dato económico previo con naturaleza, fuente, vigencia y permisos documentados, debe mostrarse con su clasificación exacta sin llamarlo arancel contractual ni confundirlo con conversión UVR o precio genérico. | *"Consulta de aranceles por financiador pendiente de desarrollo (Fase 6) / sin datos verificados"* (sin valores ficticios ni errores). |
