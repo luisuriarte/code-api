@@ -41,7 +41,16 @@ final class BrowseTelemetry
     /** UUIDv4 generado exclusivamente en backend. */
     public static function uuid4(): string
     {
-        $bytes = random_bytes(16);
+        try {
+            $bytes = random_bytes(16);
+        } catch (\Throwable) {
+            // Fallback defensivo: mantiene el formato UUIDv4 sin romper Browse.
+            $bytes = '';
+            for ($index = 0; $index < 16; $index++) {
+                $bytes .= chr(mt_rand(0, 255));
+            }
+        }
+
         $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
         $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
         $hex = bin2hex($bytes);

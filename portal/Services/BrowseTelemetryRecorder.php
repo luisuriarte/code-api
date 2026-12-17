@@ -181,7 +181,10 @@ final class BrowseTelemetryRecorder implements BrowseTelemetryRecorderInterface
         $catalog = $this->code($context['catalog_code'] ?? null);
         $event['item_key'] = $itemKey;
         $event['item_kind'] = $kind;
-        $event['item_domain'] = $this->code($context['item_domain'] ?? null);
+        $itemDomain = $this->code($context['item_domain'] ?? null);
+        $event['item_domain'] = $itemDomain !== null && CatalogRepository::isValidDomain($itemDomain)
+            ? $itemDomain
+            : null;
         $event['catalog_code'] = $catalog === null || !CatalogRepository::isValidCatalog($catalog)
             ? null
             : $catalog;
