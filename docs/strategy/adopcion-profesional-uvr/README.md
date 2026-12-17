@@ -6,9 +6,17 @@
 
 ---
 
-## 1. Tres dimensiones como puertas de entrada complementarias
+## 1. Propósito, separación conceptual y tres puertas de entrada
 
-Las tres dimensiones representan **líneas estratégicas complementarias** (no módulos con el mismo grado de implementación actual):
+**Propósito:** posicionar Origen Salud entre los profesionales de la salud mediante una plataforma de utilidad cotidiana que integra **Consultar** (nomencladores y futuros aranceles), **Valorar** (UVR) y **Normalizar** (`DENTAR`, `OFTAR` y futuras especialidades).
+
+### Separación conceptual obligatoria
+- **Nomenclador:** identifica y describe **qué prestación** se realiza.
+- **UVR:** representa la **valoración relativa técnica** mediante metodología documentada (nunca es un precio ni arancel oficial).
+- **Arancel:** representa el **importe monetario reconocido o acordado** según financiador, convenio, plan, región y vigencia.
+
+### Tres dimensiones y puertas de entrada comerciales
+Las tres dimensiones representan **líneas estratégicas complementarias** y puertas de entrada comerciales independientes (no módulos con el mismo grado de implementación actual):
 
 - **Consultar:** Browse Codes (`/{locale}/browse`) y los catálogos publicados constituyen la base existente de consulta (`IMPLEMENTADO EN REPOSITORIO`). El módulo completo de **aranceles y convenios** por financiador corresponde a la **Fase 6** (`PENDIENTE DE DISEÑO E IMPLEMENTACIÓN`).
 - **Valorar (UVR):** cuenta con motor administrativo (`/admin/uvr/*`) y vistas públicas (`UvrPublicRepository`) implementados en repositorio. La disponibilidad efectiva de registros UVR en producción requiere evidencia operativa (`NO VERIFICABLE` localmente).

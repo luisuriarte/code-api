@@ -14,7 +14,7 @@ Un profesional debe poder comenzar consultando un código que ya conoce (nomencl
 
 - **`DENTAR-DX` y `OFTAR-DX` no reciben UVR:** los catálogos diagnósticos permanecen estrictamente separados.
 - **Sin duplicación:** los nomencladores externos no duplican prestaciones canónicas.
-- **Sin propagación parcial ni obsoleta:** una equivalencia parcial (`narrower`, `broader`, `related`) no transmite UVR automáticamente, y una relación `deprecated` no participa en la consulta activa.
+- **Sin propagación parcial, obsoleta ni arancelaria:** una equivalencia parcial (`narrower`, `broader`, `related`) no transmite UVR automáticamente; una relación `deprecated` no participa en la consulta activa; y una equivalencia clínica **nunca** implica equivalencia arancelaria o contractual en un financiador.
 - **Adopción progresiva:** el profesional no necesita adoptar `DENTAR` ni `OFTAR` para consultar sus códigos habituales o UVR.
 
 ---
@@ -22,11 +22,11 @@ Un profesional debe poder comenzar consultando un código que ya conoce (nomencl
 ## 3. Ruta progresiva por especialidad
 
 ### Odontología — Fase 4 (Piloto)
-- **Puerta de entrada habitual:** `nomenclador-odontologico-ar` + `ADA CDT 2025` *(corte `2026-11-19` según `README.md` raíz: `135` ítems en `nomenclador-odontologico-ar` y `270` relaciones `referencia_literal`; conteo vivo en producción `NO VERIFICABLE` localmente)*.
-- **Catálogo propio de prestaciones:** `dentar-pr` *(corte `2026-11-19` en `README.md`: `844` ítems)*, elegible para UVR en `os_uvr_eligible_catalog`.
-- **Catálogo diagnóstico separado:** `dentar-dx` *(corte `2026-11-19` en `README.md`: `223` ítems, sin UVR)*.
+- **Puerta de entrada habitual:** `nomenclador-odontologico-ar` + `ADA CDT 2025` *(snapshot del repositorio al `2026-11-19`, fuente `README.md` raíz: `135` ítems en `nomenclador-odontologico-ar` y `270` relaciones `referencia_literal`; no demuestra aprobación ni publicación en producción, cuyo estado vivo es `NO VERIFICABLE` localmente)*.
+- **Catálogo propio de prestaciones:** `dentar-pr` *(snapshot repositorio `2026-11-19`, `README.md` raíz: `844` ítems)*, elegible para UVR en `os_uvr_eligible_catalog`.
+- **Catálogo diagnóstico separado:** `dentar-dx` *(snapshot repositorio `2026-11-19`, `README.md` raíz: `223` ítems; permanece sin UVR)*.
 
 ### Oftalmología — Fase 5 (Expansión)
 - **Puerta de entrada habitual:** `nomenclador-oftalmologico-cao-ar` y `nomenclador-oftalmologico-regional-ar`.
 - **Catálogo propio de prestaciones:** `oftar-pr` (elegible en `os_uvr_eligible_catalog`), gobernado por `os_oftar_nomenclador_match`.
-- **Catálogo diagnóstico separado:** `oftar-dx` (sin UVR).
+- **Catálogo diagnóstico separado:** `oftar-dx` (permanece como diagnóstico, sin UVR).

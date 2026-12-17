@@ -28,3 +28,15 @@ Alineado con [`docs/adopcion/README.md`](../../adopcion/README.md): **cero estim
 | **Adopción OFTAR** | **Fase 5** | Consumo en `api_clients`, `api_trial_clients` y `os_customer.audit_log`. |
 | **Participación profesional** | Fases 4–5 | Usuarios activos (30 días), recurrentes (3+ semanas/trimestre) y revisiones gobernadas (`os_governance_review`). |
 | **Validación institucional documentada** | Fases 4–6 | Actas/referencias documentadas en `docs/adopcion/informes/AAAA-MM.md`. |
+
+---
+
+## 3. Distinción obligatoria de usuarios
+
+- **Registrados:** cuentas en `os_customer.app_user` o claves en `api_trial_clients` *(sin evidencia de uso, se reporta `sin datos disponibles`)*.
+- **Activos:** usuarios/organizaciones con actividad verificada en los últimos 30 días.
+- **Recurrentes:** usuarios/organizaciones activos en 3 o más semanas distintas dentro de un trimestre.
+- **Usuarios de consulta:** profesionales/organizaciones que consultan nomencladores o prestaciones canónicas.
+- **Usuarios de UVR:** profesionales/organizaciones que consultan valoraciones UVR publicadas.
+- **Participantes en validaciones:** referentes o comisiones técnicas con registros de revisión (`os_governance_review`).
+- **Usuarios que integran DENTAR / OFTAR:** consumo verificado de `dentar-pr`/`dentar-dx` u `oftar-pr`/`oftar-dx`.

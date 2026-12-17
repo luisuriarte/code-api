@@ -19,6 +19,7 @@ Convertir a Origen Salud en una herramienta de consulta cotidiana para los profe
 | **Arancel** | Importe monetario reconocido por un financiador/convenio en una vigencia | Contractual / comercial |
 
 > Una misma prestación puede tener un código canónico (`DNT-PR-000001`), una valoración técnica (`15 UVR`) y múltiples aranceles monetarios distintos según obra social, plan, región y fecha. **Nunca** se sobrescriben ni sustituyen entre sí.
+> Asimismo, una **equivalencia clínica aprobada** no demuestra que un financiador reconozca ese código, importe o condición contractual: las correspondencias arancelarias deben vincularse de forma explícita y validada, sin propagar importes ni coseguros por equivalencia clínica.
 
 ---
 

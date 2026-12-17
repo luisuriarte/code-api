@@ -46,6 +46,12 @@ No deben unificarse artificialmente los estados de estos cuatro mecanismos; cada
 4. Prestación activa (`status` vigente).
 5. Ausencia de contradicciones o conflictos de mapeo (conservar siempre código, catálogo y descripción originales; nunca fusionar por similitud textual).
 
+### 3.4 Separación obligatoria: equivalencias clínicas vs. equivalencias arancelarias
+Una equivalencia clínica aprobada entre un código de nomenclador y una prestación canónica **no** demuestra que un financiador reconozca el mismo código, importe o condición contractual:
+- Las **equivalencias clínicas** resuelven identidad y correspondencia entre prestaciones.
+- Las **relaciones arancelarias** (Fase 6) resuelven códigos reconocidos por un financiador, plan y convenio mediante correspondencia contractual explícita y validada.
+- Nunca propagar importes, coseguros ni condiciones contractuales por el solo hecho de existir una equivalencia clínica, ni asumir que dos prestaciones equivalentes tienen el mismo arancel.
+
 ---
 
 ## 4. Piloto odontológico (Fase 4) y Expansión oftalmológica (Fase 5)

@@ -24,6 +24,7 @@ Una institución o entidad puede desempeñar más de un rol, pero cada rol debe 
 ## 2. Reglas de atribución
 
 - **No atribuir acuerdos, avales, alianzas ni representaciones** que no estén documentados *(actualmente no existen acuerdos ni socios confirmados documentados)*.
+- **El uso de información pública de una institución no implica que esa institución respalde Origen Salud.**
 - **No utilizar logotipos institucionales** como señal de respaldo sin autorización expresa.
 - **No llamar oficial a un arancel** sin fuente y autoridad verificables.
 - Registrar procedencia, fecha, versión y alcance de cada información, diferenciando datos oficiales, referencias sectoriales, aportes de usuarios y datos pendientes de verificación.
