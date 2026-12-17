@@ -52,7 +52,6 @@ final class BrowseTelemetryRepository
         $columns = implode(', ', self::COLUMNS);
         $binds = [];
         $values = [];
-        $types = [];
         foreach (self::COLUMNS as $column) {
             $placeholder = ':' . $column;
             $isJson = in_array($column, self::JSON_COLUMNS, true);
@@ -82,7 +81,6 @@ final class BrowseTelemetryRepository
         try {
             $statement = $this->pdo->prepare($sql);
             foreach ($values as $placeholder => $value) {
-                $type = $types[$placeholder] ?? null;
                 if ($value === null) {
                     $statement->bindValue($placeholder, null, PDO::PARAM_NULL);
                 } elseif (is_int($value)) {
