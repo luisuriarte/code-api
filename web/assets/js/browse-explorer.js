@@ -1270,6 +1270,30 @@
         var lastQuery = (new URLSearchParams(window.location.search).get('q') || '').trim();
         root.__browseResultsSignature = resultsSignature();
 
+        input.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter') {
+                return;
+            }
+
+            event.preventDefault();
+            if (timer !== null) {
+                window.clearTimeout(timer);
+                timer = null;
+            }
+            lastQuery = input.value.trim();
+
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+            } else {
+                var submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+                if (submitBtn && typeof submitBtn.click === 'function') {
+                    submitBtn.click();
+                } else {
+                    form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                }
+            }
+        });
+
         input.addEventListener('input', function () {
             var value = input.value.trim();
             if (value === lastQuery) {
