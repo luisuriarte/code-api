@@ -1714,7 +1714,6 @@ final class CatalogRepository
             $escaped = self::escapeLike($token);
             $params[":{$p}_t{$i}"] = '%' . $escaped . '%';
             $params[":{$p}_tp{$i}"] = $escaped . '%';
-            $params[":{$p}_tsim{$i}"] = $token;
         }
 
         return $params;
