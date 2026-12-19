@@ -155,9 +155,12 @@ COMMENT ON COLUMN os_browse_telemetry.browse_event.error_code IS
     'Categoría controlada de error técnico; sin SQL ni excepción cruda.';
 
 -- Mínimo privilegio: el rol dedicado se crea fuera de esta migración.
--- Sustituir <ROL_TELEMETRIA> y <ROL_LECTURA_TELEMETRIA> por roles aprobados:
+-- Sustituir <ROL_TELEMETRIA> y <ROL_LECTURA_TELEMETRIA> por roles aprobados.
+-- La SELECT limitada al writer es una excepción aprobada: PostgreSQL la exige
+-- para ON CONFLICT (event_name, operation_id) DO NOTHING.
 --   GRANT USAGE ON SCHEMA os_browse_telemetry TO <ROL_TELEMETRIA>;
 --   GRANT INSERT ON TABLE os_browse_telemetry.browse_event TO <ROL_TELEMETRIA>;
+--   GRANT SELECT (event_name, operation_id) ON TABLE os_browse_telemetry.browse_event TO <ROL_TELEMETRIA>;
 --   GRANT USAGE ON SCHEMA os_browse_telemetry TO <ROL_LECTURA_TELEMETRIA>;
 --   GRANT SELECT ON TABLE os_browse_telemetry.browse_event TO <ROL_LECTURA_TELEMETRIA>;
 REVOKE ALL ON SCHEMA os_browse_telemetry FROM PUBLIC;

@@ -463,6 +463,161 @@ function run_browse_telemetry_cases(callable $check): void
     $catalog->throwOnSearch = false;
     $check(!$threw, 'P1-19: excepción del repositorio de telemetría no cambia la respuesta de error de Browse.');
 
+    // --- UUID CSPRNG y fail-open por fallo de generación -------------------
+    BrowseService::resetCaches();
+    BrowseTelemetry::reset();
+    BrowseTelemetryRecorder::resetDiagnostics();
+    $uuid = BrowseTelemetry::uuid4();
+    $check(
+        preg_match($uuidPattern, $uuid) === 1,
+        'P1-23: uuid4() genera un UUIDv4 válido con CSPRNG por defecto.'
+    );
+
+    $telemetrySource = (string) file_get_contents($root . '/portal/Services/BrowseTelemetry.php');
+    $check(
+        str_contains($telemetrySource, 'random_bytes(16)')
+            && !str_contains($telemetrySource, 'mt_rand(')
+            && !str_contains($telemetrySource, 'rand(')
+            && !str_contains($telemetrySource, 'uniqid(')
+            && !str_contains($telemetrySource, 'microtime('),
+        'P1-24: BrowseTelemetry usa random_bytes() y no contiene generadores no criptográficos.'
+    );
+
+    $csprngSpy = new BrowseTelemetrySpyRecorder();
+    BrowseTelemetry::setRecorder($csprngSpy);
+    BrowseTelemetry::setRandomBytesGenerator(static function (int $length): string {
+        throw new \RuntimeException('csprng_unavailable');
+    });
+
+    $threw = false;
+    $uuidOnFailure = null;
+    try {
+        $uuidOnFailure = BrowseTelemetry::uuid4();
+    } catch (Throwable) {
+        $threw = true;
+    }
+    $check(
+        $threw && $uuidOnFailure === null,
+        'P1-25: si el CSPRNG falla, uuid4() no devuelve UUID alternativo ni fallback.'
+    );
+
+    BrowseService::setCatalogGateway($catalog);
+    $catalog->throwOnSearch = false;
+    $catalog->searchResult = ['items' => [['id' => 'snomed:1']], 'total' => 3, 'has_more' => false];
+    $before = count($csprngSpy->events);
+    $threw = false;
+    $searchOnCsprngFailure = null;
+    try {
+        $searchOnCsprngFailure = BrowseService::search('csprng', '', 'es', 1, 20);
+    } catch (Throwable) {
+        $threw = true;
+    }
+    $check(
+        !$threw
+            && is_array($searchOnCsprngFailure)
+            && ($searchOnCsprngFailure['ok'] ?? null) === true
+            && ($searchOnCsprngFailure['total'] ?? -1) === 3
+            && count($csprngSpy->events) === $before,
+        'P1-26: fallo de CSPRNG en search() no interrumpe Browse y no emite eventos.'
+    );
+
+    BrowseService::resetCaches();
+    $catalog->throwOnSearch = true;
+    $before = count($csprngSpy->events);
+    $threw = false;
+    $searchFailedOnCsprngFailure = null;
+    try {
+        $searchFailedOnCsprngFailure = BrowseService::search('csprng-fail', '', 'es', 1, 20);
+    } catch (Throwable) {
+        $threw = true;
+    }
+    $catalog->throwOnSearch = false;
+    $check(
+        !$threw
+            && is_array($searchFailedOnCsprngFailure)
+            && ($searchFailedOnCsprngFailure['ok'] ?? null) === false
+            && ($searchFailedOnCsprngFailure['error'] ?? '') === 'error_query'
+            && count($csprngSpy->events) === $before,
+        'P1-27: fallo de CSPRNG no interrumpe la respuesta de error de search().'
+    );
+
+    BrowseService::resetCaches();
+    $catalog->findResult = [
+        'id' => 'snomed:4242',
+        'code' => 'X1',
+        'kind' => 'medical_procedure',
+        'domain' => 'prestaciones',
+        'catalog_code' => 'dentar-pr',
+    ];
+    $catalog->sections = [];
+    $before = count($csprngSpy->events);
+    $threw = false;
+    $detailOnCsprngFailure = null;
+    try {
+        $detailOnCsprngFailure = BrowseService::detail('snomed:4242', 'es', null);
+    } catch (Throwable) {
+        $threw = true;
+    }
+    $check(
+        !$threw
+            && is_array($detailOnCsprngFailure)
+            && ($detailOnCsprngFailure['ok'] ?? null) === true
+            && (($detailOnCsprngFailure['item']['id'] ?? '') === 'snomed:4242')
+            && count($csprngSpy->events) === $before,
+        'P1-28: fallo de CSPRNG en detail() no interrumpe Browse y no emite eventos.'
+    );
+
+    // Restaurar CSPRNG normal: una operación posterior puede volver a emitir.
+    BrowseTelemetry::reset();
+    $restoredRecorder = new BrowseTelemetryRecorder();
+    $restoredPdo = new PDO('sqlite::memory:', null, null, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
+    $restoredPdo->exec("ATTACH DATABASE ':memory:' AS os_browse_telemetry");
+    $restoredPdo->exec('CREATE TABLE os_browse_telemetry.browse_event (
+        event_id TEXT PRIMARY KEY,
+        event_name TEXT NOT NULL,
+        event_version INTEGER NOT NULL,
+        occurred_at_utc TEXT NOT NULL,
+        channel TEXT NOT NULL,
+        request_id TEXT NOT NULL,
+        operation_id TEXT NOT NULL,
+        locale TEXT,
+        outcome TEXT NOT NULL,
+        has_q INTEGER NOT NULL,
+        has_filters INTEGER NOT NULL,
+        filter_keys TEXT NOT NULL,
+        catalog_codes TEXT NOT NULL,
+        domain_codes TEXT NOT NULL,
+        result_count INTEGER,
+        result_status TEXT,
+        page INTEGER,
+        page_limit INTEGER,
+        cache_hit INTEGER NOT NULL,
+        reason_code TEXT,
+        error_code TEXT,
+        item_key TEXT,
+        item_kind TEXT,
+        item_domain TEXT,
+        catalog_code TEXT,
+        UNIQUE (event_name, operation_id)
+    )');
+    $restoredRecorder->setRepository(new BrowseTelemetryRepository($restoredPdo, 'os_browse_telemetry.browse_event', false));
+    BrowseTelemetry::setRecorder($restoredRecorder);
+    BrowseService::resetCaches();
+    $catalog->searchResult = ['items' => [['id' => 'snomed:1']], 'total' => 1, 'has_more' => false];
+    $restoredSearch = BrowseService::search('restored', '', 'es', 1, 20);
+    $restoredRows = $restoredPdo->query('SELECT * FROM os_browse_telemetry.browse_event')->fetchAll();
+    $check(
+        ($restoredSearch['ok'] ?? false) === true
+            && count($restoredRows) === 1
+            && preg_match($uuidPattern, (string) ($restoredRows[0]['event_id'] ?? '')) === 1
+            && preg_match($uuidPattern, (string) ($restoredRows[0]['request_id'] ?? '')) === 1
+            && preg_match($uuidPattern, (string) ($restoredRows[0]['operation_id'] ?? '')) === 1,
+        'P1-29: tras restaurar el CSPRNG, Browse vuelve a emitir eventos con UUIDv4 válidos.'
+    );
+
     // --- Superficie y migraciones ------------------------------------------
     $phpFiles = [
         'portal/Config.php',
@@ -517,6 +672,19 @@ function run_browse_telemetry_cases(callable $check): void
             && str_contains($verify, 'BEGIN READ ONLY;')
             && str_contains($verify, 'ROLLBACK;'),
         'P1-22: migración aditiva, con unicidad y verificación solo lectura.'
+    );
+    $check(
+        str_contains($migration, 'GRANT USAGE ON SCHEMA os_browse_telemetry TO <ROL_TELEMETRIA>;')
+            && str_contains($migration, 'GRANT INSERT ON TABLE os_browse_telemetry.browse_event TO <ROL_TELEMETRIA>;')
+            && str_contains($migration, 'GRANT SELECT (event_name, operation_id) ON TABLE os_browse_telemetry.browse_event TO <ROL_TELEMETRIA>;')
+            && str_contains($migration, 'GRANT USAGE ON SCHEMA os_browse_telemetry TO <ROL_LECTURA_TELEMETRIA>;')
+            && str_contains($migration, 'GRANT SELECT ON TABLE os_browse_telemetry.browse_event TO <ROL_LECTURA_TELEMETRIA>;')
+            && !str_contains($migration, 'GRANT SELECT ON TABLE os_browse_telemetry.browse_event TO <ROL_TELEMETRIA>;')
+            && !str_contains($migration, 'GRANT ALL')
+            && !str_contains($migration, 'GRANT UPDATE')
+            && !str_contains($migration, 'GRANT DELETE')
+            && !str_contains($migration, 'GRANT TRUNCATE'),
+        'P1-30: plantilla SQL de grants mínima, con SELECT limitado a (event_name, operation_id) para el writer.'
     );
 
     // Restaurar estado global para no afectar al resto de la suite.

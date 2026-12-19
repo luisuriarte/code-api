@@ -18,6 +18,9 @@ final class BrowseTelemetry
 
     private static ?string $requestId = null;
 
+    /** @var callable(int): string|null */
+    private static $randomBytesGenerator = null;
+
     public static function recorder(): BrowseTelemetryRecorderInterface
     {
         return self::$recorder ??= new BrowseTelemetryRecorder();
@@ -26,6 +29,19 @@ final class BrowseTelemetry
     public static function setRecorder(?BrowseTelemetryRecorderInterface $recorder): void
     {
         self::$recorder = $recorder;
+    }
+
+    /**
+     * Inyecta un generador de bytes para pruebas aisladas.
+     *
+     * El generador recibe la cantidad de bytes solicitada y debe devolver una
+     * cadena binaria de ese largo. Usar null restaura `random_bytes()`.
+     *
+     * @param callable(int): string|null $generator
+     */
+    public static function setRandomBytesGenerator(?callable $generator): void
+    {
+        self::$randomBytesGenerator = $generator;
     }
 
     public static function requestId(): string
@@ -38,17 +54,18 @@ final class BrowseTelemetry
         return self::uuid4();
     }
 
-    /** UUIDv4 generado exclusivamente en backend. */
+    /**
+     * UUIDv4 generado exclusivamente en backend con CSPRNG.
+     *
+     * No tiene fallback no criptográfico: si el CSPRNG falla, la excepción se
+     * propaga para que la capa de instrumentación omita la telemetría.
+     */
     public static function uuid4(): string
     {
-        try {
-            $bytes = random_bytes(16);
-        } catch (\Throwable) {
-            // Fallback defensivo: mantiene el formato UUIDv4 sin romper Browse.
-            $bytes = '';
-            for ($index = 0; $index < 16; $index++) {
-                $bytes .= chr(mt_rand(0, 255));
-            }
+        $generator = self::$randomBytesGenerator;
+        $bytes = $generator !== null ? $generator(16) : random_bytes(16);
+        if (!is_string($bytes) || strlen($bytes) !== 16) {
+            throw new \RuntimeException('browse_telemetry: csprng_invalid_output');
         }
 
         $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
@@ -64,5 +81,6 @@ final class BrowseTelemetry
     {
         self::$recorder = null;
         self::$requestId = null;
+        self::$randomBytesGenerator = null;
     }
 }

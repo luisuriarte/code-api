@@ -60,8 +60,15 @@ final class BrowseService
         ?string $catalog = null,
         array $filters = []
     ): array {
-        $operationId = BrowseTelemetry::operationId();
-        $requestId = BrowseTelemetry::requestId();
+        $operationId = null;
+        $requestId = null;
+        try {
+            $operationId = BrowseTelemetry::operationId();
+            $requestId = BrowseTelemetry::requestId();
+        } catch (\Throwable) {
+            // Telemetría best-effort: sin CSPRNG no se emiten eventos, pero la
+            // búsqueda funcional no se interrumpe.
+        }
         $limit = max(1, min(self::MAX_LIMIT, $limit));
         $page = max(1, $page);
         $offset = min(5000, ($page - 1) * $limit);
@@ -70,6 +77,9 @@ final class BrowseService
         $domains = CatalogRepository::normalizeDomains($domain);
 
         $reject = static function (string $reason) use ($requestId, $operationId, $language): void {
+            if ($requestId === null || $operationId === null) {
+                return;
+            }
             BrowseTelemetry::recorder()->record(BrowseTelemetryRecorder::SEARCH_REJECTED, [
                 'request_id' => $requestId,
                 'operation_id' => $operationId,
@@ -80,6 +90,9 @@ final class BrowseService
         $emitExecuted = static function (array $result, bool $cacheHit) use (
             $requestId, $operationId, $language, $query, $filters, $catalogs, $domains, $page, $limit
         ): void {
+            if ($requestId === null || $operationId === null) {
+                return;
+            }
             $total = max(0, (int) ($result['total'] ?? 0));
             BrowseTelemetry::recorder()->record(BrowseTelemetryRecorder::SEARCH_EXECUTED, [
                 'request_id' => $requestId,
@@ -153,12 +166,14 @@ final class BrowseService
                 $filters
             );
         } catch (RepositoryException) {
-            BrowseTelemetry::recorder()->record(BrowseTelemetryRecorder::SEARCH_FAILED, [
-                'request_id' => $requestId,
-                'operation_id' => $operationId,
-                'locale' => $language,
-                'error_code' => 'repository_error',
-            ]);
+            if ($requestId !== null && $operationId !== null) {
+                BrowseTelemetry::recorder()->record(BrowseTelemetryRecorder::SEARCH_FAILED, [
+                    'request_id' => $requestId,
+                    'operation_id' => $operationId,
+                    'locale' => $language,
+                    'error_code' => 'repository_error',
+                ]);
+            }
 
             return self::empty('error_query', $page);
         }
@@ -186,8 +201,15 @@ final class BrowseService
      */
     public static function detail(string $id, string $language, ?string $catalog = null): array
     {
-        $operationId = BrowseTelemetry::operationId();
-        $requestId = BrowseTelemetry::requestId();
+        $operationId = null;
+        $requestId = null;
+        try {
+            $operationId = BrowseTelemetry::operationId();
+            $requestId = BrowseTelemetry::requestId();
+        } catch (\Throwable) {
+            // Telemetría best-effort: sin CSPRNG no se emiten eventos, pero la
+            // ficha funcional no se interrumpe.
+        }
         $catalog = ($catalog ?? '') !== '' ? $catalog : null;
         $emptySections = self::emptySections();
 
@@ -271,11 +293,15 @@ final class BrowseService
     /** @param array<string, mixed> $item */
     private static function emitItemOpened(
         array $item,
-        string $requestId,
-        string $operationId,
+        ?string $requestId,
+        ?string $operationId,
         string $language,
         bool $cacheHit
     ): void {
+        if ($requestId === null || $operationId === null) {
+            return;
+        }
+
         $itemKey = self::normalizeResultKey((string) ($item['id'] ?? ''));
         if ($itemKey === '') {
             return;

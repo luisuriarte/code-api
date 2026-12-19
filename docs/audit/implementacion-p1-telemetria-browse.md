@@ -10,7 +10,8 @@
 | Commits posteriores de código | `f8f94a4`, `e22900d`, `c653c17` (refinamientos de `BrowseTelemetryRepository`); `cfbb236` (`feat: add browse-explorer.js script...`) |
 | Commit de documentación P1 | `a3f6da0` (`docs: add implementation documentation for browse telemetry P1`) |
 | Commit de auditoría multi-palabra | `4856d55` (`docs: add audit and technical design for multi-word search in Code Browser`) |
-| HEAD / working tree | `4856d55` (`main`, tracking `origin/main`); working tree limpio |
+| HEAD verificado en esta sesión | `8bce0c8` (`main`, tracking `origin/main`) |
+| Working tree | Con cambios locales de cierre técnico (UUID CSPRNG + plantilla de grants + pruebas + este documento); sin commit/push |
 | Ejecución en producción | Ninguna |
 
 La aprobación operativa para **instalar en producción** sigue pendiente. Las decisiones abiertas de la especificación fueron cerradas en la sección 14 de este documento, salvo la implementación/prueba de la decisión UUID, que sigue bloqueante. La validación real se hizo en DB de prueba aislada `origen_codes_test_browse_p1` (no `origen_salud`).
@@ -113,15 +114,15 @@ GRANT SELECT ON TABLE os_browse_telemetry.browse_event TO <ROL_LECTURA_TELEMETRI
 - Sin `UPDATE` ni `DELETE` sobre telemetría; sin acceso a catálogos, UVR, `os_admin`, `os_customer` ni gobernanza.
 - Sin ampliación de `origen_med`, `origen_admin` ni roles funcionales.
 - `REVOKE ... FROM PUBLIC` ya está incluido en la migración.
-- **Excepción aprobada (2026-12-18, sección 14.2):** PostgreSQL exige `SELECT` sobre las columnas de conflicto para `INSERT ... ON CONFLICT ... DO NOTHING`. Se aprueba el grant mínimo `SELECT(event_name, operation_id)` al writer (no SELECT completo de tabla) como excepción documentada al principio de escritura exclusiva. Pendiente reflejarlo en la plantilla SQL de la migración; no se modificó SQL en esta revisión.
+- **Excepción aprobada (2026-12-18, sección 14.2):** PostgreSQL exige `SELECT` sobre las columnas de conflicto para `INSERT ... ON CONFLICT ... DO NOTHING`. Se aprueba el grant mínimo `SELECT(event_name, operation_id)` al writer (no SELECT completo de tabla) como excepción documentada al principio de escritura exclusiva. La plantilla de la migración (`V14.001__browse_telemetry.up.sql`) ya incluye ese grant y la nota de excepción (actualización 2026-12-19).
 
 ## 8. Procedimiento de instalación productiva (preparado, NO autorizado)
 
 **Este procedimiento es un documento de preparación. No constituye autorización para ejecutarlo.** La autorización debe otorgarse por separado, por escrito, después de cerrar los temas de la sección 14. Ningún paso de esta sección se ejecutó en producción durante esta revisión; la ejecución real fue solo en `origen_codes_test_browse_p1`.
 
 1. Confirmar la base: `origen_codes` o `origen_codes_test*`; la migración rechaza otras bases.
-2. Crear el rol de escritura y, si corresponde, el rol de lectura con los privilegios mínimos anteriores (incluyendo `SELECT(event_name,operation_id)` para el writer si se mantiene `ON CONFLICT DO NOTHING`).
-3. Ejecutar `sql/11_browse_telemetry/V14.001__browse_telemetry.up.sql`.
+2. Crear el rol de escritura y, si corresponde, el rol de lectura con los privilegios mínimos anteriores. El rol de escritura requiere `USAGE` + `INSERT` y, por la idempotencia `ON CONFLICT (event_name, operation_id) DO NOTHING`, el grant explícito `SELECT(event_name, operation_id)` (solo esas dos columnas, aprobado como excepción).
+3. Ejecutar `sql/11_browse_telemetry/V14.001__browse_telemetry.up.sql`. La plantilla de grants ya incluye `GRANT SELECT (event_name, operation_id) ON TABLE os_browse_telemetry.browse_event TO <ROL_TELEMETRIA>;`.
 4. Ejecutar `sql/11_browse_telemetry/V14.001__browse_telemetry.verify.sql` y revisar que todas las comprobaciones devuelvan `true`.
 5. Configurar `PORTAL_TELEMETRY_*` solo en el servidor de pruebas; dejar `PORTAL_TELEMETRY_ENABLED=false` hasta que la verificación termine.
 6. Habilitar la telemetría, ejecutar unas búsquedas y una apertura de ficha, y confirmar los eventos con el rol de lectura.
@@ -130,33 +131,75 @@ GRANT SELECT ON TABLE os_browse_telemetry.browse_event TO <ROL_LECTURA_TELEMETRI
 
 ## 9. Pruebas ejecutadas
 
-| Comando / evidencia | Resultado |
-|---|---|
-| `php -l` sobre todos los archivos PHP creados/modificados | Sin errores de sintaxis |
-| `php tests/browse_telemetry.php` | 22/22 comprobaciones correctas |
-| `php tests/run.php` | 4702/4702 comprobaciones correctas |
-| Migración `V14.001__browse_telemetry.up.sql` en `origen_codes_test_browse_p1` (DB de prueba aislada) | OK (`COMMIT`) |
-| `V14.001__browse_telemetry.verify.sql` en DB de prueba | OK (6 checks en `t`, `ROLLBACK`) |
-| Privilegios reales (`has_table_privilege`/`has_column_privilege`) en DB de prueba | OK: writer con `USAGE/INSERT` y `SELECT` solo en `event_name,operation_id`; sin SELECT completo/UPDATE/DELETE/TRUNCATE; reader con USAGE/SELECT; `origen_med` sin acceso a telemetría |
-| Inserción real + idempotencia DB (`ON CONFLICT DO NOTHING`) | OK: misma operación = 1 fila; nueva operación inserta |
-| Integración real service+recorder+DB de prueba (CLI) | OK: `search_executed` ok/no_results, `cache_hit=true` en repetición, `search_rejected` (`invalid_domain`), `search_failed` (`repository_error`), `item_opened` solo para ficha existente; inexistente no emitió `item_opened` |
-| Fail-open (credencial de telemetría inválida, proceso aislado) | OK: Browse respondió normal (`search_ok=true`, detalle no encontrado), sin romper |
-| Fail-open web (ventana con pass inválida, host de prueba) + recuperación | OK: no se insertaron eventos durante la ventana (count estable) y tras restaurar `.env`/reload PHP-FPM se insertaron eventos nuevos (`11:19:20`, `11:21:02`) |
-| Privacidad de esquema/filas reales | OK: 25 columnas allowlist; sin columnas `q/query/ip/user_agent/cookie/token/session_id`; filas sin texto de consulta/PII/SQL |
+### Pruebas automatizadas (PHP)
 
-Cobertura de `tests/browse_telemetry.php`:
+#### Lint PHP
 
-- Eventos: búsqueda con/sin resultados, rechazo por validación, rate limit, fallo técnico, apertura válida, ficha inexistente, elemento no prestación y caché.
-- Privacidad: `q`, `query_fingerprint`, IP, User-Agent, cookies, valores libres de filtros y campos no permitidos son descartados; no se crean cookies ni identificadores persistentes.
-- Idempotencia: mismo `event_name + operation_id` no duplica; nueva solicitud y apertura posterior sí generan eventos; clave inválida impide `item_opened`.
-- Fail-open: deshabilitada, base no disponible, error de inserción y excepción del repositorio; Browse mantiene resultados y errores originales.
-- Integración: emisión en los puntos correctos, `BrowseController` sin telemetría, migración aditiva y verificador solo lectura.
+Comando:
 
-Pruebas **no ejecutadas / pendientes**:
+```bash
+php -l portal/Services/BrowseTelemetry.php
+php -l portal/Services/BrowseService.php
+php -l portal/Services/BrowseTelemetryRecorder.php
+php -l tests/browse_telemetry_cases.php
+```
 
-- Pruebas funcionales PostgreSQL completas (`tests/functional_postgres.php`) en entorno con `pdo_pgsql` y base aislada.
-- Evidencia web explícita de `cache_hit=true` e `item_opened` (ya confirmados por integración real proceso+DB).
-- Cualquier prueba, migración o despliegue en producción.
+Resultado: **OK** (sin errores de sintaxis en los cuatro archivos).
+
+#### Suite de telemetría
+
+Comando:
+
+```bash
+php tests/browse_telemetry.php
+```
+
+Resultado: **30/30 comprobaciones OK**.
+
+Cobertura clave:
+
+- `search_executed` con resultados y con resultado vacío.
+- `search_rejected` por dominio inválido y por rate limit.
+- `search_failed` por excepción técnica del repositorio (código controlado).
+- `item_opened` solo en ficha resuelta y con `item_key`/`item_kind` normalizados.
+- No emisión de `item_opened` en ficha inexistente.
+- Ficha de diagnóstico: no clasificada como prestación.
+- Caché: cuenta como operación nueva y marca `cache_hit`.
+- UUIDv4 generados en backend; columnas de lista normalizadas.
+- Rechazo de campos sensibles/libres (`q`, fingerprint, IP, User-Agent, cookies, valores de filtro).
+- Idempotencia por `event_name + operation_id`.
+- Inserción posterior no bloqueada por ventana temporal.
+- Fail-open: telemetría deshabilitada, DSN inválida y fallo de inserción.
+- Verificaciones estáticas de código y migración (sin cookies/sesión/fingerprint/PII; migración aditiva con unicidad).
+- `P1-23`: `uuid4()` genera UUIDv4 válido con CSPRNG por defecto.
+- `P1-24`: `BrowseTelemetry.php` contiene `random_bytes(16)` y no contiene `mt_rand(`, `rand(`, `uniqid(` ni `microtime(`.
+- `P1-25`: fallo simulado de CSPRNG en `uuid4()` lanza excepción y no devuelve UUID alternativo.
+- `P1-26`: fallo de CSPRNG en `search()` no interrumpe la respuesta funcional y no emite eventos.
+- `P1-27`: fallo de CSPRNG no interrumpe la respuesta de error de `search()`.
+- `P1-28`: fallo de CSPRNG en `detail()` no interrumpe la ficha y no emite eventos.
+- `P1-29`: tras restaurar el CSPRNG, Browse vuelve a emitir eventos con UUIDv4 válidos.
+- `P1-30`: plantilla SQL de grants mínima con `SELECT (event_name, operation_id)` para el writer y sin grants amplios.
+
+#### Verificación estática adicional (manual, sesión 2026-12-19)
+
+Comprobación sobre `portal/Services/BrowseTelemetry.php`: `random_bytes=True`, `mt_rand=False`, `uniqid=False`, `microtime=False`.
+
+#### Suite completa
+
+Comando:
+
+```bash
+php tests/run.php
+```
+
+Resultado: **4710/4710 comprobaciones OK**.
+
+### Pruebas no ejecutadas
+
+- Suite completa de PHPUnit (`phpunit.xml`) y/o pruebas frontend: no ejecutadas.
+- Prueba en navegador real contra el entorno de prueba (verificar navegación HTTP end-to-end): no ejecutada.
+- Validación SQL de privilegios reales contra PostgreSQL de prueba: **no ejecutada** en esta sesión porque no hay cliente `psql` ni Docker disponible en este entorno local. La plantilla SQL y la aserción estática P1-30 sí fueron verificadas.
+- No se ejecutaron pruebas contra producción.
 
 ## 10. Verificación de privacidad
 
