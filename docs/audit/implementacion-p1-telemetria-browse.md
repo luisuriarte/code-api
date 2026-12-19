@@ -10,11 +10,11 @@
 | Commits posteriores de código | `f8f94a4`, `e22900d`, `c653c17` (refinamientos de `BrowseTelemetryRepository`); `cfbb236` (`feat: add browse-explorer.js script...`) |
 | Commit de documentación P1 | `a3f6da0` (`docs: add implementation documentation for browse telemetry P1`) |
 | Commit de auditoría multi-palabra | `4856d55` (`docs: add audit and technical design for multi-word search in Code Browser`) |
-| HEAD verificado en esta sesión | `8bce0c8` (`main`, tracking `origin/main`) |
-| Working tree | Con cambios locales de cierre técnico (UUID CSPRNG + plantilla de grants + pruebas + este documento); sin commit/push |
+| Commit de cierre técnico | `a93826b` (`feat: implement browse telemetry services and database schema`) — UUID CSPRNG, protección fail-open en `BrowseService`, plantilla de grants SQL, pruebas P1-23..P1-30 y actualización documental |
+| HEAD / working tree verificado | `a93826b` (`main`, tracking `origin/main`); `git status --short` limpio; `origin/main` = `a93826b` |
 | Ejecución en producción | Ninguna |
 
-La aprobación operativa para **instalar en producción** sigue pendiente. Las decisiones abiertas de la especificación fueron cerradas en la sección 14 de este documento, salvo la implementación/prueba de la decisión UUID, que sigue bloqueante. La validación real se hizo en DB de prueba aislada `origen_codes_test_browse_p1` (no `origen_salud`).
+La aprobación operativa para **instalar en producción** sigue pendiente. Los dos pendientes técnicos de la sección 14 (UUID/CSPRNG y plantilla de grants) están resueltos y publicados en `a93826b`, con pruebas automatizadas. La validación real de DB se hizo en `origen_codes_test_browse_p1` (no `origen_salud`); falta revalidar privilegios reales con roles definitivos, prueba end-to-end en navegador y autorización expresa.
 
 ## 2. Arquitectura implementada
 
@@ -234,7 +234,7 @@ Resultado: **4710/4710 comprobaciones OK**.
 - `item_kind` permite distinguir prestaciones solo de forma agregada, con la lista conservadora aprobada de cuatro `procedure` kinds (sección 14.2). `synonym`, `procedure` y `os_catalog_item` se tratan como elementos de catálogo; **no se cuenta cada `item_opened` como consulta de prestación**.
 - Retención aprobada: sin purga ni anonimización automática en P1; cualquier política futura requiere migración separada y autorizada.
 - Sin dashboard, exportaciones ni endpoints nuevos: solo queda habilitada la consulta agregada posterior por roles autorizados.
-- Decisiones cerradas en 14.2 (grant del writer, retención, rol de lectura y auditoría, clasificación de `item_kind`). Siguen bloqueando producción: la implementación/prueba de la decisión UUID (14.1), el reflejo del grant en la plantilla SQL, el nombre exacto del rol de lectura y la autorización expresa de despliegue.
+- Decisiones cerradas en 14.2 (UUID CSPRNG, grant del writer, retención, rol de lectura/auditoría, clasificación de `item_kind`). Implementación y pruebas de UUID/grant resueltas y publicadas en `a93826b`. Siguen pendientes antes de producción: nombre exacto del rol de lectura, validación real de privilegios en PostgreSQL aislado con roles definitivos, prueba end-to-end en navegador y autorización expresa de instalación.
 
 ## 14. Revisión final de cierre (2026-12-18)
 
@@ -242,51 +242,94 @@ Alcance de esta revisión: **solo lectura** de código, SQL, documentación e hi
 
 ### 14.1 Hallazgo pendiente de resolver: fallback no criptográfico en UUID
 
-- **Código:** `portal/Services/BrowseTelemetry.php:42-60`. `uuid4()` intenta `random_bytes(16)`; si falla, construye los 16 bytes con `mt_rand(0, 255)` (`:46-52`) y después fija bits de versión/variante (`:54-55`). El fallback fue introducido por `db5a986`, justamente el commit citado como implementación P1.
-- **Requisito:** `docs/audit/especificacion-tecnica-telemetria-browse-fase-a.md:134` exige «UUIDv4/128-bit CSPRNG» generado en servidor; `:512-514` exige UUIDv4 de backend para `event_id`, `operation_id` y `request_id`. `mt_rand()` **no** es un generador criptográficamente seguro: el valor resultante tiene formato UUIDv4 pero no garantiza la entropía especificada.
-- **Por qué no lo detectaron los tests:** `BrowseTelemetryRecorder::uuid()` (`:260-270`) valida solo el patrón de versión/variante; las comprobaciones de `tests/browse_telemetry_cases.php:337-338` validan formato, no origen de entropía. No hay ningún test que fuerce el fallo de `random_bytes()`.
-- **Impacto:** los identificadores son correlación efímera, no secretos ni tokens de acceso; no hay PII, ni cambio de privilegios, ni regresión funcional. Es una desviación frente al requisito CSPRNG y frente al criterio de cierre manifestado, por lo que **bloquea la aprobación productiva** hasta resolverse.
-- **Opciones (no implementadas aquí):**
-  1. **Recomendada:** eliminar el fallback y, si el CSPRNG no está disponible, omitir la emisión de telemetría manteniendo el fail-open de Browse. Atención: `operationId()`/`requestId()` se obtienen en `BrowseService.php:62-63`, fuera del `try/catch` de `BrowseTelemetryRecorder::record()` (`:78-104`); sin proteger esa obtención, un fallo de CSPRNG sí rompería la búsqueda.
-  2. **Alternativa mínima:** reemplazar `mt_rand(0, 255)` por `random_int(0, 255)`, que sí es CSPRNG. Cumple literalmente «sin fallback no criptográfico», pero conserva un fallback silencioso; requiere aprobación explícita.
-- **Decisión cerrada (2026-12-18):** se aprueba la **opción 1**: eliminar el fallback y omitir la emisión de telemetría si el CSPRNG falla, conservando el fail-open de Browse. **No implementada en esta revisión**; su implementación y prueba siguen siendo requisito previo a producción.
-- **Prueba futura obligatoria:** simular fallo de `random_bytes()` y verificar que Browse sigue respondiendo y que no se usa `mt_rand`/`uniqid`/`microtime`; añadir aserción estática que prohíba esos generadores en `BrowseTelemetry.php`.
+- **Código original (resuelto):** `portal/Services/BrowseTelemetry.php` usaba `random_bytes(16)` y, ante excepción, caía a `mt_rand(0, 255)` (introducido por `db5a986`). Eso contradecía el requisito CSPRNG de la especificación (`:134`, `:512-514`).
+- **Corrección aplicada (2026-12-19, publicada en `a93826b`):**
+  - `BrowseTelemetry::uuid4()` usa exclusivamente `random_bytes(16)` (o el generador inyectable de pruebas) y **no** tiene fallback no criptográfico.
+  - Si el CSPRNG falla o devuelve salida inválida, `uuid4()` lanza `RuntimeException` (`browse_telemetry: csprng_invalid_output` / excepción del generador); no devuelve un UUID alternativo.
+  - `BrowseTelemetry` permite inyectar un generador con `setRandomBytesGenerator(?callable $generator)` solo para pruebas aisladas; `reset()` lo limpia.
+  - `BrowseService::search()` y `BrowseService::detail()` obtienen `operationId()`/`requestId()` dentro de un `try/catch` limitado a la instrumentación. Si falla, dejan los IDs en `null` y continúan la respuesta funcional.
+  - Los helpers `reject` / `emitExecuted` / `emitItemOpened` no emiten telemetría cuando faltan IDs válidos. La captura no envuelve la lógica funcional de búsqueda/ficha.
+- **Confirmaciones:**
+  - No quedan `mt_rand(`, `rand(`, `uniqid(` ni `microtime(` en `portal/Services/BrowseTelemetry.php`; sí permanece `random_bytes(16)`.
+  - Un fallo simulado de CSPRNG no interrumpe `search()` ni `detail()` y no inserta eventos (P1-25/26/27/28).
+  - Tras restaurar el CSPRNG, la emisión vuelve a funcionar con UUIDv4 válidos (P1-29).
 
-### 14.2 Decisiones abiertas y cierre propuesto
+### 14.2 Decisiones y estado
 
-| Tema | Estado verificado en código/prueba | Decisión cerrada (2026-12-18) y situación |
+| Tema | Estado verificado en código/prueba | Decisión / situación (2026-12-18/19) |
 | --- | --- | --- |
-| `SELECT(event_name, operation_id)` para el writer | En prueba se otorgó ese grant mínimo; es exigido por `ON CONFLICT (event_name, operation_id) DO NOTHING` (`BrowseTelemetryRepository.php:77-79`). La plantilla de grants de la migración (`:157-162`) **no** lo incluye; la documentación sí (sección 7). | **Aprobado** el grant mínimo de dos columnas como excepción documentada al principio de escritura exclusiva. Pendiente de reflejarlo en la plantilla de la migración y en el procedimiento productivo; no se modificó SQL en esta revisión. |
-| Política de retención | `V14.001` declara explícitamente «sin eliminación automática ni política de retención ejecutada en P1» (`:9`). No hay job de purga ni anonimización. | **Aprobado: sin purga automática en P1.** Cualquier retención futura se implementará como migración separada y autorizada. |
-| Roles definitivos de lectura | La migración solo revoca `PUBLIC`; el rol de lectura se crea fuera. `origen_med` no tiene acceso a telemetría. | **Aprobado: rol dedicado de solo lectura** (`USAGE` + `SELECT` en `os_browse_telemetry.browse_event`), sin acceso a catálogos ni auditoría. El nombre exacto se asigna en el procedimiento productivo. |
-| Clasificación de `item_kind` | `KNOWN_KINDS` incluye `synonym`, `fsn`, `procedure`, `os_catalog_item`, etc. (`BrowseTelemetryRecorder.php:39-44`); `PROCEDURE_KINDS` es preliminar (`:46-50`) y `isProcedureKind()` existe (`:73-76`). En datos reales apareció `item_kind=synonym`. | **Aprobada la clasificación conservadora:** solo `medical_procedure`, `dental_procedure`, `imaging_procedure` y `nomenclator_procedure` cuentan como prestación. `synonym`, `procedure` y `os_catalog_item` quedan como elementos de catálogo. **No contar cada `item_opened` como consulta de prestación.** |
-| Versión definitiva de eventos | `SCHEMA_VERSION = 1` (`BrowseTelemetryRecorder.php:30`); restricción `event_version >= 1` en la tabla (`:63`). | Cierre propuesto no sometido a votación: congelar `event_version=1` para P1; cambios semánticos futuros requieren nueva versión o nuevo `event_name`. Queda como recomendación operativa. |
-| Agregados diarios | No hay tabla, vista ni job de agregados; solo índices sobre `occurred_at_utc`, `event_name`, `catalog_code`, `item_kind` (`V14.001:117-130`). | Cierre propuesto no sometido a votación: diferir a fase posterior. P1 entrega eventos crudos; no inventar métricas de adopción ni dashboards. |
-| Auditoría de acceso a telemetría | No hay registro de lecturas dentro del esquema; la escritura es append-only y la migración revoca `PUBLIC`. | **Aprobado**: rol de lectura dedicado y registro de accesos mediante la auditoría estándar de PostgreSQL del administrador, con revisión periódica. |
-| Instalación productiva | Migración ejecutada solo en `origen_codes_test_browse_p1`; `HEAD` en `4856d55`. | **No autorizada.** Requiere aplicar y probar la decisión de 14.1, reflejar los grants aprobados y emitir autorización escrita separada del procedimiento de la sección 8. |
+| `SELECT(event_name, operation_id)` para el writer | Exigido por `ON CONFLICT (event_name, operation_id) DO NOTHING` (`BrowseTelemetryRepository.php:77-79`). | **Aprobado** (2026-12-18). Plantilla de `V14.001__browse_telemetry.up.sql` actualizada con el grant mínimo y nota de excepción; P1-30 lo verifica. **No ejecutado en producción ni revalidado con roles reales en PostgreSQL en esta sesión.** |
+| Política de retención | `V14.001` declara «sin eliminación automática ni política de retención ejecutada en P1». | **Aprobado: sin purga automática en P1.** Cualquier retención futura requiere migración separada y autorizada. |
+| Roles definitivos de lectura | La migración solo revoca `PUBLIC`; el rol de lectura se crea fuera. `origen_med` no tiene acceso a telemetría. | **Aprobado: rol dedicado de solo lectura** (`USAGE` + `SELECT` en `os_browse_telemetry.browse_event`), sin acceso a catálogos ni auditoría. Nombre exacto pendiente en el procedimiento productivo. |
+| Clasificación de `item_kind` | `KNOWN_KINDS`/`PROCEDURE_KINDS` en `BrowseTelemetryRecorder.php:39-50`; en datos reales apareció `item_kind=synonym`. | **Aprobada clasificación conservadora:** solo `medical_procedure`, `dental_procedure`, `imaging_procedure`, `nomenclator_procedure` cuentan como prestación. `synonym`, `procedure`, `os_catalog_item` = catálogo. **No contar cada `item_opened` como consulta de prestación.** |
+| Versión definitiva de eventos | `SCHEMA_VERSION = 1` (`BrowseTelemetryRecorder.php:30`); `event_version >= 1` en tabla. | Recomendación operativa (no votada): congelar `event_version=1` para P1; cambios semánticos futuros = nueva versión/nombre. |
+| Agregados diarios | Sin tabla/vista/job; solo índices base en V14.001. | Recomendación operativa (no votada): diferir; P1 entrega eventos crudos. |
+| Auditoría de acceso a telemetría | Escritura append-only; `PUBLIC` revocado; sin registro de lecturas en el esquema. | **Aprobado**: rol de lectura dedicado + registro de accesos vía auditoría estándar PostgreSQL del administrador, con revisión periódica. |
+| Instalación productiva | Migración ejecutada solo en `origen_codes_test_browse_p1`; código publicado en `a93826b`. | **No autorizada.** Requiere nombre exacto de rol de lectura, validación real de privilegios en PostgreSQL aislado, prueba end-to-end en navegador y autorización escrita separada. |
 
-### 14.3 Verificación documento ↔ commits
+### 14.3 Verificación documento ↔ commits / working tree
 
-- El historial real publicado es: `db5a986` (servicios), `f8f94a4` → `e22900d` → `c653c17` (tres refinamientos de `BrowseTelemetryRepository`), `cfbb236` (Enter en `browse-explorer.js`), `a3f6da0` (documentación P1) y `4856d55` (auditoría de búsqueda multi-palabra). La sección 1 ahora refleja este orden; antes solo mencionaba `db5a986` y `cfbb236`.
-- Antes de esta edición documental, `git status --short` estaba limpio en `4856d55`: no había cambios funcionales pendientes ni commits locales sin publicar. Esta revisión de cierre solo modifica `docs/audit/implementacion-p1-telemetria-browse.md`.
-- Los hechos funcionales documentados siguen siendo válidos: mismos cuatro eventos, allowlist de 25 columnas, `ON CONFLICT DO NOTHING`, fail-open, separación de conexiones y validación real en `origen_codes_test_browse_p1`.
-- Las dos discrepancias detectadas en esta revisión son el fallback `mt_rand` de 14.1 (decisión de eliminación aprobada, implementación pendiente) y la plantilla de grants incompleta de 14.2 (grant aprobado, reflejo en SQL pendiente). Ninguna se corrigió en código/SQL en esta revisión.
+- Historial publicado (verificado): `db5a986` (servicios), `f8f94a4` → `e22900d` → `c653c17` (refinamientos de `BrowseTelemetryRepository`), `cfbb236` (Enter en `browse-explorer.js`), `a3f6da0` (documentación P1), `4856d55` (auditoría de búsqueda multi-palabra), `8bce0c8` (docs P1), `a93826b` (cierre técnico UUID/grants/pruebas, HEAD).
+- Estado verificado en esta sesión: `git status --short` limpio; `git branch -vv` = `main ... a93826b [origin/main]`; `git ls-remote --heads origin main` = `a93826b`.
+- Los hechos funcionales de P1 siguen siendo válidos: mismos cuatro eventos, allowlist de 25 columnas, `ON CONFLICT DO NOTHING`, fail-open, separación de conexiones y validación real previa en `origen_codes_test_browse_p1`.
+- Las discrepancias de 14.1/14.2 (fallback `mt_rand` y plantilla de grants incompleta) quedaron resueltas en código/SQL publicado en `a93826b`; esta edición solo reconcilia la documentación.
 
 ### 14.4 Gate de autorización (checklist)
 
 Antes de autorizar la instalación en `origen_codes` deben estar marcados todos:
 
-1. **UUID:** decisión tomada (eliminar fallback, sección 14.1); **falta implementarla y probarla**. Sigue bloqueante hasta que el código definitivo no contenga `mt_rand` y exista prueba de fallo de CSPRNG.
-2. **Grant `SELECT(event_name, operation_id)`:** aprobado; pendiente reflejarlo en la plantilla SQL y en el procedimiento.
+1. **UUID/CSPRNG:** **resuelto y publicado en `a93826b`** (sin fallback no criptográfico; fail-open ante fallo de CSPRNG; P1-23..P1-29).
+2. **Grant `SELECT(event_name, operation_id)`:** **aprobado y reflejado en plantilla SQL publicada** (P1-30). Falta validación real con roles en PostgreSQL aislado y ejecución autorizada.
 3. **Retención:** decidido «sin purga en P1»; sin acción adicional.
 4. **Rol de lectura:** decidido rol dedicado + auditoría; pendiente asignar el nombre exacto en el procedimiento.
 5. **Clasificación de `item_kind`:** decidida la lista conservadora de cuatro `procedure` kinds; sin acción adicional.
 6. `event_version=1` congelado y agregados diferidos: recomendación operativa registrada.
-7. Documentación alineada con `4856d55` (hecho en esta revisión).
+7. **Documentación alineada** con `a93826b` (hecho en esta revisión).
 8. Autorización expresa y separada para ejecutar la sección 8 en producción: **no concedida**.
 
-**Estado del gate: NO aprobado.** No se ejecutó ningún paso productivo.
+**Estado del gate técnico de código/pruebas automatizadas: resuelto para los dos pendientes de la sección 14.**  
+**Estado del gate de producción: NO aprobado** (falta nombre exacto del rol de lectura, validación real de privilegios en PostgreSQL aislado, prueba end-to-end en navegador, autorización expresa y ejecución controlada; no se ejecutó ningún paso productivo).
+
+### 14.5 Cierre técnico (2026-12-19)
+
+Cambios efectuados (solo los dos pendientes), publicados en `a93826b`:
+
+- `portal/Services/BrowseTelemetry.php`: eliminado `mt_rand()` fallback; `uuid4()` usa solo CSPRNG; se agregó `setRandomBytesGenerator()` para pruebas; `reset()` limpia el generador; excepción controlada si la salida CSPRNG es inválida.
+- `portal/Services/BrowseService.php`: `operationId()`/`requestId()` protegidos por `try/catch` limitado a instrumentación en `search()` y `detail()`; no se emite telemetría si faltan IDs; no se captura la lógica funcional.
+- `sql/11_browse_telemetry/V14.001__browse_telemetry.up.sql`: plantilla de grants actualizada con `GRANT SELECT (event_name, operation_id) ... TO <ROL_TELEMETRIA>;` y nota de excepción.
+- `tests/browse_telemetry_cases.php`: agregadas P1-23..P1-30 (UUID válido, aserción estática de generadores prohibidos, fallo CSPRNG en `uuid4()`, fail-open en `search()`/respuesta de error/`detail()`, restauración de CSPRNG, plantilla de grants).
+- `docs/audit/implementacion-p1-telemetria-browse.md`: actualizado procedimiento, pruebas, decisiones y gate.
+
+Pruebas ejecutadas en este entorno (PHP 8.2.12 CLI, Windows):
+
+| Prueba | Resultado |
+| --- | --- |
+| `php -l portal/Services/BrowseTelemetry.php` | OK |
+| `php -l portal/Services/BrowseService.php` | OK |
+| `php -l portal/Services/BrowseTelemetryRecorder.php` | OK |
+| `php -l tests/browse_telemetry_cases.php` | OK |
+| `php tests/browse_telemetry.php` | **30/30 OK** |
+| `php tests/run.php` | **4710/4710 OK** |
+| Verificación estática manual `random_bytes/mt_rand/uniqid/microtime` | `random_bytes=True`, `mt_rand=False`, `uniqid=False`, `microtime=False` |
+| Privilegios reales en PostgreSQL de prueba | **No ejecutada** en esta sesión (no hay `psql`/Docker/`pdo_pgsql` en este entorno local) |
+
+Confirmaciones:
+
+- Fallback no criptográfico eliminado.
+- El fallo del CSPRNG no interrumpe Browse (`search()` y `detail()` siguen respondiendo).
+- No se intenta insertar evento sin IDs válidos.
+- Plantilla SQL de grants actualizada con SELECT limitado a `(event_name, operation_id)`.
+- No se ejecutaron migraciones, no se modificó producción/VPS/DNS/Nginx/`.env`. El código quedó commiteado/publicado en `a93826b`; esta reconciliación documental queda local hasta nuevo commit.
 
 ## 15. Confirmación actualizada
 
-No se ejecutaron migraciones ni cambios en producción. La validación real se realizó en `origen_codes_test_browse_p1` (DB de prueba aislada). No se cambiaron DNS, Nginx, autenticación, cookies, UVR, API pública, Invoice Ninja ni dependencias. La alineación documento↔commits quedó verificada en la sección 14.3 contra `4856d55`. Las decisiones de permisos, retención, rol de lectura/auditoría y clasificación de `item_kind` quedaron cerradas en 14.2. Siguen pendientes, y bloquean producción, la implementación/prueba de la decisión UUID de 14.1, el reflejo del grant en la plantilla SQL y la autorización expresa de instalación productiva. Esta revisión de cierre fue solo lectura de código/SQL/historial: no se ejecutaron pruebas, SQL, migraciones ni despliegue, y no se modificó código funcional.
+No se ejecutaron migraciones ni cambios en producción. La validación real previa se realizó en `origen_codes_test_browse_p1` (DB de prueba aislada). No se cambiaron DNS, Nginx, autenticación, cookies, UVR, API pública, Invoice Ninja ni dependencias.
+
+Estado real verificado en esta sesión:
+- Código y pruebas de los dos pendientes técnicos (UUID/CSPRNG y plantilla de grants) están publicados en `a93826b` (`main` = `origin/main`), según `git status`/`git branch -vv`/`git ls-remote`.
+- Pruebas automatizadas ejecutadas localmente en esta sesión: lint PHP OK (4 archivos), `php tests/browse_telemetry.php` **30/30 OK**, `php tests/run.php` **4710/4710 OK**.
+- No se ejecutó validación real de privilegios PostgreSQL con roles definitivos en esta sesión (no hay `psql`/Docker/`pdo_pgsql` en este entorno local). La plantilla SQL fue actualizada y verificada por aserción estática P1-30.
+- No se ejecutó prueba end-to-end en navegador.
+- Esta reconciliación solo actualizó documentación; deja `docs/audit/implementacion-p1-telemetria-browse.md` modificado localmente, sin commit/push.
+
+Sigue **no autorizada** la instalación en producción. Pendientes previos a producción: validación real de privilegios en PostgreSQL aislado con roles definitivos, prueba end-to-end en navegador, nombre exacto del rol de lectura y autorización escrita expresa.
