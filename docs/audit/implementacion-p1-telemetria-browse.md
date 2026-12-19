@@ -11,7 +11,8 @@
 | Commit de documentación P1 | `a3f6da0` (`docs: add implementation documentation for browse telemetry P1`) |
 | Commit de auditoría multi-palabra | `4856d55` (`docs: add audit and technical design for multi-word search in Code Browser`) |
 | Commit de cierre técnico | `a93826b` (`feat: implement browse telemetry services and database schema`) — UUID CSPRNG, protección fail-open en `BrowseService`, plantilla de grants SQL, pruebas P1-23..P1-30 y actualización documental |
-| HEAD / working tree verificado | `a93826b` (`main`, tracking `origin/main`); `git status --short` limpio; `origin/main` = `a93826b` |
+| Commit de reconciliación documental | `2517de5` (`docs: add implementation documentation for browse telemetry P1`) |
+| HEAD / working tree verificado (esta sesión) | `2517de5` (`main`, tracking `origin/main`); `origin/main` = `2517de5`; working tree con esta edición documental local sin commit |
 | Ejecución en producción | Ninguna |
 
 La aprobación operativa para **instalar en producción** sigue pendiente. Los dos pendientes técnicos de la sección 14 (UUID/CSPRNG y plantilla de grants) están resueltos y publicados en `a93826b`, con pruebas automatizadas. La validación real de DB se hizo en `origen_codes_test_browse_p1` (no `origen_salud`); falta revalidar privilegios reales con roles definitivos, prueba end-to-end en navegador y autorización expresa.
@@ -194,11 +195,26 @@ php tests/run.php
 
 Resultado: **4710/4710 comprobaciones OK**.
 
+#### Validación real de privilegios PostgreSQL (entorno de prueba)
+
+Fecha: 2026-12-19. Host de prueba (`mail`, `/var/www/html/origen.ar/code-api`), DB `origen_codes_test_browse_p1`, usuario admin `postgres` vía `sudo -u postgres`. No producción.
+
+Comandos/resultado:
+
+- `SELECT current_database(), current_user;` → `origen_codes_test_browse_p1 | postgres`.
+- `V14.001__browse_telemetry.verify.sql` (con `ON_ERROR_STOP=1`) → 6/6 `t`: `tabla_creada`, `columnas_allowlist_ok`, `unicidad_evento_operacion_ok`, `indices_agregados_ok`, `sin_acceso_publico_ok`, `comentario_tabla_ok`; `ROLLBACK`.
+- Grants mínimos aplicados a roles de prueba `browse_telemetry_writer_test` / `browse_telemetry_reader_test` (`USAGE` schema; writer `INSERT` + `SELECT(event_name,operation_id)`; reader `SELECT` tabla; `REVOKE ALL` previo por rol).
+- Writer (`SET LOCAL ROLE browse_telemetry_writer_test`): dos INSERT del mismo `event_name+operation_id` con `ON CONFLICT DO NOTHING` → `INSERT 0 1`, `INSERT 0 0`, `rows_in_tx=1`; `ROLLBACK`.
+- Writer denegado (esperado, `permission denied`): `SELECT *`, `SELECT event_id`, `UPDATE`, `DELETE`, `TRUNCATE`.
+- Writer permitido (excepción aprobada): `SELECT event_name, operation_id ... LIMIT 1` → OK (1 fila).
+- Reader: `SELECT count(*)` → `118` (datos de prueba preexistentes); `INSERT` denegado; `DELETE` denegado.
+
+No se reaplicó V14.001 (esquema/tabla ya existían). No se ejecutó en producción.
+
 ### Pruebas no ejecutadas
 
 - Suite completa de PHPUnit (`phpunit.xml`) y/o pruebas frontend: no ejecutadas.
-- Prueba en navegador real contra el entorno de prueba (verificar navegación HTTP end-to-end): no ejecutada.
-- Validación SQL de privilegios reales contra PostgreSQL de prueba: **no ejecutada** en esta sesión porque no hay cliente `psql` ni Docker disponible en este entorno local. La plantilla SQL y la aserción estática P1-30 sí fueron verificadas.
+- Prueba end-to-end en navegador real contra el entorno de prueba (búsqueda con/sin resultados, abrir ficha, cache, rechazo controlado y verificación visual): **pendiente**.
 - No se ejecutaron pruebas contra producción.
 
 ## 10. Verificación de privacidad
@@ -258,19 +274,19 @@ Alcance de esta revisión: **solo lectura** de código, SQL, documentación e hi
 
 | Tema | Estado verificado en código/prueba | Decisión / situación (2026-12-18/19) |
 | --- | --- | --- |
-| `SELECT(event_name, operation_id)` para el writer | Exigido por `ON CONFLICT (event_name, operation_id) DO NOTHING` (`BrowseTelemetryRepository.php:77-79`). | **Aprobado** (2026-12-18). Plantilla de `V14.001__browse_telemetry.up.sql` actualizada con el grant mínimo y nota de excepción; P1-30 lo verifica. **No ejecutado en producción ni revalidado con roles reales en PostgreSQL en esta sesión.** |
+| `SELECT(event_name, operation_id)` para el writer | Exigido por `ON CONFLICT (event_name, operation_id) DO NOTHING` (`BrowseTelemetryRepository.php:77-79`). | **Aprobado** (2026-12-18). Plantilla publicada (`a93826b`) verificada por P1-30. **Validado en PostgreSQL de prueba** `origen_codes_test_browse_p1` (2026-12-19): INSERT+ON CONFLICT OK, denegados SELECT*/UPDATE/DELETE/TRUNCATE, permitido SELECT(event_name,operation_id). No ejecutado en producción. |
 | Política de retención | `V14.001` declara «sin eliminación automática ni política de retención ejecutada en P1». | **Aprobado: sin purga automática en P1.** Cualquier retención futura requiere migración separada y autorizada. |
 | Roles definitivos de lectura | La migración solo revoca `PUBLIC`; el rol de lectura se crea fuera. `origen_med` no tiene acceso a telemetría. | **Aprobado: rol dedicado de solo lectura** (`USAGE` + `SELECT` en `os_browse_telemetry.browse_event`), sin acceso a catálogos ni auditoría. Nombre exacto pendiente en el procedimiento productivo. |
 | Clasificación de `item_kind` | `KNOWN_KINDS`/`PROCEDURE_KINDS` en `BrowseTelemetryRecorder.php:39-50`; en datos reales apareció `item_kind=synonym`. | **Aprobada clasificación conservadora:** solo `medical_procedure`, `dental_procedure`, `imaging_procedure`, `nomenclator_procedure` cuentan como prestación. `synonym`, `procedure`, `os_catalog_item` = catálogo. **No contar cada `item_opened` como consulta de prestación.** |
 | Versión definitiva de eventos | `SCHEMA_VERSION = 1` (`BrowseTelemetryRecorder.php:30`); `event_version >= 1` en tabla. | Recomendación operativa (no votada): congelar `event_version=1` para P1; cambios semánticos futuros = nueva versión/nombre. |
 | Agregados diarios | Sin tabla/vista/job; solo índices base en V14.001. | Recomendación operativa (no votada): diferir; P1 entrega eventos crudos. |
 | Auditoría de acceso a telemetría | Escritura append-only; `PUBLIC` revocado; sin registro de lecturas en el esquema. | **Aprobado**: rol de lectura dedicado + registro de accesos vía auditoría estándar PostgreSQL del administrador, con revisión periódica. |
-| Instalación productiva | Migración ejecutada solo en `origen_codes_test_browse_p1`; código publicado en `a93826b`. | **No autorizada.** Requiere nombre exacto de rol de lectura, validación real de privilegios en PostgreSQL aislado, prueba end-to-end en navegador y autorización escrita separada. |
+| Instalación productiva | Migración/verificación ya existentes en `origen_codes_test_browse_p1`; validación real de privilegios de prueba OK (2026-12-19). Código publicado hasta `a93826b` + docs `2517de5`. | **No autorizada.** Requiere nombre exacto de rol de lectura, prueba end-to-end en navegador, confirmación DBA de auditoría de acceso y autorización escrita separada. |
 
 ### 14.3 Verificación documento ↔ commits / working tree
 
-- Historial publicado (verificado): `db5a986` (servicios), `f8f94a4` → `e22900d` → `c653c17` (refinamientos de `BrowseTelemetryRepository`), `cfbb236` (Enter en `browse-explorer.js`), `a3f6da0` (documentación P1), `4856d55` (auditoría de búsqueda multi-palabra), `8bce0c8` (docs P1), `a93826b` (cierre técnico UUID/grants/pruebas, HEAD).
-- Estado verificado en esta sesión: `git status --short` limpio; `git branch -vv` = `main ... a93826b [origin/main]`; `git ls-remote --heads origin main` = `a93826b`.
+- Historial publicado (verificado): `db5a986` (servicios), `f8f94a4` → `e22900d` → `c653c17` (refinamientos de `BrowseTelemetryRepository`), `cfbb236` (Enter en `browse-explorer.js`), `a3f6da0` (documentación P1), `4856d55` (auditoría de búsqueda multi-palabra), `8bce0c8` (docs P1), `a93826b` (cierre técnico UUID/grants/pruebas), `2517de5` (docs P1, HEAD).
+- Estado verificado en esta sesión: antes de esta edición `git status --short` limpio; `git branch -vv` = `main ... 2517de5 [origin/main]`; `git ls-remote --heads origin main` = `2517de5`. Esta edición deja solo `docs/audit/implementacion-p1-telemetria-browse.md` modificado localmente.
 - Los hechos funcionales de P1 siguen siendo válidos: mismos cuatro eventos, allowlist de 25 columnas, `ON CONFLICT DO NOTHING`, fail-open, separación de conexiones y validación real previa en `origen_codes_test_browse_p1`.
 - Las discrepancias de 14.1/14.2 (fallback `mt_rand` y plantilla de grants incompleta) quedaron resueltas en código/SQL publicado en `a93826b`; esta edición solo reconcilia la documentación.
 
@@ -279,7 +295,7 @@ Alcance de esta revisión: **solo lectura** de código, SQL, documentación e hi
 Antes de autorizar la instalación en `origen_codes` deben estar marcados todos:
 
 1. **UUID/CSPRNG:** **resuelto y publicado en `a93826b`** (sin fallback no criptográfico; fail-open ante fallo de CSPRNG; P1-23..P1-29).
-2. **Grant `SELECT(event_name, operation_id)`:** **aprobado y reflejado en plantilla SQL publicada** (P1-30). Falta validación real con roles en PostgreSQL aislado y ejecución autorizada.
+2. **Grant `SELECT(event_name, operation_id)`:** **aprobado, reflejado en plantilla SQL publicada** (P1-30) y **validado con roles reales en PostgreSQL de prueba** (`origen_codes_test_browse_p1`, 2026-12-19). Falta ejecución autorizada en producción.
 3. **Retención:** decidido «sin purga en P1»; sin acción adicional.
 4. **Rol de lectura:** decidido rol dedicado + auditoría; pendiente asignar el nombre exacto en el procedimiento.
 5. **Clasificación de `item_kind`:** decidida la lista conservadora de cuatro `procedure` kinds; sin acción adicional.
@@ -288,7 +304,8 @@ Antes de autorizar la instalación en `origen_codes` deben estar marcados todos:
 8. Autorización expresa y separada para ejecutar la sección 8 en producción: **no concedida**.
 
 **Estado del gate técnico de código/pruebas automatizadas: resuelto para los dos pendientes de la sección 14.**  
-**Estado del gate de producción: NO aprobado** (falta nombre exacto del rol de lectura, validación real de privilegios en PostgreSQL aislado, prueba end-to-end en navegador, autorización expresa y ejecución controlada; no se ejecutó ningún paso productivo).
+**Estado del gate de validación en prueba: avanzado** (verify SQL 6/6 y privilegios reales OK en `origen_codes_test_browse_p1`; falta E2E en navegador).  
+**Estado del gate de producción: NO aprobado** (falta nombre exacto del rol de lectura, confirmación DBA de auditoría de acceso, prueba end-to-end en navegador, autorización expresa y ejecución controlada; no se ejecutó ningún paso productivo).
 
 ### 14.5 Cierre técnico (2026-12-19)
 
@@ -311,7 +328,7 @@ Pruebas ejecutadas en este entorno (PHP 8.2.12 CLI, Windows):
 | `php tests/browse_telemetry.php` | **30/30 OK** |
 | `php tests/run.php` | **4710/4710 OK** |
 | Verificación estática manual `random_bytes/mt_rand/uniqid/microtime` | `random_bytes=True`, `mt_rand=False`, `uniqid=False`, `microtime=False` |
-| Privilegios reales en PostgreSQL de prueba | **No ejecutada** en esta sesión (no hay `psql`/Docker/`pdo_pgsql` en este entorno local) |
+| Privilegios reales en PostgreSQL de prueba | **OK (2026-12-19, `origen_codes_test_browse_p1`)**: verify 6/6; writer INSERT+ON CONFLICT OK/rollback; writer denegado SELECT*/UPDATE/DELETE/TRUNCATE; writer SELECT(event_name,operation_id) OK; reader SELECT OK, INSERT/DELETE denegados. |
 
 Confirmaciones:
 
@@ -323,13 +340,13 @@ Confirmaciones:
 
 ## 15. Confirmación actualizada
 
-No se ejecutaron migraciones ni cambios en producción. La validación real previa se realizó en `origen_codes_test_browse_p1` (DB de prueba aislada). No se cambiaron DNS, Nginx, autenticación, cookies, UVR, API pública, Invoice Ninja ni dependencias.
+No se ejecutaron migraciones ni cambios en producción. La validación real previa/operativa se realizó en `origen_codes_test_browse_p1` (DB de prueba aislada). No se cambiaron DNS, Nginx, autenticación, cookies, UVR, API pública, Invoice Ninja ni dependencias.
 
-Estado real verificado en esta sesión:
-- Código y pruebas de los dos pendientes técnicos (UUID/CSPRNG y plantilla de grants) están publicados en `a93826b` (`main` = `origin/main`), según `git status`/`git branch -vv`/`git ls-remote`.
-- Pruebas automatizadas ejecutadas localmente en esta sesión: lint PHP OK (4 archivos), `php tests/browse_telemetry.php` **30/30 OK**, `php tests/run.php` **4710/4710 OK**.
-- No se ejecutó validación real de privilegios PostgreSQL con roles definitivos en esta sesión (no hay `psql`/Docker/`pdo_pgsql` en este entorno local). La plantilla SQL fue actualizada y verificada por aserción estática P1-30.
+Estado real verificado:
+- Código y pruebas de los dos pendientes técnicos (UUID/CSPRNG y plantilla de grants) publicados en `a93826b` (`main` = `origin/main`).
+- Pruebas automatizadas ejecutadas localmente: lint PHP OK (4 archivos), `php tests/browse_telemetry.php` **30/30 OK**, `php tests/run.php` **4710/4710 OK**.
+- Validación PostgreSQL real en prueba (2026-12-19, `origen_codes_test_browse_p1`, admin `postgres`): verify V14.001 6/6 OK; grants mínimos aplicados a `browse_telemetry_writer_test`/`browse_telemetry_reader_test`; writer INSERT+ON CONFLICT idempotente OK (ROLLBACK); writer denegado SELECT*/UPDATE/DELETE/TRUNCATE; writer permitido SELECT(event_name,operation_id); reader SELECT OK, INSERT/DELETE denegados.
 - No se ejecutó prueba end-to-end en navegador.
-- Esta reconciliación solo actualizó documentación; deja `docs/audit/implementacion-p1-telemetria-browse.md` modificado localmente, sin commit/push.
+- Esta actualización documental deja `docs/audit/implementacion-p1-telemetria-browse.md` modificado localmente, sin commit/push.
 
-Sigue **no autorizada** la instalación en producción. Pendientes previos a producción: validación real de privilegios en PostgreSQL aislado con roles definitivos, prueba end-to-end en navegador, nombre exacto del rol de lectura y autorización escrita expresa.
+Sigue **no autorizada** la instalación en producción. Pendientes previos a producción: prueba end-to-end en navegador, nombre exacto de roles de producción, confirmación DBA de auditoría de acceso PostgreSQL, rotación de la contraseña de prueba expuesta en historial de shell, y autorización escrita expresa.
