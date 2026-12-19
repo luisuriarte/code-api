@@ -12,7 +12,7 @@
 | Commit de auditoría multi-palabra | `4856d55` (`docs: add audit and technical design for multi-word search in Code Browser`) |
 | Commit de cierre técnico | `a93826b` (`feat: implement browse telemetry services and database schema`) — UUID CSPRNG, protección fail-open en `BrowseService`, plantilla de grants SQL, pruebas P1-23..P1-30 y actualización documental |
 | Commit de reconciliación documental | `2517de5` (`docs: add implementation documentation for browse telemetry P1`) |
-| HEAD / working tree verificado (esta sesión) | `2517de5` (`main`, tracking `origin/main`); `origin/main` = `2517de5`; working tree con esta edición documental local sin commit |
+| HEAD / working tree verificado (esta sesión) | `2517de5` (`main`, tracking `origin/main`); `origin/main` = `2517de5`; working tree con esta edición documental local sin commit (actualizado 2026-12-19 con E2E + autorización de producción) |
 | Ejecución en producción | Ninguna |
 
 La aprobación operativa para **instalar en producción** sigue pendiente. Los dos pendientes técnicos de la sección 14 (UUID/CSPRNG y plantilla de grants) están resueltos y publicados en `a93826b`, con pruebas automatizadas. La validación real de DB se hizo en `origen_codes_test_browse_p1` (no `origen_salud`); falta revalidar privilegios reales con roles definitivos, prueba end-to-end en navegador y autorización expresa.
@@ -211,11 +211,38 @@ Comandos/resultado:
 
 No se reaplicó V14.001 (esquema/tabla ya existían). No se ejecutó en producción.
 
-### Pruebas no ejecutadas
+#### Prueba end-to-end en navegador (entorno de prueba)
+
+Fecha: 2026-12-19. Entorno de prueba (navegador real, usuario). Resultado reportado: **pass funcional observado**.
+
+- Con telemetría habilitada (`telemetry=true`): búsqueda `corneal` con resultados normales; búsqueda de término sin resultados con estado normal; apertura de ficha normal. Snapshot DB posterior mostró eventos recientes coherentes: `browse.search_executed` (`ok`, `result_status=ok`, `result_count>0`) y `browse.search_executed` (`no_results`, `result_count=0`) y `browse.item_opened` (`item_kind=os_catalog_item`, `item_domain=oftar`, `catalog_code=oftar-dx`). No se observan columnas sensibles en la consulta (solo metadatos allowlist).
+- Con telemetría deshabilitada (`telemetry_false`) y mismas búsquedas: resultados UI normales; snapshot DB **idéntico** al anterior (misma fila tope `2026-12-19 13:42:54-03`) => **no se agregaron eventos nuevos** (fail-open / no-write confirmado en esta corrida).
+- `search_failed` con `error_code=repository_error` aparece en filas previas (13:42:48-03 y anteriores) del histórico de prueba; no atribuible a esta corrida de deshabilitación y no bloqueó la UI.
+
+Limitaciones de esta corrida E2E (no evidenciadas): no se capturó un caso con `cache_hit=true`; no se ejecutó un rechazo controlado específico (dominio inválido/filtro no permitido) con verificación de evento `*_rejected`/`reason_code`; no se repitió búsqueda idéntica para forzar cache hit observable. La prueba de deshabilitación valida fail-open/no-write, no un fallo interno de CSPRNG/DB con telemetría habilitada.
+
+#### Instalación controlada en producción (`origen_codes`)
+
+Fecha: 2026-12-19. Autorizada por el usuario. Host prod (`mail`, `/var/www/html/origen.ar/code-api`), admin `postgres`.
+
+- Contexto verificado: `current_database=origen_codes`, `current_user=postgres`.
+- Backup previo: `sudo -u postgres pg_dump -Fc -d origen_codes -f /var/backups/origen_codes/origen_codes_pre_v14_001_$(date +%F_%H%M%S).dump` (ejecutado antes de migración).
+- Migración: `V14.001__browse_telemetry.up.sql` aplicada con `ON_ERROR_STOP=1` → `BEGIN/DO/CREATE SCHEMA/CREATE TABLE/CREATE INDEX x6/COMMENT x12/REVOKE x2/COMMIT`.
+- Verificación: `V14.001__browse_telemetry.verify.sql` → 6/6 `t` (`tabla_creada`, `columnas_allowlist_ok`, `unicidad_evento_operacion_ok`, `indices_agregados_ok`, `sin_acceso_publico_ok`, `comentario_tabla_ok`), `ROLLBACK`.
+- Roles/grants (mínimo privilegio): `browse_telemetry_writer` (LOGIN) y `browse_telemetry_reader` (NOLOGIN) creados; writer `USAGE` + `INSERT` + `SELECT(event_name,operation_id)`; reader `USAGE` + `SELECT`; `REVOKE ALL` previo por rol. `COMMIT`.
+- Contraseña de `browse_telemetry_writer` establecida interactivamente (`\password`), no registrada.
+- Validación de privilegios en prod: writer INSERT + idempotencia `ON CONFLICT` OK (`INSERT 0 1`, `INSERT 0 0`, `rows_in_tx=1`) con `ROLLBACK`; writer denegado `SELECT *` / `UPDATE` / `DELETE` (`permission denied`); reader denegado `INSERT` (`permission denied`); reader `SELECT count(*)` = `0` OK.
+- `.env` productivo actualizado por el usuario para telemetría (valores no registrados en este doc).
+- Smoke test prod con telemetría habilitada (2026-12-19): búsquedas realizadas por usuario. Lectura por `browse_telemetry_reader` en `origen_codes` mostró eventos nuevos coherentes: `search_executed` ok (`result_count` 2118/1948/1436/161, `result_status=ok`), `search_executed` no_results (`result_count=0`), `item_opened` ok (`item_kind=os_catalog_item`, `item_domain=oftar`, `catalog_code=oftar-dx`), y `search_failed` con `error_code=repository_error` (sin romper UI según reporte de uso). Sin columnas sensibles expuestas.
+- Pendiente de cierre: prueba fail-open en prod (credencial inválida/disabled controlado) + restauración; confirmación DBA de auditoría; rotación clave de prueba expuesta.
+
+### Pruebas no ejecutadas / pendientes
 
 - Suite completa de PHPUnit (`phpunit.xml`) y/o pruebas frontend: no ejecutadas.
-- Prueba end-to-end en navegador real contra el entorno de prueba (búsqueda con/sin resultados, abrir ficha, cache, rechazo controlado y verificación visual): **pendiente**.
-- No se ejecutaron pruebas contra producción.
+- E2E navegador: falta evidencia de `cache_hit=true` y de rechazo controlado (`reason_code`/`*_rejected`) en corrida dedicada.
+- Confirmación DBA de auditoría de acceso PostgreSQL para rol de lectura productivo: pendiente (fuera del repo).
+- Rotación de contraseña de prueba del writer expuesta en historial shell del servidor de prueba: pendiente.
+- No se ejecutaron pruebas contra producción (pendientes smoke test controlado post-instalación).
 
 ## 10. Verificación de privacidad
 
@@ -274,14 +301,14 @@ Alcance de esta revisión: **solo lectura** de código, SQL, documentación e hi
 
 | Tema | Estado verificado en código/prueba | Decisión / situación (2026-12-18/19) |
 | --- | --- | --- |
-| `SELECT(event_name, operation_id)` para el writer | Exigido por `ON CONFLICT (event_name, operation_id) DO NOTHING` (`BrowseTelemetryRepository.php:77-79`). | **Aprobado** (2026-12-18). Plantilla publicada (`a93826b`) verificada por P1-30. **Validado en PostgreSQL de prueba** `origen_codes_test_browse_p1` (2026-12-19): INSERT+ON CONFLICT OK, denegados SELECT*/UPDATE/DELETE/TRUNCATE, permitido SELECT(event_name,operation_id). No ejecutado en producción. |
+| `SELECT(event_name, operation_id)` para el writer | Exigido por `ON CONFLICT (event_name, operation_id) DO NOTHING` (`BrowseTelemetryRepository.php:77-79`). | **Aprobado** (2026-12-18). Plantilla publicada (`a93826b`) verificada por P1-30. **Validado en PostgreSQL de prueba** `origen_codes_test_browse_p1` (2026-12-19): INSERT+ON CONFLICT OK, denegados SELECT*/UPDATE/DELETE/TRUNCATE, permitido SELECT(event_name,operation_id). Nombres productivos confirmados por usuario: `browse_telemetry_writer` / `browse_telemetry_reader`. Instalación en producción autorizada por usuario (2026-12-19), pendiente de ejecución controlada. |
 | Política de retención | `V14.001` declara «sin eliminación automática ni política de retención ejecutada en P1». | **Aprobado: sin purga automática en P1.** Cualquier retención futura requiere migración separada y autorizada. |
 | Roles definitivos de lectura | La migración solo revoca `PUBLIC`; el rol de lectura se crea fuera. `origen_med` no tiene acceso a telemetría. | **Aprobado: rol dedicado de solo lectura** (`USAGE` + `SELECT` en `os_browse_telemetry.browse_event`), sin acceso a catálogos ni auditoría. Nombre exacto pendiente en el procedimiento productivo. |
 | Clasificación de `item_kind` | `KNOWN_KINDS`/`PROCEDURE_KINDS` en `BrowseTelemetryRecorder.php:39-50`; en datos reales apareció `item_kind=synonym`. | **Aprobada clasificación conservadora:** solo `medical_procedure`, `dental_procedure`, `imaging_procedure`, `nomenclator_procedure` cuentan como prestación. `synonym`, `procedure`, `os_catalog_item` = catálogo. **No contar cada `item_opened` como consulta de prestación.** |
 | Versión definitiva de eventos | `SCHEMA_VERSION = 1` (`BrowseTelemetryRecorder.php:30`); `event_version >= 1` en tabla. | Recomendación operativa (no votada): congelar `event_version=1` para P1; cambios semánticos futuros = nueva versión/nombre. |
 | Agregados diarios | Sin tabla/vista/job; solo índices base en V14.001. | Recomendación operativa (no votada): diferir; P1 entrega eventos crudos. |
 | Auditoría de acceso a telemetría | Escritura append-only; `PUBLIC` revocado; sin registro de lecturas en el esquema. | **Aprobado**: rol de lectura dedicado + registro de accesos vía auditoría estándar PostgreSQL del administrador, con revisión periódica. |
-| Instalación productiva | Migración/verificación ya existentes en `origen_codes_test_browse_p1`; validación real de privilegios de prueba OK (2026-12-19). Código publicado hasta `a93826b` + docs `2517de5`. | **No autorizada.** Requiere nombre exacto de rol de lectura, prueba end-to-end en navegador, confirmación DBA de auditoría de acceso y autorización escrita separada. |
+| Instalación productiva | **Ejecución controlada en curso (2026-12-19, autorizada por usuario)** en `origen_codes`. Backup OK. V14.001 up.sql aplicado + verify 6/6 `t`. Roles `browse_telemetry_writer` (LOGIN) / `browse_telemetry_reader` (NOLOGIN) con grants mínimos. Privilegios prod OK. `.env` actualizado. Smoke test prod OK (eventos visibles por reader). | **Pendiente cierre**: fail-open en prod + restauración, confirmación DBA de auditoría, rotación de clave de prueba expuesta. |
 
 ### 14.3 Verificación documento ↔ commits / working tree
 
@@ -297,15 +324,15 @@ Antes de autorizar la instalación en `origen_codes` deben estar marcados todos:
 1. **UUID/CSPRNG:** **resuelto y publicado en `a93826b`** (sin fallback no criptográfico; fail-open ante fallo de CSPRNG; P1-23..P1-29).
 2. **Grant `SELECT(event_name, operation_id)`:** **aprobado, reflejado en plantilla SQL publicada** (P1-30) y **validado con roles reales en PostgreSQL de prueba** (`origen_codes_test_browse_p1`, 2026-12-19). Falta ejecución autorizada en producción.
 3. **Retención:** decidido «sin purga en P1»; sin acción adicional.
-4. **Rol de lectura:** decidido rol dedicado + auditoría; pendiente asignar el nombre exacto en el procedimiento.
+4. **Rol de lectura:** decidido rol dedicado + auditoría. **Nombres confirmados por usuario (2026-12-19):** writer `browse_telemetry_writer`, reader `browse_telemetry_reader`. Falta confirmación DBA de auditoría y creación/aplicación en producción.
 5. **Clasificación de `item_kind`:** decidida la lista conservadora de cuatro `procedure` kinds; sin acción adicional.
 6. `event_version=1` congelado y agregados diferidos: recomendación operativa registrada.
 7. **Documentación alineada** con `a93826b` (hecho en esta revisión).
 8. Autorización expresa y separada para ejecutar la sección 8 en producción: **no concedida**.
 
 **Estado del gate técnico de código/pruebas automatizadas: resuelto para los dos pendientes de la sección 14.**  
-**Estado del gate de validación en prueba: avanzado** (verify SQL 6/6 y privilegios reales OK en `origen_codes_test_browse_p1`; falta E2E en navegador).  
-**Estado del gate de producción: NO aprobado** (falta nombre exacto del rol de lectura, confirmación DBA de auditoría de acceso, prueba end-to-end en navegador, autorización expresa y ejecución controlada; no se ejecutó ningún paso productivo).
+**Estado del gate de validación en prueba: avanzado** (verify SQL 6/6, privilegios reales OK y E2E navegador parcial OK en `origen_codes_test_browse_p1`; falta evidencia de cache hit/rechazo controlado dedicado).  
+**Estado del gate de producción: AUTORIZADO y EN EJECUCIÓN CONTROLADA (2026-12-19)**. Completado en `origen_codes`: backup previo, V14.001 aplicado, verify 6/6, roles `browse_telemetry_writer`/`browse_telemetry_reader` con grants mínimos, validación de privilegios OK, `.env` actualizado por usuario, smoke test OK (eventos search_executed/item_opened visibles por reader). Pendiente: prueba fail-open en prod + restauración, confirmación DBA de auditoría y rotación de clave de prueba expuesta. No ejecutar fuera de `origen_codes`/`origen_codes_test*`; no tocar `origen_med`/`origen_admin`.
 
 ### 14.5 Cierre técnico (2026-12-19)
 
@@ -340,13 +367,14 @@ Confirmaciones:
 
 ## 15. Confirmación actualizada
 
-No se ejecutaron migraciones ni cambios en producción. La validación real previa/operativa se realizó en `origen_codes_test_browse_p1` (DB de prueba aislada). No se cambiaron DNS, Nginx, autenticación, cookies, UVR, API pública, Invoice Ninja ni dependencias.
+Durante esta reconciliación no se tocaron DNS, Nginx, autenticación, cookies, UVR, API pública, Invoice Ninja ni dependencias. No se tocó `origen_med`/`origen_admin`.
 
 Estado real verificado:
 - Código y pruebas de los dos pendientes técnicos (UUID/CSPRNG y plantilla de grants) publicados en `a93826b` (`main` = `origin/main`).
 - Pruebas automatizadas ejecutadas localmente: lint PHP OK (4 archivos), `php tests/browse_telemetry.php` **30/30 OK**, `php tests/run.php` **4710/4710 OK**.
 - Validación PostgreSQL real en prueba (2026-12-19, `origen_codes_test_browse_p1`, admin `postgres`): verify V14.001 6/6 OK; grants mínimos aplicados a `browse_telemetry_writer_test`/`browse_telemetry_reader_test`; writer INSERT+ON CONFLICT idempotente OK (ROLLBACK); writer denegado SELECT*/UPDATE/DELETE/TRUNCATE; writer permitido SELECT(event_name,operation_id); reader SELECT OK, INSERT/DELETE denegados.
-- No se ejecutó prueba end-to-end en navegador.
-- Esta actualización documental deja `docs/audit/implementacion-p1-telemetria-browse.md` modificado localmente, sin commit/push.
+- E2E navegador en prueba (2026-12-19): UI normal para `corneal` y término sin resultados. Con telemetría habilitada se observaron eventos recientes (`search_executed` ok/no_results, `item_opened`). Con telemetría deshabilitada, mismas búsquedas sin nuevos eventos (snapshot idéntico) y UI normal (fail-open/no-write observado). No evidenciado: `cache_hit=true` ni rechazo controlado dedicado.
+- **Producción (`origen_codes`, 2026-12-19, autorizado por usuario):** backup previo OK (`/var/backups/origen_codes/origen_codes_pre_v14_001_<timestamp>.dump`), V14.001 up.sql aplicado (COMMIT), verify 6/6 OK (ROLLBACK), roles `browse_telemetry_writer` (LOGIN) / `browse_telemetry_reader` (NOLOGIN) creados con grants mínimos, password de writer seteada interactivamente, validación de privilegios OK (writer INSERT+conflicto idempotente ROLLBACK; denegados SELECT*/UPDATE/DELETE; reader SELECT count=0 e INSERT denegado). `.env` actualizado por usuario. Smoke test prod: eventos observados (search_executed ok/no_results, item_opened; también search_failed repository_error en histórico) vía rol reader.
+- Autorización de producción: concedida por el usuario en conversación (2026-12-19); registrar también en ticket/canal de cambio operativo.
 
-Sigue **no autorizada** la instalación en producción. Pendientes previos a producción: prueba end-to-end en navegador, nombre exacto de roles de producción, confirmación DBA de auditoría de acceso PostgreSQL, rotación de la contraseña de prueba expuesta en historial de shell, y autorización escrita expresa.
+Pendientes de cierre: prueba fail-open en prod + restauración; confirmación DBA de auditoría de acceso PostgreSQL para rol de lectura; rotar contraseña de prueba del writer expuesta en historial shell del servidor de prueba.
