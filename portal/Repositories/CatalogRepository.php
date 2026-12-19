@@ -1321,8 +1321,6 @@ final class CatalogRepository
             $params[":{$p}_exact_code"] = $code;
             $params[":{$p}_code_prefix"] = $escaped . '%';
             $params[":{$p}_code_normalized"] = '%' . $escapedNormalized . '%';
-            $params[":{$p}_code_filter"] = '%' . $escaped . '%';
-            $params[":{$p}_code_norm_filter"] = '%' . $escapedNormalized . '%';
             $params += self::tokenParams($p, $tokens);
         }
 
@@ -1378,8 +1376,6 @@ final class CatalogRepository
             $params[":{$p}_key"] = (string) $key;
         } else {
             $params += self::termParams($p, $term, ['_c', '_g']);
-            $params[":{$p}_filter_c"] = '%' . self::escapeLike($term) . '%';
-            $params[":{$p}_filter_g"] = '%' . self::escapeLike($term) . '%';
             $params += self::tokenParams($p, $tokens);
         }
 
@@ -1583,13 +1579,11 @@ final class CatalogRepository
             . " ORDER BY (sd.type_id = CAST(:{$p}_label_syn AS bigint)) DESC,"
             . " length(sd.term) ASC, sd.term ASC LIMIT 1)";
 
-        $score = $byKey ? 'CAST(1.0 AS float8)' : self::catalogScoreSql($config, $p);
+        $tokens = $byKey ? [] : self::searchTokens($term);
+        $score = $byKey ? 'CAST(1.0 AS float8)' : self::catalogScoreSql($config, $p, $tokens);
         $where = $byKey
             ? 'CAST(t.id AS text) = :' . $p . '_key'
-            : 't.activo = TRUE AND (' . implode(' OR ', array_map(
-                static fn (string $column): string => $column . ' ILIKE :' . $p . '_contains',
-                $config['filters']
-            )) . ')';
+            : 't.activo = TRUE AND (' . self::allTokensInAnyField($p, $tokens, $config['filters']) . ')';
 
         $sql = "SELECT '{$domain}' AS domain, '{$domain}' AS source,\n"
             . " '{$domain}:' || CAST(t.id AS text) AS result_key,\n"
