@@ -1033,6 +1033,7 @@ final class CatalogRepository
             $params[$name] = $type;
         }
 
+        $tokens = $byKey ? [] : self::searchTokens($term);
         $score = $byKey
             ? 'CAST(1.0 AS float8)'
             : self::scoreSql([
@@ -1042,6 +1043,8 @@ final class CatalogRepository
                     . " AND si.value ILIKE :{$p}_code_prefix)" => '0.96',
                 "ver.preferred_term ILIKE :{$p}_prefix" => '0.92',
                 "ver.preferred_term ILIKE :{$p}_contains" => '0.78',
+                self::tokenCoverageScore($p, $tokens, ['ver.preferred_term']) => null,
+                self::tokenCoverageScore($p, $tokens, ['item.permanent_code']) => null,
                 "similarity(ver.preferred_term, :{$p}_sim)" => null,
             ], $p);
 
@@ -1120,25 +1123,25 @@ final class CatalogRepository
         $params[":{$p}_filter_status"] = $filters['status'] ?? 'active';
 
         // Cualquier identificador real debe ser buscable, no solo el que se
-        // eligió para el badge. Esto cubre códigos del Nomenclador, CIE-10, CDT
+        // elige para el badge. Esto cubre códigos del Nomenclador, CIE-10, CDT
         // y el propio DENTAR cuando conviven en un mismo ítem.
         $identifierWhere = $byKey
             ? " OR EXISTS (SELECT 1 FROM os_catalog_identifier ki"
                 . " WHERE ki.item_id = item.id"
                 . " AND (ki.value = :{$p}_key"
                 . " OR replace(ki.value, '.', '') = :{$p}_key_clean))"
-            : " OR EXISTS (SELECT 1 FROM os_catalog_identifier pi"
-                . " WHERE pi.item_id = item.id AND pi.value ILIKE :{$p}_contains)";
+            : '';
         $where = $byKey
             ? "(item.permanent_code = :{$p}_key"
                 . $identifierWhere
                 . " OR 'os_catalog:' || cat.code || ':' || CAST(item.id AS text) = :{$p}_key"
                 . " OR '{$domain}:os_catalog:' || cat.code || ':' || CAST(item.id AS text) = :{$p}_full_key)"
-            : "(ver.preferred_term ILIKE :{$p}_contains"
-                . " OR item.permanent_code ILIKE :{$p}_contains"
-                . $identifierWhere
-                . " OR EXISTS (SELECT 1 FROM os_catalog_term ot"
-                . " WHERE ot.item_version_id = ver.id AND ot.term ILIKE :{$p}_contains))";
+            : '(' . self::allTokensMatch($p, $tokens, [
+                "ver.preferred_term ILIKE :{$p}_t{i}",
+                "item.permanent_code ILIKE :{$p}_t{i}",
+                "EXISTS (SELECT 1 FROM os_catalog_identifier pi WHERE pi.item_id = item.id AND pi.value ILIKE :{$p}_t{i})",
+                "EXISTS (SELECT 1 FROM os_catalog_term ot WHERE ot.item_version_id = ver.id AND ot.term ILIKE :{$p}_t{i})",
+            ]) . ')';
 
         $metadata = "CAST(json_build_object("
             . "'os_catalog', TRUE, "
@@ -1198,6 +1201,7 @@ final class CatalogRepository
         } else {
             $params += self::termParams($p, $term);
             $params[":{$p}_code_prefix"] = self::escapeLike($term) . '%';
+            $params += self::tokenParams($p, $tokens);
         }
 
         return [$sql, $params];
@@ -1220,18 +1224,20 @@ final class CatalogRepository
             . "'type_id', CAST(d.type_id AS text), "
             . "'term_type', {$kind}"
             . ") AS text) AS metadata";
+        $tokens = $byKey ? [] : self::searchTokens($term);
         $score = $byKey
             ? 'CAST(1.0 AS float8)'
             : self::scoreSql([
                 "lower(d.term) = lower(:{$p}_exact)" => '1.0',
                 "d.term ILIKE :{$p}_prefix" => '0.90',
                 "d.term ILIKE :{$p}_contains" => '0.75',
+                self::tokenCoverageScore($p, $tokens, ['d.term']) => null,
                 "similarity(d.term, :{$p}_sim)" => null,
             ], $p);
 
         $where = $byKey
             ? 'CAST(d.id AS text) = :' . $p . '_key'
-            : 'd.term ILIKE :' . $p . '_contains';
+            : '(' . self::allTokensInAnyField($p, $tokens, ['d.term']) . ')';
 
         $sql = "SELECT 'snomed' AS domain, 'snomed' AS source,\n"
             . " 'snomed:' || CAST(d.id AS text) AS result_key,\n"
@@ -1250,6 +1256,7 @@ final class CatalogRepository
             $params[":{$p}_key"] = (string) $key;
         } else {
             $params += self::termParams($p, $term);
+            $params += self::tokenParams($p, $tokens);
         }
 
         return [$sql, $params];
@@ -1273,6 +1280,7 @@ final class CatalogRepository
             . "'type', c.tipo, "
             . "'language', d.language_code"
             . ") AS text) AS metadata";
+        $tokens = $byKey ? [] : self::searchTokens($term);
         $score = $byKey
             ? 'CAST(1.0 AS float8)'
             : self::scoreSql([
@@ -1282,14 +1290,17 @@ final class CatalogRepository
                 "lower(d.descripcion) = lower(:{$p}_exact)" => '1.0',
                 "d.descripcion ILIKE :{$p}_prefix" => '0.90',
                 "d.descripcion ILIKE :{$p}_contains" => '0.75',
+                self::tokenCoverageScore($p, $tokens, ['d.descripcion']) => null,
                 "similarity(d.descripcion, :{$p}_sim)" => null,
             ], $p);
 
         $where = $byKey
             ? 'CAST(c.id AS text) = :' . $p . '_key'
-            : "(d.descripcion ILIKE :{$p}_contains"
-                . " OR c.codigo ILIKE :{$p}_code_filter"
-                . " OR replace(upper(c.codigo), '.', '') ILIKE :{$p}_code_norm_filter)";
+            : '(' . self::allTokensMatch($p, $tokens, [
+                "d.descripcion ILIKE :{$p}_t{i}",
+                "c.codigo ILIKE :{$p}_t{i}",
+                "replace(upper(c.codigo), '.', '') ILIKE REPLACE(UPPER(:{$p}_t{i}), '.', '')",
+            ]) . ')';
 
         $sql = "SELECT 'cie10' AS domain, 'cie10' AS source,\n"
             . " 'cie10:' || CAST(c.id AS text) AS result_key,\n"
@@ -1312,6 +1323,7 @@ final class CatalogRepository
             $params[":{$p}_code_normalized"] = '%' . $escapedNormalized . '%';
             $params[":{$p}_code_filter"] = '%' . $escaped . '%';
             $params[":{$p}_code_norm_filter"] = '%' . $escapedNormalized . '%';
+            $params += self::tokenParams($p, $tokens);
         }
 
         return [$sql, $params];
@@ -1333,6 +1345,7 @@ final class CatalogRepository
             . "'presentation', a.presentacion, "
             . "'snomed_concept_id', CAST(a.snomed_concept_id AS text)"
             . ") AS text) AS metadata";
+        $tokens = $byKey ? [] : self::searchTokens($term);
         $score = $byKey
             ? 'CAST(1.0 AS float8)'
             : self::scoreSql([
@@ -1342,13 +1355,14 @@ final class CatalogRepository
                 "lower(a.nombre_generico) = lower(:{$p}_exact_g)" => '1.0',
                 "a.nombre_generico ILIKE :{$p}_prefix_g" => '0.90',
                 "a.nombre_generico ILIKE :{$p}_contains_g" => '0.76',
+                self::tokenCoverageScore($p, $tokens, ['a.nombre_comercial', 'a.nombre_generico']) => null,
                 "similarity(a.nombre_comercial, :{$p}_sim_c)" => null,
                 "similarity(a.nombre_generico, :{$p}_sim_g)" => null,
             ], $p);
 
         $where = $byKey
             ? 'CAST(a.id AS text) = :' . $p . '_key'
-            : "(a.nombre_comercial ILIKE :{$p}_filter_c OR a.nombre_generico ILIKE :{$p}_filter_g)";
+            : '(' . self::allTokensInAnyField($p, $tokens, ['a.nombre_comercial', 'a.nombre_generico']) . ')';
 
         $sql = "SELECT 'anmat' AS domain, 'anmat' AS source,\n"
             . " 'anmat:' || CAST(a.id AS text) AS result_key,\n"
@@ -1366,6 +1380,7 @@ final class CatalogRepository
             $params += self::termParams($p, $term, ['_c', '_g']);
             $params[":{$p}_filter_c"] = '%' . self::escapeLike($term) . '%';
             $params[":{$p}_filter_g"] = '%' . self::escapeLike($term) . '%';
+            $params += self::tokenParams($p, $tokens);
         }
 
         return [$sql, $params];
@@ -1416,6 +1431,11 @@ final class CatalogRepository
         // ILIKE '%texto%' obligaría a recorrer 1,1 M filas dos veces por
         // búsqueda (count + página).
         $codeLike = $byKey || preg_match('/[0-9]/', $term) === 1;
+        $tokens = $byKey ? [] : self::searchTokens($term);
+        $tokenPrefilter = implode(' OR ', array_map(
+            static fn (int $i): string => "l.value ILIKE :{$p}_t{$i}",
+            array_keys($tokens)
+        ));
         $matched = $byKey
             ? "SELECT CAST(:{$p}_key AS VARCHAR(20)) AS loinc_code"
             : "SELECT DISTINCT l.loinc_code\n"
@@ -1423,7 +1443,7 @@ final class CatalogRepository
                 . " WHERE l.language_code IN (:{$p}_l1, :{$p}_l2, :{$p}_l3)\n"
                 . "   AND l.source_release = '2.83'\n"
                 . "   AND l.field_name IN ({$searchFields})\n"
-                . "   AND l.value ILIKE :{$p}_contains";
+                . "   AND ({$tokenPrefilter})";
         if ($codeLike && !$byKey) {
             $matched .= "\n UNION\n"
                 . " SELECT t.loinc FROM loinc t WHERE t.loinc ILIKE :{$p}_contains";
@@ -1497,6 +1517,7 @@ final class CatalogRepository
                 "{$altSql} ILIKE :{$p}_contains" => '0.76',
                 "{$consumerSql} ILIKE :{$p}_contains" => '0.75',
                 "l.loc_component ILIKE :{$p}_contains" => '0.74',
+                self::tokenCoverageScore($p, $tokens, [$termSql, $altSql, $consumerSql, 'l.loc_component']) => null,
                 "similarity({$termSql}, :{$p}_sim)" => null,
             ], $p);
 
@@ -1504,10 +1525,13 @@ final class CatalogRepository
         // devolver aciertos de una capa que no es la que se va a mostrar.
         $where = $byKey
             ? 'true'
-            : "({$termSql} ILIKE :{$p}_contains"
-                . ($codeLike ? " OR t.loinc ILIKE :{$p}_contains" : '')
-                . " OR {$altSql} ILIKE :{$p}_contains"
-                . " OR {$consumerSql} ILIKE :{$p}_contains)";
+            : '(' . self::allTokensMatch($p, $tokens, array_filter([
+                "{$termSql} ILIKE :{$p}_t{i}",
+                $codeLike ? "t.loinc ILIKE :{$p}_t{i}" : null,
+                "{$altSql} ILIKE :{$p}_t{i}",
+                "{$consumerSql} ILIKE :{$p}_t{i}",
+                "l.loc_component ILIKE :{$p}_t{i}",
+            ])) . ')';
 
         $sql = "SELECT 'loinc' AS domain, 'loinc' AS source,\n"
             . " 'loinc:' || t.loinc AS result_key,\n"
@@ -1529,6 +1553,7 @@ final class CatalogRepository
             $params[":{$p}_key"] = (string) $key;
         } else {
             $params += self::termParams($p, $term);
+            $params += self::tokenParams($p, $tokens);
         }
 
         return [$sql, $params];
@@ -1588,6 +1613,7 @@ final class CatalogRepository
             if ($config['subtitle'] !== null) {
                 $params[":{$p}_sub_contains"] = '%' . self::escapeLike($term) . '%';
             }
+            $params += self::tokenParams($p, $tokens);
         }
 
         return [$sql, $params];
@@ -1607,7 +1633,7 @@ final class CatalogRepository
     }
 
     /** @param array{table: string, code: string, term: string, subtitle: string|null, metadata: array<string, string>} $config */
-    private static function catalogScoreSql(array $config, string $p): string
+    private static function catalogScoreSql(array $config, string $p, array $tokens = []): string
     {
         $cases = [
             "lower({$config['term']}) = lower(:{$p}_exact)" => '1.0',
@@ -1617,6 +1643,13 @@ final class CatalogRepository
         ];
         if ($config['subtitle'] !== null) {
             $cases["{$config['subtitle']} ILIKE :{$p}_sub_contains"] = '0.70';
+        }
+        if ($tokens !== []) {
+            $scoreFields = [$config['term']];
+            if ($config['subtitle'] !== null) {
+                $scoreFields[] = $config['subtitle'];
+            }
+            $cases[self::tokenCoverageScore($p, $tokens, $scoreFields)] = null;
         }
         $cases["similarity({$config['term']}, :{$p}_sim)"] = null;
 
@@ -1641,6 +1674,118 @@ final class CatalogRepository
         }
 
         return $params;
+    }
+
+    /**
+     * Divide la búsqueda en tokens significativos preservando orden original.
+     * No elimina stopwords clínicas (sin/con/no) para evitar falsos positivos.
+     *
+     * @return list<string>
+     */
+    private static function searchTokens(string $term): array
+    {
+        $parts = preg_split('/\s+/u', trim($term)) ?: [];
+        $tokens = [];
+        $seen = [];
+        foreach ($parts as $part) {
+            $part = trim($part);
+            if ($part === '') {
+                continue;
+            }
+            $key = mb_strtolower($part, 'UTF-8');
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $tokens[] = $part;
+        }
+
+        return $tokens !== [] ? $tokens : [$term];
+    }
+
+    /**
+     * @param list<string> $tokens
+     * @return array<string, string>
+     */
+    private static function tokenParams(string $p, array $tokens): array
+    {
+        $params = [];
+        foreach ($tokens as $i => $token) {
+            $escaped = self::escapeLike($token);
+            $params[":{$p}_t{$i}"] = '%' . $escaped . '%';
+            $params[":{$p}_tp{$i}"] = $escaped . '%';
+            $params[":{$p}_tsim{$i}"] = $token;
+        }
+
+        return $params;
+    }
+
+    /**
+     * AND de tokens: cada token debe aparecer en alguno de los campos.
+     *
+     * @param list<string> $tokens
+     * @param list<string> $fields
+     */
+    private static function allTokensInAnyField(string $p, array $tokens, array $fields): string
+    {
+        $tokenConditions = [];
+        foreach ($tokens as $i => $_) {
+            $fieldConditions = [];
+            foreach ($fields as $field) {
+                $fieldConditions[] = $field . " ILIKE :{$p}_t{$i}";
+            }
+            $tokenConditions[] = '(' . implode(' OR ', $fieldConditions) . ')';
+        }
+
+        return implode(' AND ', $tokenConditions);
+    }
+
+    /**
+     * AND de tokens con plantillas {i} (campos o EXISTS por token).
+     *
+     * @param list<string> $tokens
+     * @param list<string> $templates
+     */
+    private static function allTokensMatch(string $p, array $tokens, array $templates): string
+    {
+        $tokenConditions = [];
+        foreach ($tokens as $i => $_) {
+            $parts = [];
+            foreach ($templates as $template) {
+                $parts[] = str_replace('{i}', (string) $i, $template);
+            }
+            $tokenConditions[] = '(' . implode(' OR ', $parts) . ')';
+        }
+
+        return implode(' AND ', $tokenConditions);
+    }
+
+    /**
+     * Ranking por cobertura de tokens (0..1) + bonus de prefijo.
+     *
+     * @param list<string> $tokens
+     * @param list<string> $fields
+     */
+    private static function tokenCoverageScore(string $p, array $tokens, array $fields, float $base = 0.60, float $prefixBonus = 0.10): string
+    {
+        $count = max(1, count($tokens));
+        $contains = [];
+        $prefixes = [];
+        foreach ($tokens as $i => $_) {
+            $fieldContains = [];
+            $fieldPrefixes = [];
+            foreach ($fields as $field) {
+                $fieldContains[] = $field . " ILIKE :{$p}_t{$i}";
+                $fieldPrefixes[] = $field . " ILIKE :{$p}_tp{$i}";
+            }
+            $contains[] = 'CASE WHEN (' . implode(' OR ', $fieldContains) . ") THEN 1.0 ELSE 0.0 END";
+            $prefixes[] = 'CASE WHEN (' . implode(' OR ', $fieldPrefixes) . ") THEN 1.0 ELSE 0.0 END";
+        }
+
+        $coverage = '((' . implode(' + ', $contains) . ') / ' . sprintf('%.1f', (float) $count) . ')';
+        $prefixCoverage = '((' . implode(' + ', $prefixes) . ') / ' . sprintf('%.1f', (float) $count) . ')';
+
+        return 'CAST(LEAST(0.95, ' . sprintf('%.2f', $base) . ' + (' . $coverage . ' * 0.25) + (' . $prefixCoverage . ' * ' . sprintf('%.2f', $prefixBonus) . ')) AS float8)';
     }
 
     /**
