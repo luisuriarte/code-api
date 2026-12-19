@@ -1137,10 +1137,10 @@ final class CatalogRepository
                 . " OR 'os_catalog:' || cat.code || ':' || CAST(item.id AS text) = :{$p}_key"
                 . " OR '{$domain}:os_catalog:' || cat.code || ':' || CAST(item.id AS text) = :{$p}_full_key)"
             : '(' . self::allTokensMatch($p, $tokens, [
-                "ver.preferred_term ILIKE :{$p}_t{i}",
-                "item.permanent_code ILIKE :{$p}_t{i}",
-                "EXISTS (SELECT 1 FROM os_catalog_identifier pi WHERE pi.item_id = item.id AND pi.value ILIKE :{$p}_t{i})",
-                "EXISTS (SELECT 1 FROM os_catalog_term ot WHERE ot.item_version_id = ver.id AND ot.term ILIKE :{$p}_t{i})",
+                self::ilikeUnaccent('ver.preferred_term', ":{$p}_t{i}"),
+                self::ilikeUnaccent('item.permanent_code', ":{$p}_t{i}"),
+                "EXISTS (SELECT 1 FROM os_catalog_identifier pi WHERE pi.item_id = item.id AND " . self::ilikeUnaccent('pi.value', ":{$p}_t{i}") . ")",
+                "EXISTS (SELECT 1 FROM os_catalog_term ot WHERE ot.item_version_id = ver.id AND " . self::ilikeUnaccent('ot.term', ":{$p}_t{i}") . ")",
             ]) . ')';
 
         $metadata = "CAST(json_build_object("
@@ -1297,8 +1297,8 @@ final class CatalogRepository
         $where = $byKey
             ? 'CAST(c.id AS text) = :' . $p . '_key'
             : '(' . self::allTokensMatch($p, $tokens, [
-                "d.descripcion ILIKE :{$p}_t{i}",
-                "c.codigo ILIKE :{$p}_t{i}",
+                self::ilikeUnaccent('d.descripcion', ":{$p}_t{i}"),
+                self::ilikeUnaccent('c.codigo', ":{$p}_t{i}"),
                 "replace(upper(c.codigo), '.', '') ILIKE REPLACE(UPPER(:{$p}_t{i}), '.', '')",
             ]) . ')';
 
@@ -1429,7 +1429,7 @@ final class CatalogRepository
         $codeLike = $byKey || preg_match('/[0-9]/', $term) === 1;
         $tokens = $byKey ? [] : self::searchTokens($term);
         $tokenPrefilter = implode(' OR ', array_map(
-            static fn (int $i): string => "l.value ILIKE :{$p}_t{$i}",
+            static fn (int $i): string => "unaccent((l.value)::text) ILIKE unaccent((:{$p}_t{$i})::text)",
             array_keys($tokens)
         ));
         $matched = $byKey
@@ -1522,11 +1522,11 @@ final class CatalogRepository
         $where = $byKey
             ? 'true'
             : '(' . self::allTokensMatch($p, $tokens, array_filter([
-                "{$termSql} ILIKE :{$p}_t{i}",
-                $codeLike ? "t.loinc ILIKE :{$p}_t{i}" : null,
-                "{$altSql} ILIKE :{$p}_t{i}",
-                "{$consumerSql} ILIKE :{$p}_t{i}",
-                "l.loc_component ILIKE :{$p}_t{i}",
+                self::ilikeUnaccent($termSql, ":{$p}_t{i}"),
+                $codeLike ? self::ilikeUnaccent('t.loinc', ":{$p}_t{i}") : null,
+                self::ilikeUnaccent($altSql, ":{$p}_t{i}"),
+                self::ilikeUnaccent($consumerSql, ":{$p}_t{i}"),
+                self::ilikeUnaccent('l.loc_component', ":{$p}_t{i}"),
             ])) . ')';
 
         $sql = "SELECT 'loinc' AS domain, 'loinc' AS source,\n"
@@ -1713,6 +1713,16 @@ final class CatalogRepository
         return $params;
     }
 
+    private static function unaccentExpr(string $expr): string
+    {
+        return 'unaccent((' . $expr . ')::text)';
+    }
+
+    private static function ilikeUnaccent(string $field, string $param): string
+    {
+        return self::unaccentExpr($field) . ' ILIKE ' . self::unaccentExpr($param);
+    }
+
     /**
      * AND de tokens: cada token debe aparecer en alguno de los campos.
      *
@@ -1725,7 +1735,7 @@ final class CatalogRepository
         foreach ($tokens as $i => $_) {
             $fieldConditions = [];
             foreach ($fields as $field) {
-                $fieldConditions[] = $field . " ILIKE :{$p}_t{$i}";
+                $fieldConditions[] = self::ilikeUnaccent($field, ":{$p}_t{$i}");
             }
             $tokenConditions[] = '(' . implode(' OR ', $fieldConditions) . ')';
         }
@@ -1745,7 +1755,8 @@ final class CatalogRepository
         foreach ($tokens as $i => $_) {
             $parts = [];
             foreach ($templates as $template) {
-                $parts[] = str_replace('{i}', (string) $i, $template);
+                $expr = str_replace('{i}', (string) $i, $template);
+                $parts[] = $expr;
             }
             $tokenConditions[] = '(' . implode(' OR ', $parts) . ')';
         }
@@ -1768,8 +1779,8 @@ final class CatalogRepository
             $fieldContains = [];
             $fieldPrefixes = [];
             foreach ($fields as $field) {
-                $fieldContains[] = $field . " ILIKE :{$p}_t{$i}";
-                $fieldPrefixes[] = $field . " ILIKE :{$p}_tp{$i}";
+                $fieldContains[] = self::ilikeUnaccent($field, ":{$p}_t{$i}");
+                $fieldPrefixes[] = self::ilikeUnaccent($field, ":{$p}_tp{$i}");
             }
             $contains[] = 'CASE WHEN (' . implode(' OR ', $fieldContains) . ") THEN 1.0 ELSE 0.0 END";
             $prefixes[] = 'CASE WHEN (' . implode(' OR ', $fieldPrefixes) . ") THEN 1.0 ELSE 0.0 END";
