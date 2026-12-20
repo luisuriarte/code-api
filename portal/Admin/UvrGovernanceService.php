@@ -32,7 +32,13 @@ final class UvrGovernanceService
         // Con la migración multicatálogo aplicada, la vista gobernada entrega
         // catálogo/código original/especialidad/estado/versión/vigencia en una
         // sola consulta. Se mantiene el modo anterior si la vista no existe.
-        $multi = UvrRepository::multiCatalogWork($visible);
+        //
+        // method_exists() protege contra despliegues parciales: si el servicio
+        // nuevo convive con un UvrRepository antiguo, se usa el flujo previo en
+        // vez de provocar un fatal. No depende de que los SQL estén aplicados.
+        $multi = method_exists(UvrRepository::class, 'multiCatalogWork')
+            ? UvrRepository::multiCatalogWork($visible)
+            : [];
 
         if ($multi === []) {
             foreach (UvrRepository::prestacionValuations() as $row) {
@@ -75,9 +81,11 @@ final class UvrGovernanceService
             }
         }
 
-        $codesByValuation = UvrRepository::originalCodesForValuations(
-            array_map(static fn (array $row): int => (int) ($row['valuation_id'] ?? 0), $rows)
-        );
+        $codesByValuation = method_exists(UvrRepository::class, 'originalCodesForValuations')
+            ? UvrRepository::originalCodesForValuations(
+                array_map(static fn (array $row): int => (int) ($row['valuation_id'] ?? 0), $rows)
+            )
+            : [];
 
         foreach ($rows as $index => $row) {
             $id = (int) ($row['valuation_id'] ?? 0);

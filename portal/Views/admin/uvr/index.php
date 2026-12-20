@@ -8,6 +8,12 @@ declare(strict_types=1);
 /** @var list<string> $uvrCatalogOptions */
 /** @var list<string> $uvrSpecialtyOptions */
 
+// Despliegue parcial: si el controlador aún no pasa estas variables, el
+// listado sigue renderizándose con el comportamiento anterior.
+$uvrFilters = is_array($uvrFilters ?? null) ? $uvrFilters : [];
+$uvrCatalogOptions = is_array($uvrCatalogOptions ?? null) ? $uvrCatalogOptions : [];
+$uvrSpecialtyOptions = is_array($uvrSpecialtyOptions ?? null) ? $uvrSpecialtyOptions : [];
+
 require __DIR__ . '/_nav.php';
 
 $uvrPermissions = is_array($current['permissions'] ?? null) ? $current['permissions'] : [];

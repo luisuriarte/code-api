@@ -174,7 +174,7 @@ OK: 15 comprobaciones (15 casos UVR multicatálogo).
 
 $ php tests/run.php
 browse_telemetry: write_failed
-OK: 4719 comprobaciones.
+OK: 4720 comprobaciones.
 
 $ php tests/browse_telemetry.php
 OK: 30 comprobaciones de telemetría Browse P1.
@@ -187,6 +187,37 @@ entorno; las 30 comprobaciones de P1 pasan y no se alteró ese subsistema.
 **No se ejecutó** `tests/functional_postgres.php`: requiere una base aislada que
 no está disponible aquí. **No se ejecutaron** los archivos SQL en ninguna base.
 Por eso la verificación en base queda documentada como pendiente (§7).
+
+## 5b. Incidente de despliegue parcial (2026-12-20 10:19)
+
+Se reportó un fatal en producción:
+
+```
+Call to undefined method OrigenSalud\Portal\Repositories\UvrRepository::multiCatalogWork()
+in portal/Admin/UvrGovernanceService.php:35
+GET /admin/uvr
+```
+
+**Causa:** despliegue parcial de PHP. El servidor tenía el
+`UvrGovernanceService` nuevo (línea 35 llama al método) pero el
+`UvrRepository` anterior (sin `multiCatalogWork()`). **No está relacionado con
+los SQL**: el código ya degrada al flujo previo si la vista no existe, y el
+fatal ocurrió antes de cualquier consulta a la vista.
+
+**Corrección aplicada en código:** guardas `method_exists()` en
+`UvrGovernanceService::valuations()` para `multiCatalogWork()` y
+`originalCodesForValuations()`, en `AdminUvrController::index()` para
+`filterValuations()`/`uvrFilters()`, y valores por defecto para las variables
+nuevas en la vista. Con cualquier mezcla de archivos antiguos/nuevos, el panel
+muestra el listado previo en lugar de lanzar un fatal. Verificado por
+`UVR-MULTI-04` (`php tests/run.php`: 4720 comprobaciones).
+
+**Acción necesaria en el servidor:** subir de forma **consistente todos** los
+archivos PHP modificados, en particular
+`portal/Repositories/UvrRepository.php` junto con
+`portal/Admin/UvrGovernanceService.php`, y recargar OPcache/FPM. La guarda evita
+el fatal, pero para obtener las mejoras (sin N+1, filtros, metadatos) debe
+estár el repositorio nuevo desplegado.
 
 ## 6. Estado del working tree
 

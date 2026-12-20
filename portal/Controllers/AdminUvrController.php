@@ -38,8 +38,12 @@ final class AdminUvrController
             $valuations = [];
         }
 
-        $filters = self::uvrFilters();
-        $valuations = UvrGovernanceService::filterValuations($valuations, $filters);
+        $filters = method_exists(self::class, 'uvrFilters') ? self::uvrFilters() : [];
+        // Despliegue parcial: si el servicio es anterior a los filtros, se
+        // muestra el listado sin filtrar antes que lanzar un fatal.
+        if (method_exists(UvrGovernanceService::class, 'filterValuations')) {
+            $valuations = UvrGovernanceService::filterValuations($valuations, $filters);
+        }
 
         $catalogCodes = [];
         foreach ($valuations as $valuation) {

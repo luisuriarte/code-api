@@ -7495,6 +7495,13 @@ $check(
         && str_contains($uvrPublicViewSource, 'uvr_published_state'),
     'UVR-MULTI-03: Browse solo expone UVR publicado y vigente, con fuente/autoridad y estado.'
 );
+$check(
+    str_contains($uvrGovSource, "method_exists(UvrRepository::class, 'multiCatalogWork')")
+        && str_contains($uvrGovSource, "method_exists(UvrRepository::class, 'originalCodesForValuations')")
+        && str_contains($uvrAdminControllerSource, "method_exists(UvrGovernanceService::class, 'filterValuations')")
+        && str_contains($uvrAdminIndexSource, 'is_array($uvrFilters ?? null)'),
+    'UVR-MULTI-04: despliegue parcial degrada al flujo previo sin fatal (method_exists y variables por defecto).'
+);
 
 $check(
     is_file($root . '/docs/audit/implementacion-elegibilidad-catalogos-uvr.md'),
