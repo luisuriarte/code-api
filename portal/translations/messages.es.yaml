@@ -379,6 +379,8 @@ browse:
     uvr_published_total: "Total UVR"
     uvr_published_importe: "Importe referencial"
     uvr_published_validity: "Vigencia"
+    uvr_published_authority: "Autoridad / fuente"
+    uvr_published_state: "Estado"
     uvr_published_no_conversion: "Sin conversión aprobada"
     uvr_work: "Trabajo profesional"
     uvr_practice: "Gastos de prestación"
@@ -1064,6 +1066,14 @@ admin:
         col_importe: 'Importe referencial'
         col_status: 'Estado'
         col_published: 'Publicación'
+        col_specialty: 'Especialidad'
+        col_original_code: 'Código original'
+        col_canonical_code: 'Prestación canónica'
+        col_link_status: 'Estado del vínculo'
+        col_validity: 'Vigencia'
+        only_pending: 'Solo pendientes de publicación'
+        filter_submit: 'Filtrar'
+        filter_clear: 'Limpiar'
         work: 'Trabajo profesional'
         practice: 'Gastos de prestación'
         liability: 'Responsabilidad profesional'

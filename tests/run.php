@@ -233,8 +233,8 @@ $sqlFiles = array_values(array_filter(
         && !str_contains(basename($f), 'correccion_')
 ));
 $check(
-    count($sqlFiles) === 18,
-    'Deben existir dieciocho artefactos SQL propuestos (Fases 3, 5, 8, 10, 11, gestión UVR, elegibilidad UVR, gestión de catálogos, categorías clínicas, U7-B, publicación legacy y CRUD auditable de relaciones).'
+    count($sqlFiles) === 19,
+    'Deben existir diecinueve artefactos SQL propuestos (Fases 3, 5, 8, 10, 11, gestión UVR, elegibilidad UVR, multicatálogo UVR, gestión de catálogos, categorías clínicas, U7-B, publicación legacy y CRUD auditable de relaciones).'
 );
 foreach ($sqlFiles as $file) {
     $sql = (string) file_get_contents($file);
@@ -7447,7 +7447,7 @@ $check(
     'UVR-ELIG-04: UvrRepository::linkedPrestaciones() exige catálogo elegible en U7-B.'
 );
 $check(
-    str_contains($uvrMigSql, "IN ('dentar-pr', 'oftar-pr')")
+    str_contains($uvrMigSql, "IN ('dentar-pr', 'nn-pmo', 'oftar-pr')")
         && !str_contains($uvrMigSql, "'dentar-dx'")
         && !str_contains($uvrMigSql, "'oftar-dx'")
         && !str_contains($uvrMigSql, 'DROP TABLE')
@@ -7455,8 +7455,47 @@ $check(
         && str_contains($uvrMigSql, 'GRANT SELECT ON TABLE public.os_uvr_eligible_catalog TO origen_med')
         && str_contains($uvrMigSql, 'CREATE OR REPLACE VIEW public.v_os_uvr_prestacion_public')
         && str_contains($uvrMigSql, 'trg_os_uvr_prestacion_valuation_eligible'),
-    'UVR-ELIG-05: la migración SQL es aditiva, habilita solo dentar-pr y oftar-pr, y protege U7-B y permisos.'
+    'UVR-ELIG-05: la migración SQL es aditiva, habilita solo dentar-pr, nn-pmo y oftar-pr, y protege U7-B y permisos.'
 );
+
+// Prioridad 1 UVR multicatálogo: vista gobernada, filtros admin y publicación vigente.
+require_once $root . '/portal/Admin/UvrGovernanceService.php';
+$uvrMultiSql = (string) file_get_contents($root . '/sql/08_arquitectura/uvr_multicatalogo_prioridad1.sql');
+$uvrPublicRepoSource = (string) file_get_contents($root . '/portal/Repositories/UvrPublicRepository.php');
+$uvrAdminControllerSource = (string) file_get_contents($root . '/portal/Controllers/AdminUvrController.php');
+$uvrAdminIndexSource = (string) file_get_contents($root . '/portal/Views/admin/uvr/index.php');
+$uvrPublicViewSource = (string) file_get_contents($root . '/portal/Views/partials/browse/detail/uvr.php');
+
+$check(
+    str_contains($uvrMultiSql, "IN ('nn-pmo', 'dentar-pr', 'oftar-pr')")
+        && str_contains($uvrMultiSql, 'v_os_uvr_multicatalog_work')
+        && str_contains($uvrMultiSql, "pc.review_status IN ('approved', 'deprecated')")
+        && str_contains($uvrMultiSql, "pc.correspondence_type IN ('corresponding', 'equivalent')")
+        && str_contains($uvrMultiSql, "p.prestation_type <> 'diagnostic_procedure'")
+        && !str_contains($uvrMultiSql, 'DROP TABLE')
+        && !str_contains($uvrMultiSql, 'TRUNCATE')
+        && !preg_match('/\bDELETE\s+FROM\b/i', $uvrMultiSql),
+    'UVR-MULTI-01: la migración prioridad 1 respeta estados/correspondencias sin fusionar por similitud y es aditiva.'
+);
+$check(
+    str_contains($uvrRepoSource, 'function multiCatalogWork(')
+        && str_contains($uvrRepoSource, 'function originalCodesForValuations(')
+        && str_contains($uvrGovSource, 'function filterValuations(')
+        && str_contains($uvrAdminControllerSource, "UvrGovernanceService::filterValuations")
+        && str_contains($uvrAdminIndexSource, 'name="catalog"')
+        && str_contains($uvrAdminIndexSource, 'name="specialty"')
+        && str_contains($uvrAdminIndexSource, 'name="review_status"'),
+    'UVR-MULTI-02: admin resuelve catálogo, código original y especialidad en una sola consulta y ofrece filtros.'
+);
+$check(
+    str_contains($uvrPublicRepoSource, 'published_at IS NOT NULL')
+        && str_contains($uvrPublicRepoSource, '(valid_from IS NULL OR valid_from <= CURRENT_DATE)')
+        && str_contains($uvrPublicRepoSource, '(valid_to IS NULL OR valid_to >= CURRENT_DATE)')
+        && str_contains($uvrPublicViewSource, 'uvr_published_authority')
+        && str_contains($uvrPublicViewSource, 'uvr_published_state'),
+    'UVR-MULTI-03: Browse solo expone UVR publicado y vigente, con fuente/autoridad y estado.'
+);
+
 $check(
     is_file($root . '/docs/audit/implementacion-elegibilidad-catalogos-uvr.md'),
     'UVR-ELIG-06: el informe de implementación y pruebas debe estar documentado.'

@@ -26,6 +26,7 @@ $uvrPublished = is_array($sections['uvr'] ?? null) ? $sections['uvr'] : [];
                 $currency = trim((string) ($valuation['currency'] ?? ''));
                 $validFrom = trim((string) ($valuation['valid_from'] ?? ''));
                 $validTo = trim((string) ($valuation['valid_to'] ?? ''));
+                $validity = trim($validFrom . ' — ' . $validTo);
                 // El modelo transversal muestra el código de prestación y el
                 // legacy el permanente del ítem (DNT-PR-000001).
                 $uvrCode = trim((string) ($valuation['prestacion_code'] ?? ''));
@@ -35,6 +36,13 @@ $uvrPublished = is_array($sections['uvr'] ?? null) ? $sections['uvr'] : [];
                 if ($uvrCode === '') {
                     $uvrCode = trim((string) ($valuation['profile_code'] ?? ''));
                 }
+                $authority = trim(
+                    (string) ($valuation['jurisdiction'] ?? '') . ' '
+                    . (string) ($valuation['methodology'] ?? '')
+                    . ' · ' . (string) ($valuation['catalog_code'] ?? '')
+                );
+                $authority = trim($authority, " \t\n\r\0\x0B·");
+                $reviewState = trim((string) ($valuation['review_status'] ?? 'published'));
                 ?>
                 <tr>
                     <td>
@@ -44,11 +52,14 @@ $uvrPublished = is_array($sections['uvr'] ?? null) ? $sections['uvr'] : [];
                                 ? ' · ' . e((string) $valuation['version_tag'])
                                 : '' ?>
                         </span>
-                        <?php if ((string) ($valuation['methodology'] ?? '') !== ''): ?>
+                        <?php if ($authority !== ''): ?>
                             <span class="form-note">
-                                <?= e((string) $valuation['methodology']) ?>
+                                <?= e($t('browse.uvr_published_authority')) ?>: <?= e($authority) ?>
                             </span>
                         <?php endif; ?>
+                        <span class="form-note">
+                            <?= e($t('browse.uvr_published_state')) ?>: <?= e($reviewState) ?>
+                        </span>
                     </td>
                     <td>
                         <span class="block text-xs">
@@ -65,7 +76,7 @@ $uvrPublished = is_array($sections['uvr'] ?? null) ? $sections['uvr'] : [];
                             <span><?= e($formatNumber($importe) . ($currency !== '' ? ' ' . $currency : '')) ?></span>
                         <?php endif; ?>
                     </td>
-                    <td><?= e(trim($validFrom . ' — ' . $validTo)) ?></td>
+                    <td><?= e($validity) ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

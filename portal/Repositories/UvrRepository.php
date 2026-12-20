@@ -20,6 +20,8 @@ final class UvrRepository
 
     private static ?bool $transversalSchema = null;
 
+    private static ?bool $multiCatalogSchema = null;
+
     /**
      * Las propuestas escriben varias tablas; un fallo a mitad de camino deja
      * filas huérfanas y el reintento choca con la UNIQUE de os_uvr_valuation.
@@ -80,6 +82,127 @@ final class UvrRepository
         }
 
         return self::$transversalSchema;
+    }
+
+    /**
+     * El modo multicatálogo solo existe cuando el responsable aplicó la
+     * migración aditiva de prioridad 1. Sin esa vista, el panel conserva el
+     * comportamiento anterior y no finge datos de catálogo/especialidad.
+     */
+    public static function hasMultiCatalogSchema(): bool
+    {
+        if (self::$multiCatalogSchema !== null) {
+            return self::$multiCatalogSchema;
+        }
+
+        try {
+            $statement = AdminDatabase::connection()->prepare(
+                "SELECT to_regclass('public.v_os_uvr_multicatalog_work') IS NOT NULL"
+            );
+            $statement->execute();
+            self::$multiCatalogSchema = (bool) $statement->fetchColumn();
+        } catch (\Throwable) {
+            self::$multiCatalogSchema = false;
+        }
+
+        return self::$multiCatalogSchema;
+    }
+
+    /**
+     * Filas de trabajo UVR ya enriquecidas con catálogo, código original,
+     * prestación canónica, especialidad, estado, versión y vigencia.
+     *
+     * Una sola consulta para todos los catálogos autorizados: evita el N+1 de
+     * resolver códigos y vínculos por valoración en la capa de servicio.
+     *
+     * @param list<string> $catalogCodes
+     * @return list<array<string, mixed>>
+     */
+    public static function multiCatalogWork(array $catalogCodes): array
+    {
+        if (!self::hasMultiCatalogSchema() || $catalogCodes === []) {
+            return [];
+        }
+
+        $codes = [];
+        foreach ($catalogCodes as $code) {
+            $code = trim((string) $code);
+            if ($code !== '' && preg_match('/^[a-z0-9][a-z0-9-]{1,49}$/', $code) === 1) {
+                $codes[$code] = $code;
+            }
+        }
+        $codes = array_values($codes);
+        if ($codes === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($codes), '?'));
+        $sql = 'SELECT * FROM public.v_os_uvr_multicatalog_work'
+            . ' WHERE catalog_code IN (' . $placeholders . ')'
+            . ' ORDER BY valuation_id DESC, catalog_code, original_code, external_code';
+
+        try {
+            $statement = AdminDatabase::connection()->prepare($sql);
+            $statement->execute($codes);
+
+            return $statement->fetchAll();
+        } catch (PDOException) {
+            throw new RepositoryException('admin_database_unavailable');
+        }
+    }
+
+    /**
+     * Códigos originales de una valoración en todos sus vínculos gobernados.
+     * Se usa una sola consulta al construir el listado del panel.
+     *
+     * @param list<int> $valuationIds
+     * @return array<int, list<string>>
+     */
+    public static function originalCodesForValuations(array $valuationIds): array
+    {
+        if (!self::hasMultiCatalogSchema()) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($valuationIds as $id) {
+            $id = (int) $id;
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+        if ($ids === []) {
+            return [];
+        }
+        $ids = array_values($ids);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+
+        try {
+            $statement = AdminDatabase::connection()->prepare(
+                'SELECT valuation_id, catalog_code, original_code, external_code
+                   FROM public.v_os_uvr_multicatalog_work
+                  WHERE valuation_id IN (' . $placeholders . ')
+                  ORDER BY catalog_code, original_code, external_code'
+            );
+            $statement->execute($ids);
+            $rows = $statement->fetchAll();
+        } catch (PDOException) {
+            throw new RepositoryException('admin_database_unavailable');
+        }
+
+        $codes = [];
+        foreach ($rows as $row) {
+            $id = (int) ($row['valuation_id'] ?? 0);
+            $code = trim((string) ($row['original_code'] ?? ''));
+            if ($code === '') {
+                $code = trim((string) ($row['external_code'] ?? ''));
+            }
+            if ($code !== '') {
+                $codes[$id][] = trim((string) ($row['catalog_code'] ?? '')) . ':' . $code;
+            }
+        }
+
+        return $codes;
     }
 
     /** @return list<array<string, mixed>> */

@@ -869,6 +869,8 @@ browse:
     uvr_published_total: "Total UVR"
     uvr_published_importe: "Reference amount"
     uvr_published_validity: "Validity"
+    uvr_published_authority: "Authority / source"
+    uvr_published_state: "Status"
     uvr_published_no_conversion: "No approved conversion"
     uvr_work: "Professional work"
     uvr_practice: "Practice expenses"
@@ -1857,6 +1859,14 @@ admin:
         col_importe: 'Reference amount'
         col_status: 'Status'
         col_published: 'Publication'
+        col_specialty: 'Specialty'
+        col_original_code: 'Original code'
+        col_canonical_code: 'Canonical service'
+        col_link_status: 'Link status'
+        col_validity: 'Validity'
+        only_pending: 'Pending publication only'
+        filter_submit: 'Filter'
+        filter_clear: 'Clear'
         work: 'Professional work'
         practice: 'Practice expenses'
         liability: 'Professional liability'

@@ -124,6 +124,14 @@ final class UvrPublicRepository
         }
         $conditions[] = '(' . implode(' OR ', $references) . ')';
 
+        // U7-D reforzado: publicado y vigente. Las vistas ya filtran el estado
+        // publicado; aquí se exige published_at y que CURRENT_DATE esté dentro
+        // de valid_from/valid_to cuando la fuente los declaró. Un pending no
+        // publicado nunca llega a la ficha.
+        $conditions[] = 'published_at IS NOT NULL';
+        $conditions[] = '(valid_from IS NULL OR valid_from <= CURRENT_DATE)';
+        $conditions[] = '(valid_to IS NULL OR valid_to >= CURRENT_DATE)';
+
         $where = ' WHERE ' . implode(' AND ', $conditions);
         $rows = [];
 
@@ -136,7 +144,7 @@ final class UvrPublicRepository
             try {
                 $statement = PortalDatabase::connection()->prepare(
                     'SELECT valuation_id, catalog_code, item_id, external_code, prestacion_code, prestacion_name,
-                            profile_code, methodology, scope, jurisdiction, version_tag,
+                            profile_code, methodology, scope, jurisdiction, version_tag, review_status,
                             published_at, valid_from, valid_to, work_uvr,
                             practice_expense_uvr, professional_liability_uvr, total_uvr,
                             currency, importe_referencial

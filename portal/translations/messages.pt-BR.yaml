@@ -869,6 +869,8 @@ browse:
     uvr_published_total: "Total UVR"
     uvr_published_importe: "Valor de referência"
     uvr_published_validity: "Vigência"
+    uvr_published_authority: "Autoridade / fonte"
+    uvr_published_state: "Situação"
     uvr_published_no_conversion: "Sem conversão aprovada"
     uvr_work: "Trabalho profissional"
     uvr_practice: "Despesas da prestação"
@@ -1857,6 +1859,14 @@ admin:
         col_importe: 'Valor de referência'
         col_status: 'Status'
         col_published: 'Publicação'
+        col_specialty: 'Especialidade'
+        col_original_code: 'Código original'
+        col_canonical_code: 'Prestação canônica'
+        col_link_status: 'Situação do vínculo'
+        col_validity: 'Vigência'
+        only_pending: 'Só pendentes de publicação'
+        filter_submit: 'Filtrar'
+        filter_clear: 'Limpar'
         work: 'Trabalho profissional'
         practice: 'Despesas de prestação'
         liability: 'Responsabilidade profissional'

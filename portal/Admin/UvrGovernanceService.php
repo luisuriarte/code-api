@@ -29,39 +29,64 @@ final class UvrGovernanceService
             ? UvrRepository::valuations()
             : [];
 
-        foreach (UvrRepository::prestacionValuations() as $row) {
-            $codes = UvrRepository::catalogCodesForPrestacionValuation(
-                (int) ($row['valuation_id'] ?? 0)
-            );
+        // Con la migración multicatálogo aplicada, la vista gobernada entrega
+        // catálogo/código original/especialidad/estado/versión/vigencia en una
+        // sola consulta. Se mantiene el modo anterior si la vista no existe.
+        $multi = UvrRepository::multiCatalogWork($visible);
 
-            if (!$this->anyVisible($codes, $visible)) {
-                continue;
+        if ($multi === []) {
+            foreach (UvrRepository::prestacionValuations() as $row) {
+                $codes = UvrRepository::catalogCodesForPrestacionValuation(
+                    (int) ($row['valuation_id'] ?? 0)
+                );
+
+                if (!$this->anyVisible($codes, $visible)) {
+                    continue;
+                }
+
+                $rows[] = [
+                    'valuation_id' => (int) ($row['valuation_id'] ?? 0),
+                    'valuation_kind' => 'prestacion',
+                    'service_item_id' => (string) ($row['prestacion_code'] ?? ''),
+                    'prestacion_name' => (string) ($row['prestacion_name'] ?? ''),
+                    'profile_code' => (string) ($row['profile_code'] ?? ''),
+                    'scope' => (string) ($row['scope'] ?? ''),
+                    'jurisdiction' => (string) ($row['jurisdiction'] ?? ''),
+                    'methodology' => (string) ($row['methodology'] ?? ''),
+                    'source_reference' => (string) ($row['source_reference'] ?? ''),
+                    'version_tag' => (string) ($row['version_tag'] ?? ''),
+                    'review_status' => (string) ($row['review_status'] ?? ''),
+                    'published_at' => (string) ($row['published_at'] ?? ''),
+                    'work_uvr' => (float) ($row['work_uvr'] ?? 0),
+                    'practice_expense_uvr' => (float) ($row['practice_expense_uvr'] ?? 0),
+                    'professional_liability_uvr' => (float) ($row['professional_liability_uvr'] ?? 0),
+                    'total_uvr' => (float) ($row['total_uvr'] ?? 0),
+                ];
             }
-
-            $rows[] = [
-                'valuation_id' => (int) ($row['valuation_id'] ?? 0),
-                'valuation_kind' => 'prestacion',
-                'service_item_id' => (string) ($row['prestacion_code'] ?? ''),
-                'prestacion_name' => (string) ($row['prestacion_name'] ?? ''),
-                'profile_code' => (string) ($row['profile_code'] ?? ''),
-                'scope' => (string) ($row['scope'] ?? ''),
-                'jurisdiction' => (string) ($row['jurisdiction'] ?? ''),
-                'methodology' => (string) ($row['methodology'] ?? ''),
-                'source_reference' => (string) ($row['source_reference'] ?? ''),
-                'version_tag' => (string) ($row['version_tag'] ?? ''),
-                'review_status' => (string) ($row['review_status'] ?? ''),
-                'published_at' => (string) ($row['published_at'] ?? ''),
-                'work_uvr' => (float) ($row['work_uvr'] ?? 0),
-                'practice_expense_uvr' => (float) ($row['practice_expense_uvr'] ?? 0),
-                'professional_liability_uvr' => (float) ($row['professional_liability_uvr'] ?? 0),
-                'total_uvr' => (float) ($row['total_uvr'] ?? 0),
-            ];
+        } else {
+            foreach ($multi as $row) {
+                $rows[] = $this->multiCatalogRow($row);
+            }
         }
 
         foreach ($rows as $index => $row) {
             if (!isset($row['valuation_kind'])) {
                 $rows[$index]['valuation_kind'] = 'legacy';
             }
+        }
+
+        $codesByValuation = UvrRepository::originalCodesForValuations(
+            array_map(static fn (array $row): int => (int) ($row['valuation_id'] ?? 0), $rows)
+        );
+
+        foreach ($rows as $index => $row) {
+            $id = (int) ($row['valuation_id'] ?? 0);
+            $codes = $codesByValuation[$id] ?? [];
+            if (($row['valuation_kind'] ?? '') === 'prestacion' && $codes === []) {
+                $codes = [(string) ($row['service_item_id'] ?? '')];
+            }
+            $rows[$index]['original_codes'] = array_values(array_filter($codes));
+            $rows[$index]['original_codes_label'] = implode(', ', $rows[$index]['original_codes']);
         }
 
         return $this->withSubjectCodes($rows, 'valuation_id');
@@ -246,6 +271,100 @@ final class UvrGovernanceService
     private function isUvrCatalog(string $code): bool
     {
         return CatalogReferenceRepository::isUvrEligible($code);
+    }
+
+    /** @param array<string, mixed> $row @return array<string, mixed> */
+    private function multiCatalogRow(array $row): array
+    {
+        return [
+            'valuation_id' => (int) ($row['valuation_id'] ?? 0),
+            'valuation_kind' => 'prestacion',
+            'catalog_code' => (string) ($row['catalog_code'] ?? ''),
+            'catalog_name' => (string) ($row['catalog_name'] ?? ''),
+            'original_code' => trim((string) ($row['original_code'] ?? '')) !== ''
+                ? (string) $row['original_code']
+                : (string) ($row['external_code'] ?? ''),
+            'service_item_id' => (string) ($row['prestacion_code'] ?? ''),
+            'prestacion_code' => (string) ($row['prestacion_code'] ?? ''),
+            'prestacion_name' => (string) ($row['prestacion_name'] ?? ''),
+            'prestacion_type' => (string) ($row['prestacion_type'] ?? ''),
+            'profile_code' => (string) ($row['profile_code'] ?? ''),
+            'profile_name' => (string) ($row['profile_name'] ?? ''),
+            'scope' => (string) ($row['specialty'] ?? ''),
+            'jurisdiction' => (string) ($row['jurisdiction'] ?? ''),
+            'methodology' => (string) ($row['methodology'] ?? ''),
+            'source_reference' => (string) ($row['source_reference'] ?? ''),
+            'version_tag' => (string) ($row['version_tag'] ?? ''),
+            'profile_version' => (string) ($row['profile_version'] ?? ''),
+            'correspondence_type' => (string) ($row['correspondence_type'] ?? ''),
+            'link_review_status' => (string) ($row['link_review_status'] ?? ''),
+            'valuation_review_status' => (string) ($row['valuation_review_status'] ?? ''),
+            'review_status' => (string) ($row['valuation_review_status'] ?? ''),
+            'evaluated_at' => (string) ($row['evaluated_at'] ?? ''),
+            'valid_from' => (string) ($row['valid_from'] ?? ''),
+            'valid_to' => (string) ($row['valid_to'] ?? ''),
+            'published_at' => (string) ($row['published_at'] ?? ''),
+            'calculated_by_user_id' => (int) ($row['calculated_by_user_id'] ?? 0),
+            'approved_by_user_id' => (int) ($row['approved_by_user_id'] ?? 0),
+            'work_uvr' => (float) ($row['work_uvr'] ?? 0),
+            'practice_expense_uvr' => (float) ($row['practice_expense_uvr'] ?? 0),
+            'professional_liability_uvr' => (float) ($row['professional_liability_uvr'] ?? 0),
+            'total_uvr' => (float) ($row['total_uvr'] ?? 0),
+        ];
+    }
+
+    /**
+     * Filtros de la vista A sobre datos ya cargados, sin consultas adicionales.
+     * Los valores se normalizan en el controlador; aquí solo se aplican.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @param array<string, string> $filters
+     * @return list<array<string, mixed>>
+     */
+    public static function filterValuations(array $rows, array $filters): array
+    {
+        $fields = [
+            'catalog' => ['catalog_code', 'original_codes', 'original_codes_label'],
+            'specialty' => ['scope'],
+            'review_status' => ['review_status'],
+            'link_status' => ['link_review_status'],
+            'version' => ['version_tag', 'profile_version'],
+            'original_code' => ['original_code', 'original_codes', 'original_codes_label'],
+            'canonical_code' => ['prestacion_code', 'service_item_id'],
+            'q' => ['catalog_code', 'original_codes_label', 'prestacion_code',
+                'prestacion_name', 'profile_code', 'source_reference'],
+        ];
+
+        foreach ($fields as $key => $rowFields) {
+            $needle = strtolower(trim((string) ($filters[$key] ?? '')));
+            if ($needle === '') {
+                continue;
+            }
+
+            $rows = array_values(array_filter(
+                $rows,
+                static function (array $row) use ($rowFields, $needle): bool {
+                    foreach ($rowFields as $field) {
+                        $haystack = strtolower((string) ($row[$field] ?? ''));
+                        if ($haystack !== '' && str_contains($haystack, $needle)) {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                }
+            ));
+        }
+
+        if (!empty($filters['only_pending'])) {
+            $rows = array_values(array_filter(
+                $rows,
+                static fn (array $row): bool => trim((string) ($row['published_at'] ?? '')) === ''
+                    && trim((string) ($row['review_status'] ?? '')) !== 'published'
+            ));
+        }
+
+        return $rows;
     }
 
     /** @param array<string, mixed> $actor @return list<array<string, mixed>> */

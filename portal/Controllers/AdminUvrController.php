@@ -38,8 +38,31 @@ final class AdminUvrController
             $valuations = [];
         }
 
+        $filters = self::uvrFilters();
+        $valuations = UvrGovernanceService::filterValuations($valuations, $filters);
+
+        $catalogCodes = [];
+        foreach ($valuations as $valuation) {
+            $code = trim((string) ($valuation['catalog_code'] ?? ''));
+            if ($code !== '') {
+                $catalogCodes[$code] = $code;
+            }
+        }
+        $specialties = [];
+        foreach ($valuations as $valuation) {
+            $code = trim((string) ($valuation['scope'] ?? ''));
+            if ($code !== '') {
+                $specialties[$code] = $code;
+            }
+        }
+        ksort($catalogCodes);
+        ksort($specialties);
+
         self::render('admin/uvr/index', 'A', '/admin/uvr', $current, [
             'valuations' => $valuations,
+            'uvrFilters' => $filters,
+            'uvrCatalogOptions' => array_values($catalogCodes),
+            'uvrSpecialtyOptions' => array_values($specialties),
         ]);
     }
 
@@ -479,6 +502,28 @@ final class AdminUvrController
         if (str_starts_with($code, 'uvr_permission') || str_starts_with($code, 'uvr_grant')) {
             AdminGuard::denied($current);
         }
+    }
+
+    /**
+     * Filtros de la vista A. Se normalizan aquí para no repetir validaciones en
+     * la vista y para que ningún valor del query llegue a SQL directamente.
+     *
+     * @return array<string, string|bool>
+     */
+    private static function uvrFilters(): array
+    {
+        $keys = ['catalog', 'specialty', 'review_status', 'link_status',
+            'version', 'original_code', 'canonical_code', 'q'];
+        $filters = [];
+
+        foreach ($keys as $key) {
+            $value = $_GET[$key] ?? '';
+            $filters[$key] = is_string($value) ? trim(mb_substr($value, 0, 100)) : '';
+        }
+        $filters['only_pending'] = isset($_GET['only_pending'])
+            && in_array($_GET['only_pending'], ['1', 'true', 'on'], true);
+
+        return $filters;
     }
 
     /** @return array<string, mixed> */

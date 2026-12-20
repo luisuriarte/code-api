@@ -3,8 +3,9 @@
 -- Archivo: sql/08_arquitectura/uvr_elegibilidad_catalogos.sql
 -- =============================================================================
 -- ADITIVO E IDEMPOTENTE:
---   1. Habilita 'oftar-pr' en public.os_uvr_eligible_catalog (manteniendo
---      'dentar-pr' activo y sin incorporar diagnósticos, familias ni externos).
+--   1. Habilita 'nn-pmo' y 'oftar-pr' en public.os_uvr_eligible_catalog
+--      (manteniendo 'dentar-pr' activo y sin incorporar diagnósticos,
+--      familias ni nomencladores externos).
 --   2. Otorga SELECT (solo lectura) sobre public.os_uvr_eligible_catalog al rol
 --      de lectura pública (origen_med), manteniendo revocada toda escritura.
 --   3. Si el esquema U7-B existe, actualiza v_os_uvr_prestacion_public para
@@ -14,7 +15,7 @@
 --
 -- NO EJECUTAR EN PRODUCCIÓN SIN BACKUP PREVIO Y AUTORIZACIÓN EXPRESA.
 -- Reversión: UPDATE public.os_uvr_eligible_catalog SET is_active = FALSE
---            WHERE catalog_code = 'oftar-pr';
+--            WHERE catalog_code IN ('nn-pmo', 'oftar-pr');
 -- =============================================================================
 
 SET client_encoding = 'UTF8';
@@ -29,11 +30,14 @@ BEGIN
     END IF;
 END $$;
 
--- 1. Habilitar oftar-pr (y confirmar dentar-pr activo) sin borrar nada
+-- 1. Habilitar nn-pmo y oftar-pr (y confirmar dentar-pr activo) sin borrar nada.
+--    NO se habilitan 'nbu', 'imagenes-ar' ni otros complementos: la elegibilidad
+--    por tipo de prestación se resuelve en os_prestacion (U7-B), no por
+--    pertenencia al nomenclador.
 INSERT INTO public.os_uvr_eligible_catalog (catalog_code, source_reference, is_active)
 SELECT c.code, 'os_catalog(code=''' || c.code || ''')', TRUE
   FROM public.os_catalog c
- WHERE c.code IN ('dentar-pr', 'oftar-pr')
+ WHERE c.code IN ('dentar-pr', 'nn-pmo', 'oftar-pr')
    AND c.is_active = TRUE
    AND c.product_role = 'catalog'
 ON CONFLICT (catalog_code) DO UPDATE
