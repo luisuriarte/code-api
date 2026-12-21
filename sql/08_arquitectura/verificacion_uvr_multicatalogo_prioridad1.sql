@@ -87,4 +87,11 @@ SELECT grantee, string_agg(privilege_type, ',' ORDER BY privilege_type) AS privi
  GROUP BY grantee
  ORDER BY grantee;
 
+-- origen_admin debe quedar SOLO con SELECT (el owner aparece con todos).
+SELECT bool_and(privilege_type = 'SELECT') AS origen_admin_solo_select
+  FROM information_schema.role_table_grants
+ WHERE table_schema = 'public'
+   AND table_name = 'v_os_uvr_multicatalog_work'
+   AND grantee = 'origen_admin';
+
 ROLLBACK;

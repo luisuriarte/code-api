@@ -174,7 +174,7 @@ OK: 15 comprobaciones (15 casos UVR multicatálogo).
 
 $ php tests/run.php
 browse_telemetry: write_failed
-OK: 4720 comprobaciones.
+OK: 4721 comprobaciones.
 
 $ php tests/browse_telemetry.php
 OK: 30 comprobaciones de telemetría Browse P1.
@@ -210,7 +210,7 @@ fatal ocurrió antes de cualquier consulta a la vista.
 `filterValuations()`/`uvrFilters()`, y valores por defecto para las variables
 nuevas en la vista. Con cualquier mezcla de archivos antiguos/nuevos, el panel
 muestra el listado previo en lugar de lanzar un fatal. Verificado por
-`UVR-MULTI-04` (`php tests/run.php`: 4720 comprobaciones).
+`UVR-MULTI-04` (`php tests/run.php`: 4721 comprobaciones).
 
 **Acción necesaria en el servidor:** subir de forma **consistente todos** los
 archivos PHP modificados, en particular
@@ -218,6 +218,58 @@ archivos PHP modificados, en particular
 `portal/Admin/UvrGovernanceService.php`, y recargar OPcache/FPM. La guarda evita
 el fatal, pero para obtener las mejoras (sin N+1, filtros, metadatos) debe
 estár el repositorio nuevo desplegado.
+
+## 5c. Aplicación y verificación en producción por el responsable (2026-12-20)
+
+El responsable ejecutó backup, las dos migraciones y el verificador read-only
+en `origen_codes`. Resultados literales relevantes:
+
+- `pg_dump -Fc` completado en `/tmp/origen_codes_antes_uvr.dmp`.
+- `uvr_elegibilidad_catalogos.sql`: `INSERT 0 3`, `COMMIT`.
+- `uvr_multicatalogo_prioridad1.sql`: 4 `CREATE INDEX`, `CREATE VIEW`, `COMMIT`;
+  catálogos activos `dentar-pr`, `nn-pmo`, `oftar-pr`; `vistas_multicatalogo=1`.
+- Verificador read-only:
+  - catálogos canónicos activos con `product_role='catalog'` (3 filas);
+  - `dentar-dx`/`oftar-dx`: **0 filas**;
+  - vista de trabajo presente (`vista_trabajo=t`, `es_vista=t`);
+  - 4 índices presentes;
+  - vínculos gobernados: `nn-pmo/corresponding/approved=4083`,
+    `oftar-pr/corresponding/approved=1`;
+  - `vistas_no_confirmadas=0`, `diagnosticos_en_trabajo=0`,
+    `filas_publicas_fuera_de_vigencia=0`;
+  - `ROLLBACK` final (no escribió).
+
+### Hallazgo 1: `nn-pmo` no aparece en «catálogos editables»
+
+No es un problema de elegibilidad: la verificación §1 lo muestra activo.
+`UvrGovernanceService::editableCatalogs()` filtra además por **grants RBAC por
+catálogo** (`os_admin.catalog_grant` vía `visibleCatalogCodes()` →
+`canAccess()`). El usuario autenticado tiene grants para `dentar-pr` y
+`oftar-pr`, pero no para `nn-pmo`.
+
+**Acción del responsable:** en Admin → Organizaciones → membresía → Grants,
+agregar `nn-pmo` con `view` y `edit_draft` (y `propose`/`review`/`approve`/
+`publish` según el rol), con `admin.grants.manage`. No requiere cambiar código
+ni SQL de elegibilidad.
+
+### Hallazgo 2: grants no mínimos en la vista nueva
+
+El verificador §8 mostró `origen_admin` con
+`DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE` porque los
+`DEFAULT PRIVILEGES` del esquema conceden ALL a cada objeto nuevo. La vista
+tiene joins y no es *updatable*, pero se corrigió la migración para revocar
+explícitamente antes de conceder `SELECT`, y se agregó la comprobación
+`origen_admin_solo_select` al verificador.
+
+**Corrección a aplicar en producción** (idempotente, sobre la vista ya creada):
+
+```bash
+sudo -u postgres psql -v ON_ERROR_STOP=1 -d origen_codes -c "\
+  REVOKE ALL PRIVILEGES ON TABLE public.v_os_uvr_multicatalog_work FROM origen_admin; \
+  GRANT SELECT ON TABLE public.v_os_uvr_multicatalog_work TO origen_admin;"
+```
+
+No toca `origen_med` ni tablas base.
 
 ## 6. Estado del working tree
 

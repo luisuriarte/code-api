@@ -7502,6 +7502,11 @@ $check(
         && str_contains($uvrAdminIndexSource, 'is_array($uvrFilters ?? null)'),
     'UVR-MULTI-04: despliegue parcial degrada al flujo previo sin fatal (method_exists y variables por defecto).'
 );
+$check(
+    str_contains($uvrMultiSql, 'REVOKE ALL PRIVILEGES ON TABLE public.v_os_uvr_multicatalog_work FROM origen_admin')
+        && str_contains((string) file_get_contents($root . '/sql/08_arquitectura/verificacion_uvr_multicatalogo_prioridad1.sql'), 'origen_admin_solo_select'),
+    'UVR-MULTI-05: la vista gobernada revoca ALL a origen_admin antes de conceder solo SELECT.'
+);
 
 $check(
     is_file($root . '/docs/audit/implementacion-elegibilidad-catalogos-uvr.md'),

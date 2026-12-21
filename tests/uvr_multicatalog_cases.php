@@ -222,6 +222,7 @@ $check(
     str_contains($migration, 'BEGIN;') && str_contains($migration, 'COMMIT;')
         && !preg_match('/\bDROP\s+(TABLE|COLUMN)\b|\bTRUNCATE\b|\bDELETE\s+FROM\b/i', $migrationStatements)
         && !str_contains($migration, 'ALTER DEFAULT PRIVILEGES')
+        && str_contains($migration, 'REVOKE ALL PRIVILEGES ON TABLE public.v_os_uvr_multicatalog_work FROM origen_admin')
         && str_contains($verify, 'BEGIN READ ONLY;')
         && str_contains($verify, 'ROLLBACK;'),
     'C15: la migración es transaccional/aditiva y existe verificador read-only.'

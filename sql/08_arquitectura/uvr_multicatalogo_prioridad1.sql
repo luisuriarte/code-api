@@ -142,6 +142,11 @@ REVOKE ALL PRIVILEGES ON TABLE public.v_os_uvr_multicatalog_work FROM PUBLIC;
 DO $$
 BEGIN
     IF to_regrole('origen_admin') IS NOT NULL THEN
+        -- Los DEFAULT PRIVILEGES del esquema pueden haber concedido ALL sobre
+        -- cada objeto nuevo. Se revocan explícitamente antes de conceder solo
+        -- SELECT; la vista tiene joins y no es updatable, pero el principio de
+        -- mínimos privilegios debe cumplirse también en el catálogo.
+        EXECUTE 'REVOKE ALL PRIVILEGES ON TABLE public.v_os_uvr_multicatalog_work FROM origen_admin';
         EXECUTE 'GRANT SELECT ON TABLE public.v_os_uvr_multicatalog_work TO origen_admin';
     END IF;
 END $$;
