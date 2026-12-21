@@ -19,7 +19,7 @@ final class CatalogRepository
 {
     public const DOMAINS = [
         'snomed', 'cie10', 'anmat', 'laboratorio', 'vacunas', 'odontologia',
-        'prestaciones', 'programas', 'imagenes', 'nomenclador', 'vademecum', 'loinc',
+        'kinesiologia', 'prestaciones', 'programas', 'imagenes', 'nomenclador', 'vademecum', 'loinc',
         'oftar',
     ];
 
@@ -74,14 +74,14 @@ final class CatalogRepository
 
     /**
      * Mapeo del motor os_catalog a dominios ya aprobados por el portal.
-     * No crea dominios nuevos: solo asocia domain_type existente con la
-     * etiqueta de interfaz que ya figura en DOMAINS.
+     * Asocia domain_type existente con la etiqueta de interfaz que figura en DOMAINS.
      *
      * @var array<string, list<string>>
      */
     private const OS_CATALOG_DOMAIN_TYPES = [
         'odontologia' => ['dental'],
         'laboratorio' => ['biochemical'],
+        'kinesiologia' => ['rehabilitation'],
         'prestaciones' => ['medical', 'mental_health'],
         'programas' => ['rehabilitation'],
         'vademecum' => ['pharma'],
@@ -234,6 +234,7 @@ final class CatalogRepository
         'laboratorio' => ['es' => 'Laboratorio', 'en' => 'Laboratory', 'pt' => 'Laboratório'],
         'vacunas' => ['es' => 'Vacunas', 'en' => 'Vaccines', 'pt' => 'Vacinas'],
         'odontologia' => ['es' => 'Odontología', 'en' => 'Dentistry', 'pt' => 'Odontologia'],
+        'kinesiologia' => ['es' => 'Kinesiología y Fisioterapia', 'en' => 'Physical therapy', 'pt' => 'Fisioterapia'],
         'prestaciones' => ['es' => 'Prestaciones médicas', 'en' => 'Medical procedures', 'pt' => 'Procedimentos médicos'],
         'programas' => ['es' => 'Programas sociales', 'en' => 'Social programs', 'pt' => 'Programas sociais'],
         'imagenes' => ['es' => 'Imágenes', 'en' => 'Imaging', 'pt' => 'Imagens'],
@@ -1060,12 +1061,16 @@ final class CatalogRepository
         }
 
         $extraWhere = '';
-        // Un mismo producto no debe aparecer dos veces bajo "Todos": OFTAR
-        // también tiene domain_type 'medical', igual que 'prestaciones'.
+        // Un mismo producto no debe aparecer dos veces bajo "Todos": OFTAR y
+        // Kinesiología también usan domain_type compartido (medical/rehabilitation).
         if ($domain === 'oftar') {
             $extraWhere .= "   AND cat.family_code = 'oftar'\n";
+        } elseif ($domain === 'kinesiologia') {
+            $extraWhere .= "   AND (cat.family_code = 'kinesiologia' OR cat.code = 'kinesiologia')\n";
         } else {
             $extraWhere .= "   AND (cat.family_code IS NULL OR cat.family_code <> 'oftar')\n";
+            $extraWhere .= "   AND (cat.family_code IS NULL OR cat.family_code <> 'kinesiologia')\n";
+            $extraWhere .= "   AND cat.code <> 'kinesiologia'\n";
         }
         if ($catalogNames !== []) {
             $extraWhere .= '   AND cat.code IN (' . implode(', ', $catalogNames) . ")\n";
