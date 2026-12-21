@@ -6732,32 +6732,32 @@ ON CONFLICT (fee_schedule_id, item_id) DO UPDATE SET
 -- 11. INGESTA: KINESIOLOGÍA Y FISIATRÍA (kinesiologia) (6 ITEMS)
 -- =============================================================================
 
--- Item KIN-250101 (25.01.01)
+-- Item KIN-PR-000001 (25.01.01)
 INSERT INTO os_catalog_item (catalog_id, permanent_code, status)
-SELECT id, 'KIN-250101', 'active' FROM os_catalog WHERE code = 'kinesiologia'
+SELECT id, 'KIN-PR-000001', 'active' FROM os_catalog WHERE code = 'kinesiologia'
 ON CONFLICT (catalog_id, permanent_code) DO NOTHING;
 
 INSERT INTO os_catalog_item_version (item_id, release_id, preferred_term, language_code)
 SELECT i.id, r.id, E'Sesión de fisioterapia y kinesiología motriz en consultorio (ejercicios, movilización)', 'es-AR'
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
 JOIN os_catalog_release r ON r.catalog_id = cat.id AND r.version_tag = '2026-v1'
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250101'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000001'
 ON CONFLICT (item_id, release_id, language_code) DO UPDATE SET preferred_term = EXCLUDED.preferred_term;
 
 INSERT INTO os_catalog_identifier (item_id, system_name, value, is_primary)
 SELECT i.id, 'CÓDIGO_OFICIAL', '25.01.01', TRUE
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250101'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000001'
 ON CONFLICT (item_id, system_name, value) DO NOTHING;
 INSERT INTO os_catalog_identifier (item_id, system_name, value, is_primary)
 SELECT i.id, 'SIN_PUNTOS', '250101', FALSE
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250101'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000001'
 ON CONFLICT (item_id, system_name, value) DO NOTHING;
 INSERT INTO os_concept_mapping (item_id, terminology_system_id, external_code, external_display, mapping_type, relationship_role)
 SELECT i.id, 1, '91251008', E'Terapia física (procedimiento)', 'equivalent', 'procedure_concept'
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250101'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000001'
 ON CONFLICT (item_id, terminology_system_id, external_code, relationship_role) DO NOTHING;
 INSERT INTO os_fee_item (fee_schedule_id, item_id, pricing_unit_id, units_amount, fixed_price, expenses_amount)
 SELECT f.id, i.id, u.id, 1.0000, 8500.0000, 0.0000
@@ -6765,38 +6765,38 @@ FROM os_catalog_item i
 JOIN os_catalog cat ON cat.id = i.catalog_id
 CROSS JOIN os_fee_schedule f
 CROSS JOIN os_pricing_unit u
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250101' AND f.name = 'Arancel Colegiado Kinesiología 2026' AND u.code = 'SESION'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000001' AND f.name = 'Arancel Colegiado Kinesiología 2026' AND u.code = 'SESION'
 ON CONFLICT (fee_schedule_id, item_id) DO UPDATE SET
     units_amount = EXCLUDED.units_amount,
     fixed_price = EXCLUDED.fixed_price,
     expenses_amount = EXCLUDED.expenses_amount;
 
--- Item KIN-250102 (25.01.02)
+-- Item KIN-PR-000002 (25.01.02)
 INSERT INTO os_catalog_item (catalog_id, permanent_code, status)
-SELECT id, 'KIN-250102', 'active' FROM os_catalog WHERE code = 'kinesiologia'
+SELECT id, 'KIN-PR-000002', 'active' FROM os_catalog WHERE code = 'kinesiologia'
 ON CONFLICT (catalog_id, permanent_code) DO NOTHING;
 
 INSERT INTO os_catalog_item_version (item_id, release_id, preferred_term, language_code)
 SELECT i.id, r.id, E'Sesión de fisioterapia y kinesiología motriz en domicilio del paciente', 'es-AR'
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
 JOIN os_catalog_release r ON r.catalog_id = cat.id AND r.version_tag = '2026-v1'
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250102'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000002'
 ON CONFLICT (item_id, release_id, language_code) DO UPDATE SET preferred_term = EXCLUDED.preferred_term;
 
 INSERT INTO os_catalog_identifier (item_id, system_name, value, is_primary)
 SELECT i.id, 'CÓDIGO_OFICIAL', '25.01.02', TRUE
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250102'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000002'
 ON CONFLICT (item_id, system_name, value) DO NOTHING;
 INSERT INTO os_catalog_identifier (item_id, system_name, value, is_primary)
 SELECT i.id, 'SIN_PUNTOS', '250102', FALSE
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250102'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000002'
 ON CONFLICT (item_id, system_name, value) DO NOTHING;
 INSERT INTO os_concept_mapping (item_id, terminology_system_id, external_code, external_display, mapping_type, relationship_role)
 SELECT i.id, 1, '91251008', E'Terapia física domiciliaria (procedimiento)', 'equivalent', 'procedure_concept'
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250102'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000002'
 ON CONFLICT (item_id, terminology_system_id, external_code, relationship_role) DO NOTHING;
 INSERT INTO os_fee_item (fee_schedule_id, item_id, pricing_unit_id, units_amount, fixed_price, expenses_amount)
 SELECT f.id, i.id, u.id, 1.0000, 12500.0000, 0.0000
@@ -6804,38 +6804,38 @@ FROM os_catalog_item i
 JOIN os_catalog cat ON cat.id = i.catalog_id
 CROSS JOIN os_fee_schedule f
 CROSS JOIN os_pricing_unit u
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250102' AND f.name = 'Arancel Colegiado Kinesiología 2026' AND u.code = 'SESION'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000002' AND f.name = 'Arancel Colegiado Kinesiología 2026' AND u.code = 'SESION'
 ON CONFLICT (fee_schedule_id, item_id) DO UPDATE SET
     units_amount = EXCLUDED.units_amount,
     fixed_price = EXCLUDED.fixed_price,
     expenses_amount = EXCLUDED.expenses_amount;
 
--- Item KIN-250103 (25.01.03)
+-- Item KIN-PR-000003 (25.01.03)
 INSERT INTO os_catalog_item (catalog_id, permanent_code, status)
-SELECT id, 'KIN-250103', 'active' FROM os_catalog WHERE code = 'kinesiologia'
+SELECT id, 'KIN-PR-000003', 'active' FROM os_catalog WHERE code = 'kinesiologia'
 ON CONFLICT (catalog_id, permanent_code) DO NOTHING;
 
 INSERT INTO os_catalog_item_version (item_id, release_id, preferred_term, language_code)
 SELECT i.id, r.id, E'Sesión de kinesiología respiratoria (drenaje postural, aspiración, ejercicios ventilatorios)', 'es-AR'
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
 JOIN os_catalog_release r ON r.catalog_id = cat.id AND r.version_tag = '2026-v1'
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250103'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000003'
 ON CONFLICT (item_id, release_id, language_code) DO UPDATE SET preferred_term = EXCLUDED.preferred_term;
 
 INSERT INTO os_catalog_identifier (item_id, system_name, value, is_primary)
 SELECT i.id, 'CÓDIGO_OFICIAL', '25.01.03', TRUE
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250103'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000003'
 ON CONFLICT (item_id, system_name, value) DO NOTHING;
 INSERT INTO os_catalog_identifier (item_id, system_name, value, is_primary)
 SELECT i.id, 'SIN_PUNTOS', '250103', FALSE
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250103'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000003'
 ON CONFLICT (item_id, system_name, value) DO NOTHING;
 INSERT INTO os_concept_mapping (item_id, terminology_system_id, external_code, external_display, mapping_type, relationship_role)
 SELECT i.id, 1, '304526009', E'Terapia respiratoria (procedimiento)', 'equivalent', 'procedure_concept'
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250103'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000003'
 ON CONFLICT (item_id, terminology_system_id, external_code, relationship_role) DO NOTHING;
 INSERT INTO os_fee_item (fee_schedule_id, item_id, pricing_unit_id, units_amount, fixed_price, expenses_amount)
 SELECT f.id, i.id, u.id, 1.0000, 9500.0000, 0.0000
@@ -6843,38 +6843,38 @@ FROM os_catalog_item i
 JOIN os_catalog cat ON cat.id = i.catalog_id
 CROSS JOIN os_fee_schedule f
 CROSS JOIN os_pricing_unit u
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250103' AND f.name = 'Arancel Colegiado Kinesiología 2026' AND u.code = 'SESION'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000003' AND f.name = 'Arancel Colegiado Kinesiología 2026' AND u.code = 'SESION'
 ON CONFLICT (fee_schedule_id, item_id) DO UPDATE SET
     units_amount = EXCLUDED.units_amount,
     fixed_price = EXCLUDED.fixed_price,
     expenses_amount = EXCLUDED.expenses_amount;
 
--- Item KIN-250104 (25.01.04)
+-- Item KIN-PR-000004 (25.01.04)
 INSERT INTO os_catalog_item (catalog_id, permanent_code, status)
-SELECT id, 'KIN-250104', 'active' FROM os_catalog WHERE code = 'kinesiologia'
+SELECT id, 'KIN-PR-000004', 'active' FROM os_catalog WHERE code = 'kinesiologia'
 ON CONFLICT (catalog_id, permanent_code) DO NOTHING;
 
 INSERT INTO os_catalog_item_version (item_id, release_id, preferred_term, language_code)
 SELECT i.id, r.id, E'Aplicación de aparatología fisioterapéutica (magnetoterapia, ultrasonido, electroestimulación TENS)', 'es-AR'
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
 JOIN os_catalog_release r ON r.catalog_id = cat.id AND r.version_tag = '2026-v1'
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250104'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000004'
 ON CONFLICT (item_id, release_id, language_code) DO UPDATE SET preferred_term = EXCLUDED.preferred_term;
 
 INSERT INTO os_catalog_identifier (item_id, system_name, value, is_primary)
 SELECT i.id, 'CÓDIGO_OFICIAL', '25.01.04', TRUE
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250104'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000004'
 ON CONFLICT (item_id, system_name, value) DO NOTHING;
 INSERT INTO os_catalog_identifier (item_id, system_name, value, is_primary)
 SELECT i.id, 'SIN_PUNTOS', '250104', FALSE
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250104'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000004'
 ON CONFLICT (item_id, system_name, value) DO NOTHING;
 INSERT INTO os_concept_mapping (item_id, terminology_system_id, external_code, external_display, mapping_type, relationship_role)
 SELECT i.id, 1, '91251008', E'Fisioterapia instrumental (procedimiento)', 'equivalent', 'procedure_concept'
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250104'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000004'
 ON CONFLICT (item_id, terminology_system_id, external_code, relationship_role) DO NOTHING;
 INSERT INTO os_fee_item (fee_schedule_id, item_id, pricing_unit_id, units_amount, fixed_price, expenses_amount)
 SELECT f.id, i.id, u.id, 1.0000, 6800.0000, 0.0000
@@ -6882,38 +6882,38 @@ FROM os_catalog_item i
 JOIN os_catalog cat ON cat.id = i.catalog_id
 CROSS JOIN os_fee_schedule f
 CROSS JOIN os_pricing_unit u
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250104' AND f.name = 'Arancel Colegiado Kinesiología 2026' AND u.code = 'SESION'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000004' AND f.name = 'Arancel Colegiado Kinesiología 2026' AND u.code = 'SESION'
 ON CONFLICT (fee_schedule_id, item_id) DO UPDATE SET
     units_amount = EXCLUDED.units_amount,
     fixed_price = EXCLUDED.fixed_price,
     expenses_amount = EXCLUDED.expenses_amount;
 
--- Item KIN-250105 (25.01.05)
+-- Item KIN-PR-000005 (25.01.05)
 INSERT INTO os_catalog_item (catalog_id, permanent_code, status)
-SELECT id, 'KIN-250105', 'active' FROM os_catalog WHERE code = 'kinesiologia'
+SELECT id, 'KIN-PR-000005', 'active' FROM os_catalog WHERE code = 'kinesiologia'
 ON CONFLICT (catalog_id, permanent_code) DO NOTHING;
 
 INSERT INTO os_catalog_item_version (item_id, release_id, preferred_term, language_code)
 SELECT i.id, r.id, E'Rehabilitación neuromuscular compleja (Bobath, Kabat, reeducación de la marcha)', 'es-AR'
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
 JOIN os_catalog_release r ON r.catalog_id = cat.id AND r.version_tag = '2026-v1'
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250105'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000005'
 ON CONFLICT (item_id, release_id, language_code) DO UPDATE SET preferred_term = EXCLUDED.preferred_term;
 
 INSERT INTO os_catalog_identifier (item_id, system_name, value, is_primary)
 SELECT i.id, 'CÓDIGO_OFICIAL', '25.01.05', TRUE
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250105'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000005'
 ON CONFLICT (item_id, system_name, value) DO NOTHING;
 INSERT INTO os_catalog_identifier (item_id, system_name, value, is_primary)
 SELECT i.id, 'SIN_PUNTOS', '250105', FALSE
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250105'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000005'
 ON CONFLICT (item_id, system_name, value) DO NOTHING;
 INSERT INTO os_concept_mapping (item_id, terminology_system_id, external_code, external_display, mapping_type, relationship_role)
 SELECT i.id, 1, '91251008', E'Rehabilitación neuromuscular (procedimiento)', 'equivalent', 'procedure_concept'
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250105'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000005'
 ON CONFLICT (item_id, terminology_system_id, external_code, relationship_role) DO NOTHING;
 INSERT INTO os_fee_item (fee_schedule_id, item_id, pricing_unit_id, units_amount, fixed_price, expenses_amount)
 SELECT f.id, i.id, u.id, 1.0000, 14000.0000, 0.0000
@@ -6921,38 +6921,38 @@ FROM os_catalog_item i
 JOIN os_catalog cat ON cat.id = i.catalog_id
 CROSS JOIN os_fee_schedule f
 CROSS JOIN os_pricing_unit u
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250105' AND f.name = 'Arancel Colegiado Kinesiología 2026' AND u.code = 'SESION'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000005' AND f.name = 'Arancel Colegiado Kinesiología 2026' AND u.code = 'SESION'
 ON CONFLICT (fee_schedule_id, item_id) DO UPDATE SET
     units_amount = EXCLUDED.units_amount,
     fixed_price = EXCLUDED.fixed_price,
     expenses_amount = EXCLUDED.expenses_amount;
 
--- Item KIN-250106 (25.01.06)
+-- Item KIN-PR-000006 (25.01.06)
 INSERT INTO os_catalog_item (catalog_id, permanent_code, status)
-SELECT id, 'KIN-250106', 'active' FROM os_catalog WHERE code = 'kinesiologia'
+SELECT id, 'KIN-PR-000006', 'active' FROM os_catalog WHERE code = 'kinesiologia'
 ON CONFLICT (catalog_id, permanent_code) DO NOTHING;
 
 INSERT INTO os_catalog_item_version (item_id, release_id, preferred_term, language_code)
 SELECT i.id, r.id, E'Drenaje linfático manual por miembro afectado (postquirúrgico / oncológico)', 'es-AR'
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
 JOIN os_catalog_release r ON r.catalog_id = cat.id AND r.version_tag = '2026-v1'
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250106'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000006'
 ON CONFLICT (item_id, release_id, language_code) DO UPDATE SET preferred_term = EXCLUDED.preferred_term;
 
 INSERT INTO os_catalog_identifier (item_id, system_name, value, is_primary)
 SELECT i.id, 'CÓDIGO_OFICIAL', '25.01.06', TRUE
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250106'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000006'
 ON CONFLICT (item_id, system_name, value) DO NOTHING;
 INSERT INTO os_catalog_identifier (item_id, system_name, value, is_primary)
 SELECT i.id, 'SIN_PUNTOS', '250106', FALSE
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250106'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000006'
 ON CONFLICT (item_id, system_name, value) DO NOTHING;
 INSERT INTO os_concept_mapping (item_id, terminology_system_id, external_code, external_display, mapping_type, relationship_role)
 SELECT i.id, 1, '229562008', E'Drenaje linfático manual (procedimiento)', 'equivalent', 'procedure_concept'
 FROM os_catalog_item i JOIN os_catalog cat ON cat.id = i.catalog_id
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250106'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000006'
 ON CONFLICT (item_id, terminology_system_id, external_code, relationship_role) DO NOTHING;
 INSERT INTO os_fee_item (fee_schedule_id, item_id, pricing_unit_id, units_amount, fixed_price, expenses_amount)
 SELECT f.id, i.id, u.id, 1.0000, 11000.0000, 0.0000
@@ -6960,7 +6960,7 @@ FROM os_catalog_item i
 JOIN os_catalog cat ON cat.id = i.catalog_id
 CROSS JOIN os_fee_schedule f
 CROSS JOIN os_pricing_unit u
-WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-250106' AND f.name = 'Arancel Colegiado Kinesiología 2026' AND u.code = 'SESION'
+WHERE cat.code = 'kinesiologia' AND i.permanent_code = 'KIN-PR-000006' AND f.name = 'Arancel Colegiado Kinesiología 2026' AND u.code = 'SESION'
 ON CONFLICT (fee_schedule_id, item_id) DO UPDATE SET
     units_amount = EXCLUDED.units_amount,
     fixed_price = EXCLUDED.fixed_price,

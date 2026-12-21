@@ -233,8 +233,8 @@ $sqlFiles = array_values(array_filter(
         && !str_contains(basename($f), 'correccion_')
 ));
 $check(
-    count($sqlFiles) === 20,
-    'Deben existir veinte artefactos SQL propuestos (Fases 3, 5, 8, 10, 11, gestión UVR, elegibilidad UVR, multicatálogo UVR, gestión de catálogos, categorías clínicas, U7-B, publicación legacy, CRUD auditable de relaciones y catálogo kinesiología/fisioterapia).'
+    count($sqlFiles) === 21,
+    'Deben existir veintiún artefactos SQL propuestos (Fases 3, 5, 8, 10, 11, gestión UVR, elegibilidad UVR, multicatálogo UVR, gestión de catálogos, categorías clínicas, U7-B, publicación legacy, CRUD auditable de relaciones, catálogo kinesiología/fisioterapia y renombre KIN-PR).'
 );
 foreach ($sqlFiles as $file) {
     $sql = (string) file_get_contents($file);
