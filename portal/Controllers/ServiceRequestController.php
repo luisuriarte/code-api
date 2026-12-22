@@ -151,6 +151,7 @@ final class ServiceRequestController
             'reference' => $result['reference'],
             'fields' => $result['fields'],
             'notification' => $result['notification'],
+            'demo_issued' => $result['demo_issued'],
         ]);
 
         self::redirect($locale, $result['ok'] ? '?sent=1' : '?error=1');

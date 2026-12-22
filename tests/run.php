@@ -7586,6 +7586,53 @@ $check(
     'UVR-ELIG-06: el informe de implementación y pruebas debe estar documentado.'
 );
 
+// Demo API: una sola notificación al solicitante y mensaje de éxito específico.
+$demoServiceSource = $auditRead('portal/Services/ServiceRequestService.php');
+$demoControllerSource = $auditRead('portal/Controllers/ServiceRequestController.php');
+$demoViewSource = $auditRead('portal/Views/service-request.php');
+$demoMailerSource = $auditRead('portal/Services/SmtpMailer.php');
+$check(
+    strpos($demoServiceSource, '$trialResult = null;') < strpos($demoServiceSource, 'PublicServiceRequestRepository::create(')
+        && str_contains($demoServiceSource, '$notification = $demoIssued')
+        && str_contains($demoServiceSource, "'demo_issued' => \$demoIssued")
+        && str_contains($demoServiceSource, "'demo_issued' => false"),
+    'DEMO-01: la demo se emite antes de registrar la solicitud y suprime las notificaciones genéricas.'
+);
+$check(
+    str_contains($demoServiceSource, "if (\$demoIssued && \$trialResult !== null)")
+        && str_contains($demoServiceSource, "SmtpMailer::send(\$email, \$trialSubject, \$trialBody, nl2br(e(\$trialBody), false), null, [], \$locale)")
+        && str_contains($demoServiceSource, "empty(\$trialMail['ok'])")
+        && str_contains($demoServiceSource, 'Encabezado HTTP: X-API-Key: '),
+    'DEMO-02: la demo envía únicamente el correo de acceso con idioma declarado.'
+);
+$check(
+    str_contains($demoControllerSource, "'demo_issued' => \$result['demo_issued']")
+        && str_contains($demoViewSource, "!empty(\$flash['demo_issued'])")
+        && str_contains($demoViewSource, "'success_demo_title'")
+        && str_contains($demoViewSource, "'success_demo_text'"),
+    'DEMO-03: el portal muestra un mensaje de éxito específico para la demo.'
+);
+$demoKeySets = [];
+foreach (['es-AR', 'en', 'pt-BR'] as $demoLocale) {
+    $demoMessages = Yaml::parseFile($root . '/portal/translations/messages.' . $demoLocale . '.yaml');
+    $demoKeySets[$demoLocale] = array_keys(is_array($demoMessages['service_request'] ?? null) ? $demoMessages['service_request'] : []);
+    $check(
+        in_array('success_demo_title', $demoKeySets[$demoLocale], true)
+            && in_array('success_demo_text', $demoKeySets[$demoLocale], true),
+        'DEMO-04: ' . $demoLocale . ' debe incluir las claves de éxito de la demo.'
+    );
+}
+$check(
+    $demoKeySets['en'] === $demoKeySets['es-AR'] && $demoKeySets['pt-BR'] === $demoKeySets['es-AR'],
+    'DEMO-05: paridad de claves service_request tras incorporar el estado demo.'
+);
+$check(
+    str_contains($demoMailerSource, "?string \$language = null")
+        && str_contains($demoMailerSource, "in_array(\$language, ['es-AR', 'en', 'pt-BR'], true)")
+        && str_contains($demoMailerSource, "'Content-Language: ' . \$language"),
+    'DEMO-06: el cliente SMTP declara Content-Language solo para idiomas permitidos.'
+);
+
 // Telemetría P1 de Browse: eventos, privacidad, idempotencia y fail-open.
 require_once __DIR__ . '/browse_telemetry_cases.php';
 run_browse_telemetry_cases($check);

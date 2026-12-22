@@ -2108,6 +2108,8 @@ service_request:
     website: "Sitio web"
     success_title: "Solicitud recibida"
     success_text: "Quedó registrada para revisión humana. Te vamos a responder al correo indicado."
+    success_demo_title: "Acceso API Demo activado"
+    success_demo_text: "Te enviamos un único correo con tu clave de acceso de prueba por 10 días y los límites de la versión Demo."
     success_reference: "Número de referencia"
     error_title: "No pudimos enviar la solicitud"
     error_text: "Revisá los datos e intentá de nuevo."

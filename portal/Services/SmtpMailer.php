@@ -19,6 +19,7 @@ final class SmtpMailer
     /**
      * @param string|null $replyTo Dirección validada del remitente humano; nunca reemplaza al destinatario.
      * @param list<string> $bcc Copias ocultas: se agregan como RCPT TO, nunca como cabecera.
+     * @param string|null $language Idioma del contenido (`es-AR`, `en`, `pt-BR`) para Content-Language.
      * @return array{ok: bool, error: ?string, detail?: ?string}
      */
     public static function send(
@@ -27,7 +28,8 @@ final class SmtpMailer
         string $textBody,
         string $htmlBody = '',
         ?string $replyTo = null,
-        array $bcc = []
+        array $bcc = [],
+        ?string $language = null
     ): array
     {
         $config = Config::smtp();
@@ -126,7 +128,7 @@ final class SmtpMailer
                 return self::fail('smtp_data_failed', $data);
             }
 
-            $message = self::buildMessage($config, $to, $subject, $textBody, $htmlBody, $replyTo);
+            $message = self::buildMessage($config, $to, $subject, $textBody, $htmlBody, $replyTo, $language);
             self::writeData($socket, $message);
 
             $sent = self::read($socket);
@@ -266,8 +268,15 @@ final class SmtpMailer
      * @param array{from: string, from_name: string} $config
      * @param string|null $replyTo Solo se usa si pasa validación de email.
      */
-    private static function buildMessage(array $config, string $to, string $subject, string $textBody, string $htmlBody, ?string $replyTo = null): string
-    {
+    private static function buildMessage(
+        array $config,
+        string $to,
+        string $subject,
+        string $textBody,
+        string $htmlBody,
+        ?string $replyTo = null,
+        ?string $language = null
+    ): string {
         $boundary = 'origen-' . bin2hex(random_bytes(16));
         $from = self::encodeHeader($config['from_name']) . ' <' . $config['from'] . '>';
         $headers = [
@@ -280,6 +289,10 @@ final class SmtpMailer
             'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
             'Content-Transfer-Encoding: 8bit',
         ];
+
+        if (in_array($language, ['es-AR', 'en', 'pt-BR'], true)) {
+            $headers[] = 'Content-Language: ' . $language;
+        }
 
         if ($replyTo !== null && self::validEmail($replyTo)) {
             $headers[] = 'Reply-To: <' . $replyTo . '>';

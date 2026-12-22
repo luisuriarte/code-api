@@ -102,8 +102,9 @@ $labelClass = 'mb-1.5 block text-sm font-semibold text-ink-soft';
                     </svg>
                 </span>
                 <div>
-                    <p class="font-semibold"><?= e($t('service_request.success_title')) ?></p>
-                    <p class="text-sm opacity-80"><?= e($t('service_request.success_text')) ?></p>
+                    <?php $demoIssued = !empty($flash['demo_issued']); ?>
+                    <p class="font-semibold"><?= e($t('service_request.' . ($demoIssued ? 'success_demo_title' : 'success_title'))) ?></p>
+                    <p class="text-sm opacity-80"><?= e($t('service_request.' . ($demoIssued ? 'success_demo_text' : 'success_text'))) ?></p>
                     <?php if (is_string($flash['reference'] ?? null) && $flash['reference'] !== ''): ?>
                         <p class="mt-1 text-sm font-mono"><?= e($t('service_request.success_reference')) ?>: <?= e((string) $flash['reference']) ?></p>
                     <?php endif; ?>

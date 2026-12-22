@@ -22,7 +22,16 @@ final class ServiceRequestService
     private const MAX_ITEMS = 20;
     private const MAX_QUANTITY = 20;
 
-    /** @return array{ok: bool, error: ?string, reference: ?string, fields: array<string, string>, notification: ?string} */
+    /**
+     * @return array{
+     *     ok: bool,
+     *     error: ?string,
+     *     reference: ?string,
+     *     fields: array<string, string>,
+     *     notification: ?string,
+     *     demo_issued: bool
+     * }
+     */
     public static function submit(array $post, string $locale): array
     {
         $organization = Validator::text($post['organization'] ?? '', 160);
@@ -141,6 +150,29 @@ final class ServiceRequestService
             8
         ));
 
+        // La clave demo se emite antes de registrar la solicitud: si el correo
+        // ya tuvo una demo (condición única en api_trial_clients), no queda una
+        // solicitud huérfana sin notificación.
+        $trialResult = null;
+        $demoIssued = false;
+        if ($includesDemo && $apiDb instanceof \PDO) {
+            try {
+                $trialResult = TrialApiProvisioner::issueTrialKey($apiDb, [
+                    'email' => $email,
+                    'organization' => $organization,
+                    'contact_name' => $contactName,
+                    'country' => $country,
+                    'reference' => $reference,
+                ]);
+                if (empty($trialResult['ok']) && ($trialResult['error'] ?? '') === 'trial_already_requested') {
+                    return self::failure('trial_already_requested', $fields);
+                }
+                $demoIssued = !empty($trialResult['ok']);
+            } catch (\Throwable $e) {
+                error_log('trial api issue failed: ' . $e->getMessage());
+            }
+        }
+
         try {
             $requestId = PublicServiceRequestRepository::create([
                 'reference' => $reference,
@@ -163,35 +195,22 @@ final class ServiceRequestService
             return self::failure('database_unavailable', $fields);
         }
 
-        $trialResult = null;
-        if ($includesDemo && $apiDb instanceof \PDO) {
-            try {
-                $trialResult = TrialApiProvisioner::issueTrialKey($apiDb, [
-                    'email' => $email,
-                    'organization' => $organization,
-                    'contact_name' => $contactName,
-                    'country' => $country,
-                    'reference' => $reference,
-                ]);
-                if (empty($trialResult['ok']) && ($trialResult['error'] ?? '') === 'trial_already_requested') {
-                    return self::failure('trial_already_requested', $fields);
-                }
-            } catch (\Throwable $e) {
-                error_log('trial api issue failed: ' . $e->getMessage());
-            }
-        }
-
-        $notification = self::notify(
-            $locale,
-            $reference,
-            $organization,
-            $contactName,
-            $email,
-            $country,
-            $taxId,
-            $note,
-            $items
-        );
+        // Una demo emitida se notifica únicamente con el correo de acceso API:
+        // no se envían el aviso interno ni la confirmación genérica de revisión
+        // humana (que induciría a error y duplicaría mensajes al solicitante).
+        $notification = $demoIssued
+            ? 'sent'
+            : self::notify(
+                $locale,
+                $reference,
+                $organization,
+                $contactName,
+                $email,
+                $country,
+                $taxId,
+                $note,
+                $items
+            );
 
         $wa = Config::whatsAppNotifications()['services'];
         if (!empty($wa['enabled']) && $wa['to'] !== '' && OpenWaClient::configured()) {
@@ -211,22 +230,27 @@ final class ServiceRequestService
             );
         }
 
-        if ($trialResult !== null && !empty($trialResult['ok'])) {
+        if ($demoIssued && $trialResult !== null) {
             $trialSubject = 'Origen Salud — Acceso API Demo (' . (int) ($trialResult['days'] ?? 10) . ' días) [' . $reference . ']';
             $trialBody = "Hola " . $contactName . ",\n\n"
                 . "Tu acceso de prueba a la API de Origen Salud fue activado.\n\n"
                 . "Referencia: " . $reference . "\n"
                 . "API Key Demo: " . (string) $trialResult['api_key'] . "\n"
                 . "Vence (UTC): " . (string) $trialResult['expires_at'] . "\n"
-                . "Endpoint ejemplo: https://api.origen.ar/v1/search?q=diabetes&limit=10\n"
-                . "Header: X-API-Key: " . (string) $trialResult['api_key'] . "\n\n"
+                . "URL de ejemplo: https://api.origen.ar/v1/search?q=diabetes&limit=10\n"
+                . "Encabezado HTTP: X-API-Key: " . (string) $trialResult['api_key'] . "\n\n"
                 . "Límites de la versión Demo:\n"
                 . "- Vigencia: " . (int) ($trialResult['days'] ?? 10) . " días\n"
                 . "- Velocidad: " . (int) ($trialResult['rate_per_second'] ?? 1) . " consulta/segundo\n"
                 . "- Cupo diario: " . (int) ($trialResult['daily_limit'] ?? 100) . " consultas/día\n"
-                . "- Paginación acotada (máx. 10 resultados por consulta, offset máx. 20)\n\n"
+                . "- Paginación acotada (máx. 10 resultados por consulta, desplazamiento máx. 20)\n\n"
                 . "Equipo Origen Salud";
-            SmtpMailer::send($email, $trialSubject, $trialBody, nl2br(e($trialBody), false));
+            $trialMail = SmtpMailer::send($email, $trialSubject, $trialBody, nl2br(e($trialBody), false), null, [], $locale);
+            if (empty($trialMail['ok'])) {
+                $notification = 'failed';
+                error_log('demo trial mail failed: reference=' . $reference
+                    . ' error=' . (string) ($trialMail['error'] ?? 'unknown'));
+            }
         }
 
         // La solicitud ya quedó registrada: se limpia la selección y se rota el
@@ -240,6 +264,7 @@ final class ServiceRequestService
             'reference' => $reference,
             'fields' => [],
             'notification' => $notification,
+            'demo_issued' => $demoIssued,
         ];
     }
 
@@ -428,7 +453,7 @@ final class ServiceRequestService
 
     /**
      * @param array<string, string> $fields
-     * @return array{ok: bool, error: ?string, reference: ?string, fields: array<string, string>, notification: ?string}
+     * @return array{ok: bool, error: ?string, reference: ?string, fields: array<string, string>, notification: ?string, demo_issued: bool}
      */
     private static function failure(string $error, array $fields): array
     {
@@ -438,6 +463,7 @@ final class ServiceRequestService
             'reference' => null,
             'fields' => $fields,
             'notification' => null,
+            'demo_issued' => false,
         ];
     }
 }
