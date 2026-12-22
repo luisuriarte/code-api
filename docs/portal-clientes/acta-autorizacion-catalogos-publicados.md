@@ -1,6 +1,6 @@
 # Adenda — Catálogos publicados en el catálogo técnico (V7.003)
 
-> **Estado:** APROBADA por el responsable del proyecto (2026-12-22). Backup previo y `V7.003 up` + `verify` ejecutados en `origen_codes_portal_clientes` (14 filas alineadas, 27 servicios verificados). Pendiente: desplegar PHP, recargar PHP-FPM/OPcache y repetir la verificación HTTP con una clave de prueba vigente. El asistente **no ejecutó SQL en producción, no hizo commit, push ni deploy**.
+> **Estado:** APROBADA por el responsable del proyecto (2026-12-22), **ejecutada y verificada en producción**. Backup previo y `V7.003 up` + `verify` aplicados en `origen_codes_portal_clientes` (14 filas alineadas, 27 servicios verificados); PHP desplegado y verificación HTTP `GET` exitosa en las 13 rutas concretas (`OK: 69 comprobaciones de endpoints (local + HTTP GET)`). El asistente **no ejecutó SQL en producción, no hizo commit, push ni deploy**.
 
 ## Motivo
 
@@ -43,10 +43,10 @@ Fuentes de verdad revisadas: `api/index.php` (rutas `/v1/catalogs`, `/v1/catalog
 
 La clave de prueba debe estar vigente: un `403` con clave `org_demo_*` suele originarse en `trial_expired` (`api/http/ApiKeyAuthenticator.php`, `public.api_trial_clients.expires_at`) y no indica un problema de rutas. Las claves demo también aplican límite de 1 req/s y cuota diaria (`api/index.php`, `ApiRateLimiter`), por lo que una ráfaga de GET produce `429` sin implicar rutas ausentes. El verificador espacia los GET ≈1,15 s, reintenta `429` según `Retry-After` (hasta 3 intentos), corta ante `401`/`403` o cuota diaria agotada, y muestra solo `error.code` (también disponible con `--error-code`), sin exponer claves ni cuerpos.
 
-## Condiciones de ejecución
+## Condiciones de ejecución y resultado (2026-12-22)
 
-1. Backup previo de `origen_codes_portal_clientes`.
-2. Aplicar `up` con `ON_ERROR_STOP=1` y ejecutar `verify` (esperado: `servicios_catalogos_v7303 = 14`, `servicios_kinesiologia = 1`, `servicios_verificados = 27`, `capacidades_inexistentes = 0`, `columnas_prohibidas = 0`, `catalogo_solo_lectura = t`).
-3. Publicar PHP modificado y recargar PHP-FPM/OPcache.
-4. Verificar `/portal-clientes/es-AR/servicios` y ejecutar el verificador de endpoints.
+1. Backup previo de `origen_codes_portal_clientes`: **ejecutado** (`/tmp/origen_codes_antes_kinesiologia_uvr_*.dmp`).
+2. `V7.003 up` (`UPDATE 1`, `UPDATE 1`, `INSERT 0 12`) y `verify`: **ejecutados**; 14 filas alineadas, `servicios_verificados = 27`.
+3. Publicar PHP modificado y recargar PHP-FPM/OPcache: **ejecutado**.
+4. Verificador de endpoints con clave demo vigente: **OK, 13/13 rutas HTTP 200**, `OK: 69 comprobaciones de endpoints (local + HTTP GET)`. Los `403` iniciales correspondieron a `trial_expired` y los `429` intermedios al límite de 1 req/s de la clave demo (resuelto con espaciado y reintento en el verificador); ninguno indicó ruta inexistente.
 5. Rollback: `V7.003 down` antes de `V7.002 down`; sin `CASCADE`. Si hay habilitaciones referenciadas, el `DELETE` falla y se revisan antes de cualquier acción.

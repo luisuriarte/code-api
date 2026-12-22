@@ -302,7 +302,7 @@ La migración aditiva es `sql/10_portal_clientes/V13.001__sso_tickets.*.sql` y s
 - `php tests/run.php`: comprobaciones de rutas, controladores, vistas, claves i18n en los tres idiomas, ausencia de ruta de consumo y ausencia de importes en las vistas.
 - 39 claves i18n nuevas; las mismas en `es-AR`, `en` y `pt-BR`.
 - Adenda DENTAR/OFTAR: cuatro archivos `V7.002`, con guarda de base de prueba, verificación de dos filas y rollback sin cascada.
-- Adenda catálogos publicados: cuatro archivos `V7.003` (aprobada y aplicada en `origen_codes_portal_clientes`) y `php portal-clientes/bin/verificar_endpoints_catalogos.php` (56 comprobaciones locales de rutas; modo `--http` opcional solo contra `https://api.origen.ar` con clave de prueba vigente del servidor).
+- Adenda catálogos publicados: cuatro archivos `V7.003` (aprobada, aplicada y verificada en `origen_codes_portal_clientes`) y `php portal-clientes/bin/verificar_endpoints_catalogos.php` (56 comprobaciones locales de rutas; modo `--http` contra `https://api.origen.ar`: 13/13 rutas HTTP 200, 69 comprobaciones OK, con clave de prueba vigente del servidor).
 - Sin llamadas HTTP nuevas a Invoice Ninja y sin acceso a la base de producción.
 
 ## 8. Etapa 10 — Solicitud de Servicios

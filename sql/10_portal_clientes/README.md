@@ -212,6 +212,8 @@ PORTAL_CUSTOMER_API_TEST_KEY=<clave-de-prueba> \
 
 En `--http` la clave debe estar vigente: un `403` con clave `org_demo_*` suele corresponder a `trial_expired` (`api/http/ApiKeyAuthenticator.php`, `public.api_trial_clients.expires_at`), no a una ruta inexistente. `--error-code` imprime únicamente `error.code` (p. ej. `trial_expired`, `trial_limit_exceeded`, `trial_pagination_limit`). Las claves demo suelen tener límite de 1 req/s y cuota diaria (`api/index.php`, `ApiRateLimiter`): `--http` espacia los GET ≈1,15 s, reintenta `429` según `Retry-After` (hasta 3 intentos) y corta con un aviso si se agotó la cuota diaria. Nunca imprime la clave ni el cuerpo.
 
+Resultado en producción (2026-12-22): `--http` con clave demo vigente devolvió **13/13 rutas HTTP 200** y `OK: 69 comprobaciones de endpoints (local + HTTP GET)`.
+
 Rollback antes de `V10.001 down` / `V7.002 down`: `V7.003 down` y `V7.003 verify_rollback`. Debe devolver `servicios_catalogos_v7303_restantes = 0`, las rutas originales de `api.dentar` y `api.oftar`, y `servicios_verificados = 15`. Si existen habilitaciones que referencian las filas nuevas, el `DELETE` falla sin cascada.
 
 ### Etapa 10 — Solicitud de Servicios (V10.001)
