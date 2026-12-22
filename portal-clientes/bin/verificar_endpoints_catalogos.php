@@ -13,6 +13,15 @@ declare(strict_types=1);
  *   PORTAL_CUSTOMER_API_TEST_KEY=<clave> \
  *   php portal-clientes/bin/verificar_endpoints_catalogos.php --http
  *
+ * Diagnóstico de rechazo de clave (imprime únicamente error.code, sin cuerpo):
+ *   PORTAL_CUSTOMER_API_TEST_KEY=<clave> \
+ *   php portal-clientes/bin/verificar_endpoints_catalogos.php --error-code
+ *
+ * La clave debe estar activa: una clave org_demo_* vencida devuelve 403
+ * (trial_expired) en api/http/ApiKeyAuthenticator.php, no un error de ruta.
+ * Las claves demo suelen limitar a 1 req/s y 100 req/día (api/index.php):
+ * el verificador espacia los GET ≈1,15 s y reintenta 429 según Retry-After.
+ *
  * Nunca imprime la clave, el cuerpo de las respuestas ni datos clínicos.
  * No ejecuta SQL, no modifica archivos y no crea clientes, facturas ni pagos.
  */
@@ -22,7 +31,9 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $root = dirname(__DIR__, 2);
-$live = in_array('--http', array_slice($argv, 1), true);
+$options = array_slice($argv, 1);
+$live = in_array('--http', $options, true);
+$errorCodeOnly = in_array('--error-code', $options, true);
 
 $read = static function (string $relative) use ($root): string {
     $path = $root . '/' . $relative;
@@ -110,8 +121,8 @@ foreach ($catalogSlugs as $slug) {
     $check($registered && str_contains($readmeApi, '`' . $slug . '`'), 'Catálogo no registrado/documentado: ' . $slug . '.');
 }
 
-// 3. Verificación HTTP opcional: solo GET, HTTPS, host fijo, sin cuerpo ni clave.
-if ($live) {
+// 3. Verificación HTTP opcional: solo GET, HTTPS, host fijo, sin clave ni cuerpo.
+if ($live || $errorCodeOnly) {
     $key = (string) getenv('PORTAL_CUSTOMER_API_TEST_KEY');
     if ($key === '' || strlen($key) > 128 || preg_match('/^[\x21-\x7E]+$/', $key) !== 1) {
         fwrite(STDERR, "FAIL: configure PORTAL_CUSTOMER_API_TEST_KEY solo en el servidor.\n");
@@ -123,19 +134,27 @@ if ($live) {
     }
 
     $base = 'https://api.origen.ar';
-    foreach ($routes as $entry) {
-        if ($entry['live'] === null) {
-            continue;
+    $lastRequestAt = 0.0;
+    // Ventana fija de 1 s en ApiRateLimiter::hitWindow; 1,15 s garantiza
+    // cambiar de ventana sin depender de reintentos ni de la clave B2B.
+    $throttle = static function () use (&$lastRequestAt): void {
+        $wait = 1.15 - (microtime(true) - $lastRequestAt);
+        if ($wait > 0) {
+            usleep((int) ceil($wait * 1_000_000));
         }
+        $lastRequestAt = microtime(true);
+    };
 
-        $handle = curl_init($base . $entry['live']);
+    $requestGet = static function (string $path, string $key) use ($base, $throttle): array {
+        $throttle();
+        $handle = curl_init($base . $path);
         if ($handle === false) {
-            $check(false, 'No se pudo iniciar GET ' . $entry['live'] . '.');
-            continue;
+            return ['status' => 0, 'error' => 'curl_init', 'code' => null, 'retry_after' => 0, 'daily' => false];
         }
 
         curl_setopt_array($handle, [
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HEADER => true,
             CURLOPT_HTTPGET => true,
             CURLOPT_TIMEOUT => 8,
             CURLOPT_CONNECTTIMEOUT => 5,
@@ -144,19 +163,99 @@ if ($live) {
             CURLOPT_HTTPHEADER => ['X-API-Key: ' . $key, 'Accept: application/json'],
         ]);
 
-        curl_exec($handle);
+        $raw = curl_exec($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $error = curl_error($handle);
+        $headerSize = (int) curl_getinfo($handle, CURLINFO_HEADER_SIZE);
+        $headers = is_string($raw) ? substr($raw, 0, $headerSize) : '';
+        $body = is_string($raw) ? substr($raw, $headerSize) : '';
 
-        if ($error !== '') {
-            $check(false, 'Error de red en ' . $entry['live'] . '.');
-            echo 'FAIL ' . $entry['code'] . ' ' . $entry['live'] . " => error de red\n";
+        $code = null;
+        $retryAfter = 0;
+        $daily = false;
+        if (is_string($body) && $status >= 400) {
+            $decoded = json_decode($body, true);
+            $errorPayload = is_array($decoded) && is_array($decoded['error'] ?? null) ? $decoded['error'] : [];
+            $candidate = $errorPayload['code'] ?? null;
+            if (is_string($candidate) && preg_match('/^[a-z0-9_]{1,64}$/', $candidate) === 1) {
+                $code = $candidate;
+            }
+            $details = is_array($errorPayload['details'] ?? null) ? $errorPayload['details'] : [];
+            if (isset($details['window_seconds']) && (int) $details['window_seconds'] >= 86400) {
+                $daily = true;
+            }
+            if (isset($details['retry_after'])) {
+                $retryAfter = max(0, min(60, (int) $details['retry_after']));
+            }
+        }
+        if (preg_match('/^Retry-After:\s*(\d+)\s*$/im', $headers, $match) === 1) {
+            $retryAfter = max($retryAfter, min(60, (int) $match[1]));
+        }
+
+        return [
+            'status' => $status,
+            'error' => $error,
+            'code' => $code,
+            'retry_after' => $retryAfter,
+            'daily' => $daily,
+        ];
+    };
+
+    if ($errorCodeOnly) {
+        $result = $requestGet('/v1/catalogs/dentar-pr/items?limit=1', $key);
+        if ($result['error'] !== '') {
+            echo "error_de_red\n";
+            exit(1);
+        }
+        echo ($result['code'] ?? 'sin_codigo_de_error') . ' (HTTP ' . $result['status'] . ")\n";
+        exit($result['status'] === 200 ? 0 : 1);
+    }
+
+    $maxAttempts = 3;
+    foreach ($routes as $entry) {
+        if ($entry['live'] === null) {
             continue;
         }
 
-        $ok = $status === 200;
-        echo ($ok ? 'OK' : 'FAIL') . ' ' . $entry['code'] . ' ' . $entry['live'] . ' => ' . $status . "\n";
-        $check($ok, $entry['code'] . ' devolvió HTTP ' . $status . ' (esperado 200) en ' . $entry['live'] . '.');
+        $attempt = 0;
+        while (true) {
+            $attempt++;
+            $result = $requestGet($entry['live'], $key);
+            if ($result['error'] !== '') {
+                $check(false, 'Error de red en ' . $entry['live'] . '.');
+                echo 'FAIL ' . $entry['code'] . ' ' . $entry['live'] . " => error de red\n";
+                break;
+            }
+
+            $status = (int) $result['status'];
+            if (in_array($status, [401, 403], true)) {
+                echo 'FAIL ' . $entry['code'] . ' ' . $entry['live'] . ' => ' . $status
+                    . ' (' . ($result['code'] ?? 'sin_codigo_de_error') . ")\n";
+                fwrite(STDERR, "Clave rechazada: ejecute --error-code para ver el código exacto. Revise public.api_trial_clients.expires_at o utilice una clave B2B activa. No se imprime la clave ni el cuerpo.\n");
+                $check(false, 'Autenticación rechazada con HTTP ' . $status . ': revise la vigencia de la clave de prueba.');
+                break 2;
+            }
+
+            if ($status === 429) {
+                if ($result['daily']) {
+                    echo 'FAIL ' . $entry['code'] . ' ' . $entry['live'] . " => 429 (cuota diaria de la clave demo agotada)\n";
+                    fwrite(STDERR, "La clave demo agotó su límite diario (api/index.php, API_TRIAL_DAILY_LIMIT / api_trial_clients.daily_limit). Espere 24 h o utilice una clave B2B activa.\n");
+                    $check(false, 'Cuota diaria de la clave demo agotada (HTTP 429).');
+                    break 2;
+                }
+                if ($attempt < $maxAttempts) {
+                    $wait = max(1, (int) $result['retry_after']) + 1;
+                    echo 'REINTENTO ' . $entry['code'] . ' ' . $entry['live'] . ' => 429, espera ' . $wait . " s\r\n";
+                    sleep(min($wait, 60));
+                    continue;
+                }
+            }
+
+            $ok = $status === 200;
+            echo ($ok ? 'OK' : 'FAIL') . ' ' . $entry['code'] . ' ' . $entry['live'] . ' => ' . $status . "\n";
+            $check($ok, $entry['code'] . ' devolvió HTTP ' . $status . ' (esperado 200) en ' . $entry['live'] . '.');
+            break;
+        }
     }
 }
 
@@ -164,7 +263,7 @@ if ($failures !== []) {
     foreach ($failures as $failure) {
         fwrite(STDERR, 'FAIL ' . $failure . "\n");
     }
-    echo count($checks) . " comprobaciones, " . count($failures) . " fallos.\n";
+    echo $checks . ' comprobaciones, ' . count($failures) . " fallos.\n";
     exit(1);
 }
 

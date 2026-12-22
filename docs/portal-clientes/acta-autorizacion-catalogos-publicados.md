@@ -1,6 +1,6 @@
 # Adenda — Catálogos publicados en el catálogo técnico (V7.003)
 
-> **Estado:** PENDIENTE DE AUTORIZACIÓN del responsable del proyecto. El asistente preparó los artefactos; **no ejecutó SQL en producción, no hizo commit, push ni deploy**.
+> **Estado:** APROBADA por el responsable del proyecto (2026-12-22). Backup previo y `V7.003 up` + `verify` ejecutados en `origen_codes_portal_clientes` (14 filas alineadas, 27 servicios verificados). Pendiente: desplegar PHP, recargar PHP-FPM/OPcache y repetir la verificación HTTP con una clave de prueba vigente. El asistente **no ejecutó SQL en producción, no hizo commit, push ni deploy**.
 
 ## Motivo
 
@@ -40,6 +40,8 @@ Migración aditiva `sql/10_portal_clientes/V7.003__published_catalogs_services.{
 Fuentes de verdad revisadas: `api/index.php` (rutas `/v1/catalogs`, `/v1/catalogs/{catalog_code}/releases`, `/v1/catalogs/{catalog_code}/items`, `/v1/catalogs/{catalog_code}/items/{item}` y `/v1/odontologia/diagnosticos`), `api/services/CatalogEngineService.php`, `api/services/TerminologySearchService.php`, `docs/api/openapi-3.1.yaml` y `README-API.md`.
 
 `portal-clientes/bin/verificar_endpoints_catalogos.php` valida localmente las 14 rutas contra `api/index.php`, el motor de catálogos, OpenAPI, el registro SQL de catálogos y la documentación (56 comprobaciones, sin red ni secretos). En el servidor, con `--http` y `PORTAL_CUSTOMER_API_TEST_KEY`, hace `GET` sobre las rutas concretas contra `https://api.origen.ar` y solo imprime códigos HTTP; nunca imprime la clave ni el cuerpo.
+
+La clave de prueba debe estar vigente: un `403` con clave `org_demo_*` suele originarse en `trial_expired` (`api/http/ApiKeyAuthenticator.php`, `public.api_trial_clients.expires_at`) y no indica un problema de rutas. El verificador detecta `401`/`403` en la primera consulta, corta la serie y muestra el `error.code` sin exponer secretos; `--error-code` permite consultar solo ese código (p. ej. `trial_expired`, `trial_limit_exceeded`, `trial_pagination_limit`).
 
 ## Condiciones de ejecución
 

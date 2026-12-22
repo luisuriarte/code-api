@@ -4375,6 +4375,7 @@ $s9CatalogVerifier = (string) file_get_contents($root . '/portal-clientes/bin/ve
 $check(
     str_contains($s9CatalogVerifier, 'api/index.php')
         && str_contains($s9CatalogVerifier, '--http')
+        && str_contains($s9CatalogVerifier, '--error-code')
         && str_contains($s9CatalogVerifier, 'https://api.origen.ar')
         && !str_contains($s9CatalogVerifier, 'CURLOPT_POST'),
     'Catálogos publicados: el verificador de endpoints debe ser GET-only y comprobar rutas reales.'
@@ -4388,7 +4389,7 @@ $check(
 );
 $check(
     str_contains($s9SqlReadme, 'V7.003__published_catalogs_services.up.sql')
-        && str_contains((string) file_get_contents($root . '/docs/portal-clientes/acta-autorizacion-catalogos-publicados.md'), 'PENDIENTE DE AUTORIZACIÓN'),
+        && str_contains((string) file_get_contents($root . '/docs/portal-clientes/acta-autorizacion-catalogos-publicados.md'), 'APROBADA por el responsable'),
     'Catálogos publicados: el README SQL y el acta pendiente deben documentar V7.003.'
 );
 require_once $root . '/src/Commercial/ServiceRequestService.php';
