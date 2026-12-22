@@ -4326,6 +4326,77 @@ $check(
     'Etapa 9 adenda: el acta debe registrar la autorización de DENTAR y OFTAR.'
 );
 
+// Adenda aditiva V7.003: catálogos publicados en «Catálogo verificado» y «Solicitar servicios».
+$s9CatalogFiles = [
+    'up.sql' => $root . '/sql/10_portal_clientes/V7.003__published_catalogs_services.up.sql',
+    'down.sql' => $root . '/sql/10_portal_clientes/V7.003__published_catalogs_services.down.sql',
+    'verify.sql' => $root . '/sql/10_portal_clientes/V7.003__published_catalogs_services.verify.sql',
+    'verify_rollback.sql' => $root . '/sql/10_portal_clientes/V7.003__published_catalogs_services.verify_rollback.sql',
+];
+$s9CatalogSql = [];
+foreach ($s9CatalogFiles as $s9CatalogName => $s9CatalogPath) {
+    $check(is_file($s9CatalogPath), 'Catálogos publicados: debe existir V7.003 ' . $s9CatalogName);
+    $s9CatalogSql[$s9CatalogName] = is_file($s9CatalogPath) ? (string) file_get_contents($s9CatalogPath) : '';
+}
+foreach ($s9CatalogSql as $s9CatalogName => $s9CatalogContent) {
+    $check(
+        str_contains($s9CatalogContent, "current_database() NOT LIKE 'origen_codes_portal_clientes%'"),
+        'Catálogos publicados: V7.003 ' . $s9CatalogName . ' debe rechazar bases que no sean de prueba.'
+    );
+}
+$s9CatalogUp = $s9CatalogSql['up.sql'] ?? '';
+$check(
+    str_contains($s9CatalogUp, "'api.kinesiologia'")
+        && str_contains($s9CatalogUp, "'/v1/catalogs/kinesiologia/items'")
+        && str_contains($s9CatalogUp, "'/v1/catalogs/dentar-pr/items'")
+        && str_contains($s9CatalogUp, "'/v1/catalogs/oftar-pr/items'")
+        && str_contains($s9CatalogUp, "'api.dentar_dx'")
+        && str_contains($s9CatalogUp, "'api.oftar_dx'")
+        && str_contains($s9CatalogUp, "'api.catalog_releases'")
+        && str_contains($s9CatalogUp, "'api.catalog_item'")
+        && str_contains($s9CatalogUp, 'ON CONFLICT (code) DO NOTHING'),
+    'Catálogos publicados: V7.003 debe alinear odontología, oftalmología, kinesiología y nomencladores con rutas GET verificadas.'
+);
+$check(
+    str_contains($s9CatalogSql['down.sql'] ?? '', 'DELETE FROM os_customer.service')
+        && !str_contains($s9CatalogSql['down.sql'] ?? '', 'CASCADE')
+        && str_contains($s9CatalogSql['down.sql'] ?? '', "'/v1/odontologia/diagnosticos'")
+        && str_contains($s9CatalogSql['down.sql'] ?? '', "'/v1/catalogs/{catalog_code}/items'"),
+    'Catálogos publicados: el rollback de V7.003 debe restaurar V7.002 sin cascada.'
+);
+$check(
+    str_contains($s9CatalogSql['verify.sql'] ?? '', 'servicios_catalogos_v7303')
+        && str_contains($s9CatalogSql['verify.sql'] ?? '', 'servicios_kinesiologia')
+        && str_contains($s9CatalogSql['verify.sql'] ?? '', 'capacidades_inexistentes')
+        && str_contains($s9CatalogSql['verify_rollback.sql'] ?? '', 'servicios_catalogos_v7303_restantes'),
+    'Catálogos publicados: V7.003 debe verificar las filas nuevas y el rollback.'
+);
+$s9CatalogVerifier = (string) file_get_contents($root . '/portal-clientes/bin/verificar_endpoints_catalogos.php');
+$check(
+    str_contains($s9CatalogVerifier, 'api/index.php')
+        && str_contains($s9CatalogVerifier, '--http')
+        && str_contains($s9CatalogVerifier, 'https://api.origen.ar')
+        && !str_contains($s9CatalogVerifier, 'CURLOPT_POST'),
+    'Catálogos publicados: el verificador de endpoints debe ser GET-only y comprobar rutas reales.'
+);
+$s9ServicesView = (string) file_get_contents($root . '/portal-clientes/Views/services.php');
+$check(
+    str_contains($s9ServicesView, "e(\$t('customer.service.domain'))")
+        && str_contains($s9ServicesView, "e((string) \$service['description'])")
+        && str_contains($s9ServicesView, "e((string) \$service['code'])"),
+    'Catálogos publicados: la vista del portal de clientes debe mostrar dominio, descripción y código.'
+);
+$check(
+    str_contains($s9SqlReadme, 'V7.003__published_catalogs_services.up.sql')
+        && str_contains((string) file_get_contents($root . '/docs/portal-clientes/acta-autorizacion-catalogos-publicados.md'), 'PENDIENTE DE AUTORIZACIÓN'),
+    'Catálogos publicados: el README SQL y el acta pendiente deben documentar V7.003.'
+);
+require_once $root . '/src/Commercial/ServiceRequestService.php';
+$check(
+    \OrigenSalud\Commercial\ServiceRequestService::MAX_SERVICES_PER_REQUEST >= 27,
+    'Catálogos publicados: el tope de servicios por solicitud debe cubrir el catálogo ampliado (27).'
+);
+
 // Etapa 10 — Solicitud de Servicios (sin «cart» ni «carrito»).
 $s10Files = [
     'controller' => $root . '/portal/Controllers/ServiceRequestController.php',

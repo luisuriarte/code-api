@@ -9,6 +9,9 @@ use Throwable;
 /** Casos de uso de Fase 2 sobre service_request. No habilita accesos técnicos. */
 final class ServiceRequestService
 {
+    /** Tope de selección por solicitud; cubre el catálogo técnico ampliado (V7.003). */
+    public const MAX_SERVICES_PER_REQUEST = 50;
+
     private ServiceRequestRepository $repository;
     private CommercialAudit $audit;
     private ?InvoiceNinjaGateway $gateway;
@@ -36,7 +39,7 @@ final class ServiceRequestService
             array_map('intval', $serviceIds),
             static fn (int $id): bool => $id > 0
         )));
-        if ($serviceIds === [] || count($serviceIds) > 20) {
+        if ($serviceIds === [] || count($serviceIds) > self::MAX_SERVICES_PER_REQUEST) {
             return $this->error('invalid_services');
         }
         $availableIds = $this->repository->availableServiceIds($serviceIds);

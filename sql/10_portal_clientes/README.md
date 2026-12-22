@@ -23,6 +23,10 @@
 - `V7.002__dentar_oftar_services.down.sql`: elimina solo esas dos filas; no toca V7.001 ni las habilitaciones.
 - `V7.002__dentar_oftar_services.verify.sql`: verificación `SELECT`-only de V7.002.
 - `V7.002__dentar_oftar_services.verify_rollback.sql`: verificación `SELECT`-only tras el `down` de V7.002.
+- `V7.003__published_catalogs_services.up.sql`: alinea el catálogo técnico con los catálogos publicados (DENTAR-PR/DX, OFTAR-PR/DX, kinesiología y nomencladores argentinos); corrige las dos rutas de V7.003 y agrega 12 filas, sin precios ni UVR. **Requiere autorización del responsable antes de ejecutarse en producción.**
+- `V7.003__published_catalogs_services.down.sql`: restaura los valores previos de `api.dentar`/`api.oftar` y elimina solo las 12 filas de V7.003; sin cascada.
+- `V7.003__published_catalogs_services.verify.sql`: verificación `SELECT`-only de V7.003.
+- `V7.003__published_catalogs_services.verify_rollback.sql`: verificación `SELECT`-only tras el `down` de V7.003.
 - `V8.001__api_credentials.up.sql`: metadatos de credenciales de la API propia. No modifica `public.api_clients` ni guarda claves.
 - `V8.001__api_credentials.down.sql`: revierte solo la Etapa 8; conserva V5, V6, V7 y la auditoría.
 - `V8.001__api_credentials.verify.sql`: verificación `SELECT`-only de la Etapa 8.
@@ -46,6 +50,7 @@
 - Etapa 6: `docs/portal-clientes/acta-autorizacion-etapa-6.md`.
 - Etapa 7: `docs/portal-clientes/acta-autorizacion-etapa-7.md`.
 - Adenda DENTAR/OFTAR: `docs/portal-clientes/acta-autorizacion-etapa-9.md`.
+- Adenda catálogos publicados (V7.003): `docs/portal-clientes/acta-autorizacion-catalogos-publicados.md` (**pendiente de aprobación del responsable**).
 - Etapa 8: `docs/portal-clientes/acta-autorizacion-etapa-8.md`.
 - Etapa 10: `docs/portal-clientes/acta-autorizacion-etapa-10.md`.
 - Etapa 13: `docs/portal-clientes/acta-autorizacion-etapa-13.md` (base operativa separada de `origen_codes`).
@@ -53,8 +58,8 @@
 
 ## Orden de migraciones
 
-Aplicar: `V5.001 up` → `V6.001 up` → `V7.001 up` → `V7.002 up` → `V8.001 up` → `V10.001 up` → `V10.002 up`.  
-Revertir: `V10.002 down` → `V10.001 down` → `V8.001 down` → `V7.002 down` → `V7.001 down` → `V6.001 down` → `V5.001 down`.
+Aplicar: `V5.001 up` → `V6.001 up` → `V7.001 up` → `V7.002 up` (verificar aquí: 15 servicios) → `V8.001 up` → `V10.001 up` → `V10.002 up` → `V7.003 up` (tras aprobación; verificar aquí: 27 servicios).  
+Revertir: `V7.003 down` → `V10.002 down` → `V10.001 down` → `V8.001 down` → `V7.002 down` → `V7.001 down` → `V6.001 down` → `V5.001 down`.
 
 `V11.001` **no integra ninguna de estas dos secuencias**: apunta a `origen_codes`, no a la base aislada, y requiere acta de despliegue propia. No se ejecuta en esta auditoría.
 
@@ -181,6 +186,29 @@ sudo -u postgres psql -d "$TEST_DB" -v ON_ERROR_STOP=1 \
 ```
 
 El rollback debe devolver `servicios_dentar_oftar_restantes = 0` y `servicios_verificados = 13`. Si ya existen habilitaciones o relaciones de servicio para DENTAR/OFTAR, el `DELETE` falla por la restricción de integridad: no se borra en cascada.
+
+### Adenda catálogos publicados (V7.003) — pendiente de autorización
+
+Se aplica **después** de V7.002 (y de verificar V7.002 con 15 servicios) y no reabre ninguna migración previa. Requiere aprobación del responsable y backup previo en `origen_codes_portal_clientes`:
+
+```bash
+sudo -u postgres psql -d origen_codes_portal_clientes -v ON_ERROR_STOP=1 \
+  -f sql/10_portal_clientes/V7.003__published_catalogs_services.up.sql
+sudo -u postgres psql -d origen_codes_portal_clientes -v ON_ERROR_STOP=1 \
+  -f sql/10_portal_clientes/V7.003__published_catalogs_services.verify.sql
+```
+
+Esperado: `servicios_catalogos_v7303 = 14`, `servicios_kinesiologia = 1`, `servicios_verificados = 27`, `rutas_fuera_de_v1 = 0`, `capacidades_inexistentes = 0`, `columnas_prohibidas = 0` y `catalogo_solo_lectura = t`. Las dos filas existentes (`api.dentar` y `api.oftar`) conservan su `id`, por lo que las habilitaciones previas siguen apuntando a la misma fila; solo se corrige la ruta y la descripción exhibidas.
+
+Verificación local de rutas (sin red ni secretos) y, en el servidor con clave de prueba, verificación HTTP `GET`:
+
+```bash
+php portal-clientes/bin/verificar_endpoints_catalogos.php
+PORTAL_CUSTOMER_API_TEST_KEY=<clave-de-prueba> \
+  php portal-clientes/bin/verificar_endpoints_catalogos.php --http
+```
+
+Rollback antes de `V10.001 down` / `V7.002 down`: `V7.003 down` y `V7.003 verify_rollback`. Debe devolver `servicios_catalogos_v7303_restantes = 0`, las rutas originales de `api.dentar` y `api.oftar`, y `servicios_verificados = 15`. Si existen habilitaciones que referencian las filas nuevas, el `DELETE` falla sin cascada.
 
 ### Etapa 10 — Solicitud de Servicios (V10.001)
 

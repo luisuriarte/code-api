@@ -43,6 +43,7 @@
                 <tr class="border-b border-line">
                     <th class="table-head px-2 py-3 text-left"><?= e($t('customer.service.code')) ?></th>
                     <th class="table-head px-2 py-3 text-left"><?= e($t('customer.service.name')) ?></th>
+                    <th class="table-head px-2 py-3 text-left"><?= e($t('customer.service.domain')) ?></th>
                     <th class="table-head px-2 py-3 text-left"><?= e($t('customer.service.route')) ?></th>
                     <th class="table-head px-2 py-3 text-left"><?= e($t('customer.service.access')) ?></th>
                 </tr>
@@ -51,7 +52,13 @@
                 <?php foreach ($catalog as $service): ?>
                     <tr class="transition hover:bg-paper/70">
                         <td class="px-2 py-3"><code class="rounded-md bg-paper px-1.5 py-0.5 text-xs text-ink-soft"><?= e((string) $service['code']) ?></code></td>
-                        <td class="px-2 py-3 font-semibold text-ink"><?= e((string) $service['name']) ?></td>
+                        <td class="px-2 py-3">
+                            <div class="font-semibold text-ink"><?= e((string) $service['name']) ?></div>
+                            <?php if (isset($service['description']) && (string) $service['description'] !== ''): ?>
+                                <div class="mt-0.5 text-xs text-muted"><?= e((string) $service['description']) ?></div>
+                            <?php endif; ?>
+                        </td>
+                        <td class="px-2 py-3 text-xs text-ink-soft"><?= e((string) ($service['domain'] ?? '')) ?></td>
                         <td class="px-2 py-3"><code class="text-xs text-teal-dark"><?= e((string) $service['api_route']) ?></code></td>
                         <td class="px-2 py-3">
                             <span class="rounded-full bg-mint px-2.5 py-1 text-xs font-semibold text-teal-dark">
@@ -114,7 +121,7 @@
                 <?php foreach ($catalog as $service): ?>
                     <label class="flex items-center gap-2 rounded-xl border border-line bg-paper px-3 py-2 text-sm font-medium text-ink-soft transition hover:border-teal/40 hover:bg-mint">
                         <input class="size-4 rounded border-line text-teal focus:ring-teal/20" type="checkbox" name="service_ids[]" value="<?= e((string) $service['id']) ?>">
-                        <?= e((string) $service['name']) ?>
+                        <span><?= e((string) $service['name']) ?> <span class="text-xs text-muted">(<?= e((string) $service['code']) ?>)</span></span>
                     </label>
                 <?php endforeach; ?>
             </fieldset>
