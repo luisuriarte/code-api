@@ -4376,6 +4376,7 @@ $check(
     str_contains($s9CatalogVerifier, 'api/index.php')
         && str_contains($s9CatalogVerifier, '--http')
         && str_contains($s9CatalogVerifier, '--error-code')
+        && str_contains($s9CatalogVerifier, 'Retry-After')
         && str_contains($s9CatalogVerifier, 'https://api.origen.ar')
         && !str_contains($s9CatalogVerifier, 'CURLOPT_POST'),
     'Catálogos publicados: el verificador de endpoints debe ser GET-only y comprobar rutas reales.'

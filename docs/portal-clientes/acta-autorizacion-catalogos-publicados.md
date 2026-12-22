@@ -41,7 +41,7 @@ Fuentes de verdad revisadas: `api/index.php` (rutas `/v1/catalogs`, `/v1/catalog
 
 `portal-clientes/bin/verificar_endpoints_catalogos.php` valida localmente las 14 rutas contra `api/index.php`, el motor de catálogos, OpenAPI, el registro SQL de catálogos y la documentación (56 comprobaciones, sin red ni secretos). En el servidor, con `--http` y `PORTAL_CUSTOMER_API_TEST_KEY`, hace `GET` sobre las rutas concretas contra `https://api.origen.ar` y solo imprime códigos HTTP; nunca imprime la clave ni el cuerpo.
 
-La clave de prueba debe estar vigente: un `403` con clave `org_demo_*` suele originarse en `trial_expired` (`api/http/ApiKeyAuthenticator.php`, `public.api_trial_clients.expires_at`) y no indica un problema de rutas. El verificador detecta `401`/`403` en la primera consulta, corta la serie y muestra el `error.code` sin exponer secretos; `--error-code` permite consultar solo ese código (p. ej. `trial_expired`, `trial_limit_exceeded`, `trial_pagination_limit`).
+La clave de prueba debe estar vigente: un `403` con clave `org_demo_*` suele originarse en `trial_expired` (`api/http/ApiKeyAuthenticator.php`, `public.api_trial_clients.expires_at`) y no indica un problema de rutas. Las claves demo también aplican límite de 1 req/s y cuota diaria (`api/index.php`, `ApiRateLimiter`), por lo que una ráfaga de GET produce `429` sin implicar rutas ausentes. El verificador espacia los GET ≈1,15 s, reintenta `429` según `Retry-After` (hasta 3 intentos), corta ante `401`/`403` o cuota diaria agotada, y muestra solo `error.code` (también disponible con `--error-code`), sin exponer claves ni cuerpos.
 
 ## Condiciones de ejecución
 

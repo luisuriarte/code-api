@@ -210,7 +210,7 @@ PORTAL_CUSTOMER_API_TEST_KEY=<clave-de-prueba> \
   php portal-clientes/bin/verificar_endpoints_catalogos.php --error-code
 ```
 
-En `--http` la clave debe estar vigente: un `403` con clave `org_demo_*` suele corresponder a `trial_expired` (`api/http/ApiKeyAuthenticator.php`, `public.api_trial_clients.expires_at`), no a una ruta inexistente. `--error-code` imprime únicamente `error.code` (p. ej. `trial_expired`, `trial_limit_exceeded`, `trial_pagination_limit`); `--http` corta en el primer `401`/`403` y nunca imprime la clave ni el cuerpo.
+En `--http` la clave debe estar vigente: un `403` con clave `org_demo_*` suele corresponder a `trial_expired` (`api/http/ApiKeyAuthenticator.php`, `public.api_trial_clients.expires_at`), no a una ruta inexistente. `--error-code` imprime únicamente `error.code` (p. ej. `trial_expired`, `trial_limit_exceeded`, `trial_pagination_limit`). Las claves demo suelen tener límite de 1 req/s y cuota diaria (`api/index.php`, `ApiRateLimiter`): `--http` espacia los GET ≈1,15 s, reintenta `429` según `Retry-After` (hasta 3 intentos) y corta con un aviso si se agotó la cuota diaria. Nunca imprime la clave ni el cuerpo.
 
 Rollback antes de `V10.001 down` / `V7.002 down`: `V7.003 down` y `V7.003 verify_rollback`. Debe devolver `servicios_catalogos_v7303_restantes = 0`, las rutas originales de `api.dentar` y `api.oftar`, y `servicios_verificados = 15`. Si existen habilitaciones que referencian las filas nuevas, el `DELETE` falla sin cascada.
 
