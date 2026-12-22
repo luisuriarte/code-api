@@ -311,6 +311,25 @@ Diff de archivos modificados: 12 archivos, 543 inserciones, 39 borradas.
    a `public.os_uvr_eligible_catalog` con el mismo flujo gobernado; no hace falta
    tocar código ni listas hardcodeadas.
 
+## 7b. Cierre operativo en producción (2026-12-22)
+
+El responsable ejecutó en `origen_codes` los tres pasos pendientes y verificó el estado con una consulta `SELECT`-only de 10 comprobaciones (**10/10 `OK`**):
+
+| Control | Resultado verificado |
+| --- | --- |
+| Catálogo `kinesiologia` activo | `1` (`product_role='catalog'`) |
+| Ítems `KIN-PR` activos | `24 (KIN-PR-000001..KIN-PR-000024)` |
+| Ítems con código anterior (`KF-*`/`KIN-2501xx`) | `0` |
+| `os_catalog_identifier` `CODIGO_ANTERIOR` | `24` (trazabilidad conservada) |
+| `os_catalog_identifier` `ORIGEN_KIN` primarios `KIN-PR-*` | `24` |
+| Elegibilidad UVR activa | `dentar-pr, kinesiologia, nn-pmo, oftar-pr` |
+| Diagnósticos UVR habilitados (`dentar-dx`, `oftar-dx`) | `0` |
+| `origen_admin` solo `SELECT` en `v_os_uvr_multicatalog_work` | `true` |
+| `origen_med` sin escritura en `v_os_uvr_multicatalog_work` | `true` |
+| `os_admin.catalog_grant` para `nn-pmo` y `kinesiologia` | ambos con `view`, `edit_draft`, `propose`, `review`, `approve`, `publish` (`allowed=true`) |
+
+Quedan fuera de este cierre, ajenos a UVR multicatálogo: `php tests/functional_postgres.php` en base aislada y la medición de latencia trigram/`unaccent()` de Browse P1.
+
 ## 8. Decisiones y límites
 
 - No se modificaron valores publicados, conversiones ni perfiles.
