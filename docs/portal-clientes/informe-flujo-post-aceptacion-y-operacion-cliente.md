@@ -13,7 +13,7 @@
 - Al aprobar una solicitud comercial, el sistema puede **asegurar/vincular el cliente en Invoice Ninja** (`ensureClientForOrganization`) solo si `INVOICE_NINJA_WRITE_ENABLED=true`. Es idempotente y auditable; si la escritura está apagada, no revierte la aprobación local.
 - **Invoice Ninja (`gestion.origen.ar`)** es la fuente de verdad comercial/financiera (presupuesto, factura, cobro/estado de pago). Este repo no evidencia creación automática de presupuesto/factura/pago ni webhooks de pago.
 - El **asiento/confirmación en este sistema** es manual y administrativo: crear contrato, verificar pago/condición comercial (`commercial_verified`) y luego activar entitlement. No guarda importes.
-- Las **credenciales API** del portal-clientes se generan/rotan/revocan desde `/credenciales`; el secreto se muestra una sola vez.
+- Las **credenciales API** del portal-clientes se generan/rotan/revocan desde `/credentials`; el secreto se muestra una sola vez.
 - **No se encontró automatización** para avisos de vencimiento de cuota/entitlement/contrato. El estado “al día” comercial debe consultarse en Invoice Ninja; el acceso técnico en portal-clientes/DB.
 
 ## 2. Evidencia principal (código)
@@ -50,7 +50,7 @@
 
 ## 4. Flujo B: solicitud comercial autenticada (portal-clientes)
 
-**Entrada:** `POST /portal-clientes/{locale}/servicios/solicitud` (`ServiceController::requestSubmit()`, permiso `service.request`).
+**Entrada:** `POST /portal-clientes/{locale}/servicios/request` (`ServiceController::requestSubmit()`, permiso `service.request`).
 
 **Persistencia:** `os_customer.service_request`, `os_customer.service_request_item`, `os_customer.service_request_event`.
 
@@ -98,21 +98,20 @@ No existe un estado “accepted_by_customer” en código. El flujo implementado
    - Activar entitlement para organización + servicio + contrato verificado.
    - Requiere contrato `commercial_verified` y vigencia.
 7. **Entrega de acceso técnico**:
-   - Usuario autorizado crea API key en `/credenciales` (se muestra una sola vez).
+   - Usuario autorizado crea API key en `/credentials` (se muestra una sola vez).
 
 ## 6. Alta en portal de clientes: usuario y clave
 
 ### 6.1 Alta de organización
-- Ruta: `/portal-clientes/{locale}/organizaciones/crear` (`OrganizationController`).
-- Requiere usuario autenticado.
-- Crea organización y asigna membresía `organization_owner` al usuario actual (auditable).
+- **No hay ruta de creación de organización en la UI de portal-clientes**: allí solo se listan, cambian y actualizan organizaciones (`/portal-clientes/{locale}/organizations`).
+- La alta administrativa se hace en **`/admin/organizations`** (`AdminOrganizationController::store` → `GovernanceService::createOrganization`, permiso `admin.orgs.manage`), que crea la organización y asigna membresía `organization_owner` al usuario indicado, con auditoría. Luego se invita a los usuarios del portal-clientes desde `/portal-clientes/{locale}/members`.
 
 ### 6.2 Alta de usuarios (sin auto-registro público)
 - No hay ruta pública de registro en `portal-clientes/Router.php`.
 - El alta se hace por invitación:
-  1. Admin/owner con permiso `member.invite` carga email y rol en `/miembros`.
+  1. Admin/owner con permiso `member.invite` carga email y rol en `/members`.
   2. `MemberController::inviteSubmit()` crea invitación con token aleatorio (se guarda hash), con expiración (`invitation_hours`).
-  3. Se envía email con enlace `/portal-clientes/{locale}/invitacion/{token}`.
+  3. Se envía email con enlace `/portal-clientes/{locale}/invitations/{token}`.
   4. El invitado abre el enlace, completa nombre visible + contraseña + confirmación.
   5. `AuthService::acceptInvitation()` valida token, valida contraseña, crea usuario, asigna membresía del rol invitado, marca invitación aceptada, audita e inicia sesión.
 
@@ -190,7 +189,7 @@ Variables relevantes:
 ### Portal de clientes (`/portal-clientes/{locale}/...`)
 Usar para:
 - Acceso de usuarios/clientes.
-- Alta de organización (operador autenticado).
+- Consulta, cambio y actualización de organización (la alta administrativa es en `/admin/organizations`).
 - Invitaciones y aceptación con contraseña.
 - Gestión de miembros/roles.
 - Solicitudes comerciales del cliente (crear, ver, responder info, cancelar).
@@ -272,7 +271,7 @@ Variables/campos operativos relevantes:
 6. Confirmar efecto del vínculo IN (si `INVOICE_NINJA_WRITE_ENABLED` está apagado, esperar `write_disabled` sin alta externa).
 7. En portal-clientes `/servicios`, crear contrato con referencias externas y verificar pago/condición con evidencia.
 8. Activar entitlement correspondiente.
-9. Crear API key en `/credenciales` y guardarla en gestor seguro (se muestra una sola vez).
+9. Crear API key en `/credentials` y guardarla en gestor seguro (se muestra una sola vez).
 10. Validar acceso API y responsable de la clave.
 11. Controlar pago en Invoice Ninja y vigencia técnica en portal-clientes.
 
