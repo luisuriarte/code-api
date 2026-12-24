@@ -50,6 +50,12 @@ final class Router
             return;
         }
 
+        if ($path === '/manuales' || $path === '/manuales/') {
+            $this->redirectLegacyPage('/manuales');
+
+            return;
+        }
+
         // /search es una ruta funcional (noindex,follow). Se sirve desde el
         // front controller porque Nginx no la reescribe y el .htaccess de
         // Apache no aplica en producción (SEO-02).
@@ -156,6 +162,12 @@ final class Router
 
         if ($section === 'uvr') {
             $this->standalone('/uvr', $locale);
+
+            return;
+        }
+
+        if ($section === 'manuales' || str_starts_with($section, 'manuales/')) {
+            $this->standalone('/manuales', $locale);
 
             return;
         }
@@ -907,7 +919,12 @@ final class Router
             return;
         }
 
-        $script = dirname(__DIR__) . '/web/' . ($target === '/docs' ? 'docs.php' : 'uvr.php');
+        $standaloneScripts = [
+            '/docs' => 'docs.php',
+            '/uvr' => 'uvr.php',
+            '/manuales' => 'manuales.php',
+        ];
+        $script = dirname(__DIR__) . '/web/' . ($standaloneScripts[$target] ?? 'docs.php');
 
         if (!is_file($script)) {
             $this->notFound($locale, '/' . $locale . $target);
