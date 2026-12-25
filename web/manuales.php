@@ -36,6 +36,122 @@ if (is_string($seoRequestPath) && in_array($seoRequestPath, ['/manuales.php', '/
 $routeLocale = isset($pageLocale) && is_string($pageLocale) ? $pageLocale : null;
 $locale = I18n::boot($routeLocale);
 
+$manualsDir = dirname(__DIR__) . '/docs/manuales';
+$capturesDir = $manualsDir . '/capturas';
+
+/** Contexto compartido por el renderer (el script se incluye dentro del Router). */
+function manual_context(?string $locale = null, ?string $capturesDir = null): array
+{
+    static $ctx = ['locale' => 'es-AR', 'capturesDir' => ''];
+    if ($locale !== null) {
+        $ctx['locale'] = $locale;
+    }
+    if ($capturesDir !== null) {
+        $ctx['capturesDir'] = $capturesDir;
+    }
+
+    return $ctx;
+}
+
+manual_context($locale, $capturesDir);
+
+/**
+ * Valida un archivo de captura por prefijo de manual (CLI/DEMO públicos;
+ * ADM/OPS/PADM/COB internos). Devuelve null si el nombre no es permitido.
+ *
+ * @return array{internal: bool}|null
+ */
+function manual_capture_info(string $filename): ?array
+{
+    if (preg_match('/^(?:Captura\s+)?(CLI|DEMO|ADM|OPS|PADM|COB)-\d{2}(?:-[A-Za-z0-9_-]+)?\.(png|jpe?g|webp)$/', $filename, $m) !== 1) {
+        return null;
+    }
+
+    return ['internal' => !in_array($m[1], ['CLI', 'DEMO'], true)];
+}
+
+/**
+ * URL sin extensión en el path: en producción Nginx sirve *.png directamente
+ * desde el DocumentRoot (location ~* \.(png|...)$) y nunca pasaría el pedido
+ * a PHP. Con `/manuales/captura?f=...` el path no termina en extensión y el
+ * front controller resuelve la imagen con su gate.
+ */
+function manual_capture_url(string $filename, string $locale): string
+{
+    return I18n::localizedPath($locale, '/manuales/captura') . '?f=' . rawurlencode($filename);
+}
+
+/** Busca la imagen correspondiente a un marcador «Captura XX-NN». */
+function manual_capture_file(string $code): ?string
+{
+    $capturesDir = manual_context()['capturesDir'];
+
+    foreach (['Captura ' . $code, $code] as $stem) {
+        foreach (['png', 'jpg', 'jpeg', 'webp'] as $ext) {
+            $candidate = $stem . '.' . $ext;
+            if (manual_capture_info($candidate) !== null && is_file($capturesDir . '/' . $candidate)) {
+                return $candidate;
+            }
+        }
+    }
+
+    return null;
+}
+
+/** Extrae el pie sugerido del marcador para usarlo como figcaption/alt. */
+function manual_capture_caption(string $raw, string $code): string
+{
+    $plain = trim(html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    if (preg_match('/pie sugerido:\s*[«"]([^»"]+)[»"]/u', $plain, $m) === 1) {
+        return trim($m[1]);
+    }
+
+    $first = trim(explode(';', $plain)[0]);
+
+    return $first !== '' ? $first : 'Captura ' . $code;
+}
+
+/** Sirve capturas desde docs/manuales/capturas/, aplicando el gate de los manuales internos. */
+$captureFilename = null;
+if (is_string($seoRequestPath)) {
+    if (preg_match('#^/(?:[a-z]{2}(?:-[A-Z]{2})?/)?manuales/captura/?$#', $seoRequestPath) === 1) {
+        $captureFilename = isset($_GET['f']) && is_string($_GET['f']) ? $_GET['f'] : '';
+    } elseif (preg_match('#^/(?:[a-z]{2}(?:-[A-Z]{2})?/)?manuales/capturas/([^/]+)/?$#', $seoRequestPath, $captureMatch) === 1) {
+        $captureFilename = rawurldecode($captureMatch[1]);
+    }
+}
+if ($captureFilename !== null) {
+    $filename = rawurldecode($captureFilename);
+    $captureInfo = manual_capture_info($filename);
+    $capturePath = $captureInfo !== null ? $capturesDir . '/' . $filename : null;
+
+    if ($capturePath === null || !is_file($capturePath)) {
+        http_response_code(404);
+        exit;
+    }
+
+    if ($captureInfo['internal']) {
+        AdminGuard::requireSecure();
+        if (AdminGuard::auth()->current() === null) {
+            http_response_code(404);
+            exit;
+        }
+    }
+
+    $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+    $contentType = match ($extension) {
+        'png' => 'image/png',
+        'jpg', 'jpeg' => 'image/jpeg',
+        'webp' => 'image/webp',
+    };
+    header('Content-Type: ' . $contentType);
+    header('X-Content-Type-Options: nosniff');
+    header('Content-Length: ' . (string) filesize($capturePath));
+    header('Cache-Control: ' . ($captureInfo['internal'] ? 'private, no-store' : 'public, max-age=86400'));
+    readfile($capturePath);
+    exit;
+}
+
 $t = static fn (string $key, array $parameters = []): string => trans($key, $parameters, $locale);
 $esc = static fn (string $value): string => e($value);
 
@@ -96,7 +212,6 @@ foreach ($manuals as $manual) {
     $manualIndex[$manual['slug']] = $manual;
 }
 
-$manualsDir = dirname(__DIR__) . '/docs/manuales';
 $slug = isset($_GET['manual']) && is_string($_GET['manual']) ? trim($_GET['manual'], '/') : '';
 if ($slug === '') {
     $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
@@ -142,6 +257,24 @@ function manual_inline(string $text): string
     };
 
     $out = e($text);
+    $out = preg_replace_callback(
+        '/!\[([^\]]*)\]\(([^)]+)\)/',
+        static function (array $m) use ($store): string {
+            $locale = manual_context()['locale'];
+            $target = html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if (!str_starts_with($target, 'capturas/')) {
+                return $m[0];
+            }
+            $filename = rawurldecode(substr($target, strlen('capturas/')));
+            if (manual_capture_info($filename) === null) {
+                return $m[0];
+            }
+
+            return $store('<img class="manual-capture-img" src="' . e(manual_capture_url($filename, $locale))
+                . '" alt="' . $m[1] . '" loading="lazy">');
+        },
+        $out
+    ) ?? $out;
     $out = preg_replace_callback('/`([^`]+)`/', static fn (array $m): string => $store('<code>' . $m[1] . '</code>'), $out) ?? $out;
     $out = preg_replace_callback(
         '/\[([^\]]+)\]\(([^)\s]+)\)/',
@@ -276,6 +409,16 @@ function manual_render_markdown(string $markdown): string
             continue;
         }
 
+        if (preg_match('/^!\[([^\]]*)\]\(([^)]+)\)$/', $trim, $m) === 1) {
+            $image = manual_inline($trim);
+            if (str_contains($image, '<img ')) {
+                $html .= '<figure class="manual-figure">' . $image
+                    . ($m[1] !== '' ? '<figcaption>' . e($m[1]) . '</figcaption>' : '') . '</figure>';
+                $i++;
+                continue;
+            }
+        }
+
         if (str_starts_with($trim, '>')) {
             $quote = [];
             while ($i < $count && str_starts_with(trim($lines[$i]), '>')) {
@@ -335,6 +478,45 @@ function manual_render_markdown(string $markdown): string
     $html = preg_replace(
         '/\((<strong>Captura [A-Z]+-\d\d<\/strong>:[^()]*?(?:\([^()]*\)[^()]*)*)\)/s',
         '<span class="manual-capture">($1)</span>',
+        $html
+    ) ?? $html;
+
+    // Si existe docs/manuales/capturas/Captura XX-NN.png (o XX-NN.png),
+    // la indicación se sustituye automáticamente por la captura real.
+    $html = preg_replace_callback(
+        '/<p><span class="manual-capture">\(<strong>Captura ([A-Z]+-\d\d)<\/strong>:(.*?)\)<\/span><\/p>/s',
+        static function (array $m): string {
+            $locale = manual_context()['locale'];
+            $file = manual_capture_file($m[1]);
+            if ($file === null) {
+                return $m[0];
+            }
+            $caption = manual_capture_caption($m[2], $m[1]);
+
+            return '<figure class="manual-figure"><img class="manual-capture-img" src="'
+                . e(manual_capture_url($file, $locale)) . '" alt="' . e($caption)
+                . '" loading="lazy"><figcaption><strong>Captura ' . e($m[1]) . '</strong> — '
+                . e($caption) . '</figcaption></figure>';
+        },
+        $html
+    ) ?? $html;
+
+    // Ídem para marcadores dentro de ítems de lista (sin <p> contenedor).
+    $html = preg_replace_callback(
+        '/<span class="manual-capture">\(<strong>Captura ([A-Z]+-\d\d)<\/strong>:(.*?)\)<\/span>/s',
+        static function (array $m): string {
+            $locale = manual_context()['locale'];
+            $file = manual_capture_file($m[1]);
+            if ($file === null) {
+                return $m[0];
+            }
+            $caption = manual_capture_caption($m[2], $m[1]);
+
+            return '<span class="manual-figure-inline"><img class="manual-capture-img" src="'
+                . e(manual_capture_url($file, $locale)) . '" alt="' . e($caption)
+                . '" loading="lazy"><span class="manual-caption"><strong>Captura ' . e($m[1])
+                . '</strong> — ' . e($caption) . '</span></span>';
+        },
         $html
     ) ?? $html;
 
@@ -453,6 +635,10 @@ $manualHref = static fn (string $targetSlug): string => I18n::localizedPath($loc
         .manual-callout { margin: 16px 0 22px; padding: 12px 16px; border-left: 4px solid var(--teal); border-radius: 8px; background: var(--mint); }
         .manual-callout p { margin: 0; }
         .manual-capture { margin: 4px 0 16px; padding: 8px 12px; border-left: 3px dashed #d97706; border-radius: 6px; background: #fff9e8; font-size: .86rem; color: #6b4700; }
+        .manual-figure { margin: 16px 0 26px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+        .manual-capture-img { display: block; max-width: 100%; height: auto; border-radius: 6px; }
+        .manual-figure figcaption, .manual-caption { display: block; margin-top: 9px; font-size: .82rem; line-height: 1.5; color: var(--muted); }
+        .manual-figure-inline { display: block; margin: 10px 0 6px; }
         .manual-check { font-size: 1.05em; }
         .manual-check--done { color: var(--teal-dark); }
         .table-wrap { width: 100%; overflow-x: auto; margin: 16px 0 22px; }
@@ -479,6 +665,9 @@ $manualHref = static fn (string $targetSlug): string => I18n::localizedPath($loc
             .manual-content code, .manual-content pre.manual-code { white-space: pre-wrap; overflow-wrap: anywhere; }
             .manual-content pre.manual-code { background: #f4f6f8; color: #17222b; border: 1px solid #d5dde3; }
             .manual-capture { background: #fff9e8; border-color: #d97706; }
+            .manual-figure { margin: 5mm 0; padding: 0; border: 0; }
+            .manual-capture-img { max-width: 100%; max-height: 195mm; }
+            .manual-figure figcaption, .manual-caption { font-size: 8pt; }
         }
     </style>
 </head>
