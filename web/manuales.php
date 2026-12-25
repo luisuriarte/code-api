@@ -486,7 +486,7 @@ $manualHref = static fn (string $targetSlug): string => I18n::localizedPath($loc
 <a class="skip-link" href="#main"><?= $esc($t('docs.a11y.skip')) ?></a>
 
 <?php
-$activeNav = 'manuales';
+$activeNav = 'manuals';
 $languageAlternates = $alternates;
 $languageLinkDataAttr = 'data-lang-link';
 require dirname(__DIR__) . '/portal/Views/partials/header.php';
