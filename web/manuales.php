@@ -98,6 +98,12 @@ foreach ($manuals as $manual) {
 
 $manualsDir = dirname(__DIR__) . '/docs/manuales';
 $slug = isset($_GET['manual']) && is_string($_GET['manual']) ? trim($_GET['manual'], '/') : '';
+if ($slug === '') {
+    $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    if (is_string($requestPath) && preg_match('#^/(?:[a-z]{2}(?:-[A-Z]{2})?/)?manuales/([^/]+)/?$#', $requestPath, $m) === 1) {
+        $slug = rawurldecode($m[1]);
+    }
+}
 
 // La sesión de /admin determina qué manuales internos son visibles.
 // No se exige HTTPS para los manuales públicos; la guardia HTTPS se aplica
@@ -324,11 +330,11 @@ function manual_render_markdown(string $markdown): string
         $html .= '<p>' . manual_inline(implode(' ', $paragraph)) . '</p>';
     }
 
-    // Resaltar las indicaciones de captura pendientes de reemplazar por imagen,
-    // tanto si quedaron como párrafo como si cierran un ítem de lista.
+    // Resaltar las indicaciones de captura pendientes de reemplazar por imagen.
+    // Permite un nivel de paréntesis interno (ej. "(tapar token/email real)").
     $html = preg_replace(
-        '/<(p|li)>\((<strong>Captura [A-Z]+-\d\d<\/strong>:.*?)\)<\/\1>/s',
-        '<$1 class="manual-capture">($2)</$1>',
+        '/\((<strong>Captura [A-Z]+-\d\d<\/strong>:[^()]*?(?:\([^()]*\)[^()]*)*)\)/s',
+        '<span class="manual-capture">($1)</span>',
         $html
     ) ?? $html;
 
