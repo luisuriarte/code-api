@@ -8,7 +8,7 @@ declare(strict_types=1);
  * - Una sola fuente: los archivos Markdown de docs/manuales/.
  * - HTML/CSS con estilo de impresión (@media print) para exportar a PDF desde
  *   el navegador sin mantener una segunda versión.
- * - Los manuales internos (ADM, OPS, PADM, COB) exigen sesión de /admin y
+ * - Los manuales internos (ADM, OPS, PADM, COB, SIT) exigen sesión de /admin y
  *   nunca se listingan ni se indexan para visitantes anónimos.
  * - Renderizado Markdown propio sin dependencias externas; todo el contenido
  *   se escapa antes de aplicar el subconjunto de formato utilizado.
@@ -63,7 +63,7 @@ manual_context($locale, $capturesDir);
  */
 function manual_capture_info(string $filename): ?array
 {
-    if (preg_match('/^(?:Captura\s+)?(CLI|DEMO|ADM|OPS|PADM|COB)-\d{2}(?:-[A-Za-z0-9_-]+)?\.(png|jpe?g|webp)$/', $filename, $m) !== 1) {
+    if (preg_match('/^(?:Captura\s+)?(CLI|DEMO|ADM|OPS|PADM|COB|SIT)-\d{2}(?:-[A-Za-z0-9_-]+)?\.(png|jpe?g|webp)$/', $filename, $m) !== 1) {
         return null;
     }
 
@@ -202,6 +202,14 @@ $manuals = [
         'file' => 'manual-cobranza-invoice-ninja.md',
         'title' => 'Cobranza — Invoice Ninja',
         'summary' => 'Presupuesto, factura, cobro y registro manual de la evidencia en el sistema propio.',
+        'internal' => true,
+        'group' => 'internal',
+    ],
+    [
+        'slug' => 'administrativo-sitio',
+        'file' => 'manual-administrativo-sitio.md',
+        'title' => 'Administrativo — pasos y pantallas por caso',
+        'summary' => 'Mapa de URLs y procedimiento paso a paso para altas de clientes, colaboradores, vínculos, cobros, habilitaciones y demo API.',
         'internal' => true,
         'group' => 'internal',
     ],

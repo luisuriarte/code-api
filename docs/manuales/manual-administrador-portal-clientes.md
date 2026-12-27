@@ -1,9 +1,9 @@
-# Manual del administrador — `/admin` y registro interno de portal-clientes
+# Manual del administrador — registro interno de portal-clientes
 
-**Fecha:** 2026-12-23  
-**Audiencia:** administradores internos (`admin.orgs.manage` en `/admin` y superadmin activo en `/portal-clientes`).  
-**URL base:** `/admin/organizations` (panel de gestión) y `/portal-clientes/{locale}/servicios` → bloque «Panel del operador» (solo visible para superadmin).  
-**Evidencia:** `portal/Controllers/AdminOrganizationController.php`, `portal-clientes/Controllers/ServiceController.php`, `portal-clientes/Services/EntitlementService.php`, `portal-clientes/Repositories/{ContractRepository,EntitlementRepository,OrganizationRepository}.php`, `docs/portal-clientes/informe-flujo-post-aceptacion-y-operacion-cliente.md`.
+**Fecha:** 2026-12-27  
+**Audiencia:** superadmin activo en `/portal-clientes` (`os_customer`) y personal autorizado para aprovisionar organizaciones de clientes.  
+**URL base:** `/portal-clientes/{locale}/servicios` → bloque «Panel del operador» (solo visible para superadmin) y `/portal-clientes/{locale}/members` (owner/admin de la organización cliente).  
+**Evidencia:** `portal-clientes/Controllers/{Service,Member,Auth}Controller.php`, `portal-clientes/Services/{AuthService,AccessControl,EntitlementService}.php`, `portal-clientes/Repositories/{ContractRepository,EntitlementRepository,OrganizationRepository}.php`, `tools/sql/portal_clientes/provision_customer_organization.sql`, `docs/portal-clientes/informe-flujo-post-aceptacion-y-operacion-cliente.md`.
 
 > **Cómo usar este manual:** cada captura se indica **entre paréntesis** en el paso correspondiente (**Captura PADM-NN**): pantalla/URL, qué debe verse y pie sugerido. Usar entorno de prueba o datos ficticios; tapar CUITs, emails y referencias externas reales. Capturar antes y después de cada activación o cambio de estado.
 
@@ -13,25 +13,29 @@
 
 ---
 
-## 1. Alta de la organización técnica (`/admin/organizations`)
+## 1. Alta de la organización de cliente (`os_customer`)
 
-Ruta: `/admin/organizations` (permiso `admin.orgs.manage`). El alta de una organización **no** se hace desde la UI de `/portal-clientes`.
+**No existe ninguna pantalla ni endpoint que cree una organización de cliente.** `/admin/organizations` gestiona `os_admin.organization` (organizaciones de **colaboradores** editoriales, ej. colegios profesionales) y **no** crea la organización donde entra el cliente; entre `os_admin` y `os_customer` no hay sincronización. Tampoco `/portal-clientes/{locale}/organizations` permite crearla: solo cambia la organización activa y actualiza datos visibles.
 
-1. Entrar a `/admin/organizations` y crear la organización con razón social, identificador fiscal y datos de contacto.
-2. Asignar el owner / miembros iniciales desde `/admin/organizations/{id}` (`POST .../members`) y definir roles y grants.
-3. Verificar que la organización quede `active`; si está desactivada, usar `POST /admin/organizations/{id}/reactivate`.
+El alta de una organización cliente es un **aprovisionamiento manual y autorizado** en la base aislada `origen_codes_portal_clientes` (esquema `os_customer`), con `tools/sql/portal_clientes/provision_customer_organization.sql` (probar antes en `origen_codes_portal_clientes_test` con datos ficticios, sin ejecutar SQL en producción sin autorización):
 
-(**Captura PADM-01**: `/admin/organizations` y `/admin/organizations/{id}`; mostrar formulario de alta de organización, razón social, CUIT, estado y listado de miembros/owner; pie sugerido: *«Alta administrativa de la organización técnica: no existe auto-registro desde el portal de clientes.» *(tapar CUIT/email real)*)
+1. Generar un token opaco (64 hex) con `bin2hex(random_bytes(32))` y calcular su hash SHA-256. **El token en claro nunca se guarda ni se loguea**: se envía solo por correo al responsable.
+2. Ejecutar el script con `psql -v` pasando `org_code`, `legal_name`, `display_name`, `owner_email`, `invite_token_hash` y `invite_expires_at` (opcionales: `country_code`, `kind`, `tax_id_*`, `invited_by`). Crea `os_customer.organization` (`status='active'`) y `os_customer.invitation` con `role_code='organization_owner'`, dentro de una transacción con guard de nombre de base.
+3. Enviar al owner el enlace `/portal-clientes/{locale}/invitations/{token}` por el canal autorizado (sin exponer el token en la captura).
+4. El owner abre el enlace y completa Nombre y apellido + contraseña: `AuthService::acceptInvitation()` crea `os_customer.app_user` y `os_customer.membership` con rol `organization_owner`, marca la invitación aceptada y audita `invitation.accepted`.
+5. Recién entonces el owner entra a `/portal-clientes/{locale}/members` e invita al resto de los usuarios con `member.invite`.
 
-### 1.1 Miembros y roles
-- En `/admin` (gestión interna): `AdminOrganizationController` permite asignar miembros, actualizar y activar/desactivar organizaciones; los colaboradores de catálogos/UVR se invitan desde `/admin/invitations` con rol + grants por catálogo (ver `manual-colaboradores-codigos-descripciones-uvr-admin.md`).
-- En `/portal-clientes/{locale}/members` (usuarios de la organización cliente): invitar, cambiar rol y revocar con permisos `member.read` / `member.invite`.
+(**Captura PADM-01**: `/portal-clientes/es-AR/invitations/{token}` (con el token tapado) y `/portal-clientes/es-AR/members` tras la aceptación; mostrar organización invitada, rol `organization_owner`, Nombre y apellido / Contraseña y luego la tabla de miembros; pie sugerido: *«Alta autorizada de la organización de cliente y del primer owner por invitación; no existe auto-registro ni alta desde /admin/organizations.» *(tapar token/CUIT/email real)*)
+
+### 1.1 Diferencia con `/admin` (colaboradores)
+- `/admin/organizations` (`admin.orgs.manage`) y `/admin/invitations` gestionan **organizaciones y usuarios colaboradores** de catálogos/UVR (`os_admin`), con roles y grants por catálogo; ver `manual-colaboradores-codigos-descripciones-uvr-admin.md`.
+- `/portal-clientes/{locale}/members` gestiona **usuarios de una organización cliente** (`os_customer`): invitar, cambiar rol y revocar con permisos `member.read` / `member.invite`. Los roles asignables desde la UI son `organization_admin`, `technical_admin`, `developer` y `viewer`; `organization_owner` se asigna solo en el aprovisionamiento inicial.
 
 ---
 
 ## 2. Registro del contrato y verificación de la condición comercial
 
-El bloque **«Panel del operador»* aparece al final de `/portal-clientes/{locale}/servicios` **solo para superadmins activos** (`AccessControl::isSuperAdmin`). Todas las escrituras exigen superadmin y se auditan.
+El bloque **«Panel del operador»** aparece al final de `/portal-clientes/{locale}/servicios` **solo para superadmins activos** (`AccessControl::isSuperAdmin`). Todas las escrituras exigen superadmin y se auditan.
 
 ### 2.1 Crear contrato
 Formulario `POST /portal-clientes/{locale}/servicios/contrato`:
@@ -89,4 +93,4 @@ Desde «Habilitaciones del operador» (`POST /portal-clientes/{locale}/servicios
 | «Pago requerido» al activar | Contrato sin `commercial_verified_at` o fuera de `valid_from`/`valid_to` | Confirmar cobro en Invoice Ninja y ejecutar §2.2 antes de §3.2 |
 | «No se pudo verificar el pago» | Contrato ya verificado o distinto de `pending` | No reintentar; revisar el contrato vigente en la tabla |
 | El cliente no ve sus accesos | Entitlement `pending_activation`/`suspended`/`revoked` o vencido | Revisar estado, `expires_at` y `valid_to`; activar o renovar contrato según corresponda |
-| No aparece la organización en `/portal-clientes/{locale}/organizations` | Alta no realizada en `/admin/organizations` o membership sin asignar | Crear/activar organización y asignar owner en `/admin/organizations/{id}` |
+| No aparece la organización en `/portal-clientes/{locale}/organizations` | Falta el aprovisionamiento en `os_customer` o la invitación del owner aún no se aceptó | Aprovisionar `os_customer.organization` + invitación `organization_owner` (`tools/sql/portal_clientes/provision_customer_organization.sql`) y hacer que el owner acepte el enlace |

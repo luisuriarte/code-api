@@ -42,7 +42,7 @@
 ### 2.2 Organizaciones
 - Ruta: `/portal-clientes/{locale}/organizations`.
 - Permite **cambiar** organización activa (`POST /organizations/switch`) y **actualizar** datos visibles (`POST /organizations/update`, según permisos).
-- La creación de una organización nueva no se hace desde esta pantalla: la realiza un administrador interno en `/admin/organizations`.
+- La creación de una organización nueva no se hace desde esta pantalla ni desde `/admin/organizations` (que gestiona colaboradores): el aprovisionamiento de `os_customer.organization` y del primer `organization_owner` lo realiza Origen Salud de forma autorizada en la base del portal de clientes, con `tools/sql/portal_clientes/provision_customer_organization.sql`.
 (**Captura CLI-05**: `/portal-clientes/es-AR/organizations`; mostrar organización activa, selector/listado para cambiar y formulario de actualización; pie sugerido: «Gestión de organización activa. El alta inicial de la organización la realiza Origen Salud.»)
 
 ## 3. Miembros y roles

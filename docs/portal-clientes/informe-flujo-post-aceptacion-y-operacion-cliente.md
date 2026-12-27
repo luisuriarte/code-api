@@ -104,7 +104,8 @@ No existe un estado “accepted_by_customer” en código. El flujo implementado
 
 ### 6.1 Alta de organización
 - **No hay ruta de creación de organización en la UI de portal-clientes**: allí solo se listan, cambian y actualizan organizaciones (`/portal-clientes/{locale}/organizations`).
-- La alta administrativa se hace en **`/admin/organizations`** (`AdminOrganizationController::store` → `GovernanceService::createOrganization`, permiso `admin.orgs.manage`), que crea la organización y asigna membresía `organization_owner` al usuario indicado, con auditoría. Luego se invita a los usuarios del portal-clientes desde `/portal-clientes/{locale}/members`.
+- No hay alta desde `/admin/organizations`: ese formulario crea `os_admin.organization` (organizaciones de colaboradores editoriales), sin vínculo ni sincronización con `os_customer`.
+- El alta se hace por **aprovisionamiento manual autorizado** en la base `origen_codes_portal_clientes` (esquema `os_customer`), con `tools/sql/portal_clientes/provision_customer_organization.sql`: crea `os_customer.organization` y una `os_customer.invitation` con rol `organization_owner` (token en claro solo por correo, `token_hash` SHA-256 en base). El owner acepta en `/portal-clientes/{locale}/invitations/{token}` y `AuthService::acceptInvitation()` crea `os_customer.app_user` + `os_customer.membership` con auditoría. Desde entonces el owner invita al resto en `/portal-clientes/{locale}/members`.
 
 ### 6.2 Alta de usuarios (sin auto-registro público)
 - No hay ruta pública de registro en `portal-clientes/Router.php`.

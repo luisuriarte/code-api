@@ -18,7 +18,7 @@
 
 ## 2. Cliente en Invoice Ninja
 
-1. Identificar la organización técnica en `/admin/organizations` y su CUIT/razón social.
+1. Identificar la organización de cliente en `/portal-clientes/{locale}/organizations` (`os_customer.organization`) o en `/operaciones/commercial/organizations/{id}`, y su CUIT/razón social; **no** en `/admin/organizations` (allí están las organizaciones de colaboradores).
 2. En Invoice Ninja, buscar el cliente por identificador fiscal, razón social o contacto.
 3. Si existe y es único, tomar nota del identificador opaco del cliente para el vínculo (`/operaciones/commercial/organizations/{id}` → `link`). Si hay ambigüedad, no crear duplicado: resolverla en `/operaciones` (ver `manual-operador-operaciones.md` §2.2).
 4. Si no existe, crearlo en Invoice Ninja (o habilitar de forma explícita el alta idempotente con `INVOICE_NINJA_WRITE_ENABLED=true` tras aprobar la solicitud comercial).

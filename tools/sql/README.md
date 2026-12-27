@@ -15,6 +15,7 @@ parte del arranque de la aplicación ni se ejecutan desde PHP.
 | `snomed/99_verificacion.sql` | Después de `03` (y de `04`/`05` si se usaron). Conteos, integridad, publicación y artefactos opcionales. | No |
 | `verify_snomed_import.sql` | Después de usar el importador PHP por lotes. Auditoría de volúmenes e integridad. | No |
 | `post_import_maintenance.sql` | Después de una carga masiva, para actualizar estadísticas del planner. | No (sólo `ANALYZE` / `VACUUM`) |
+| `portal_clientes/provision_customer_organization.sql` | Alta autorizada de una organización de cliente y su invitación `organization_owner` en `os_customer` (requiere `psql -v`). | Sí (`os_customer`) |
 
 El detalle del flujo nuevo está en [`snomed/README.md`](snomed/README.md).
 
