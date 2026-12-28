@@ -176,15 +176,15 @@ $manuals = [
     [
         'slug' => 'colaboradores-codigos-descripciones-uvr-admin',
         'file' => 'manual-colaboradores-codigos-descripciones-uvr-admin.md',
-        'title' => 'Colaboradores — códigos, descripciones y UVR (/admin)',
-        'summary' => 'Gestión gobernada de catálogos y valoraciones UVR en /admin.',
+        'title' => 'Colaboradores — códigos, descripciones y UVR (Administración)',
+        'summary' => 'Gestión gobernada de catálogos y valoraciones UVR desde el área de Administración.',
         'internal' => true,
         'group' => 'internal',
     ],
     [
         'slug' => 'operador-operaciones',
         'file' => 'manual-operador-operaciones.md',
-        'title' => 'Operador — /operaciones',
+        'title' => 'Operador — Operaciones comerciales',
         'summary' => 'Vínculos, revisión de solicitudes, estados, notas, PDF, aprobación y gate INVOICE_NINJA_WRITE_ENABLED.',
         'internal' => true,
         'group' => 'internal',
@@ -703,14 +703,14 @@ require dirname(__DIR__) . '/portal/Views/partials/header.php';
                 <?php endforeach; ?>
             </ul>
             <?php if ($internalManuals !== []): ?>
-                <p class="manuals-sidebar__title">Internos (sesión /admin)</p>
+                <p class="manuals-sidebar__title">Internos (sesión de Administración)</p>
                 <ul class="manuals-nav">
                     <?php foreach ($internalManuals as $item): ?>
                         <li><a href="<?= $esc($manualHref($item['slug'])) ?>" <?= $slug === $item['slug'] ? 'class="is-active" aria-current="page"' : '' ?>><?= $esc($item['title']) ?></a></li>
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>
-            <p class="manuals-sidebar__note">Los manuales se editan en <code>docs/manuales/*.md</code>. Para exportar a PDF: «Imprimir / Guardar como PDF».</p>
+            <p class="manuals-sidebar__note">Para exportar a PDF: usar el botón «Imprimir / Guardar como PDF» del navegador.</p>
         </aside>
 
         <div class="manuals-main">

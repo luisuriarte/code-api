@@ -1,203 +1,331 @@
-# Manual para colaboradores: códigos, descripciones y UVR en `/admin` (Gestión)
+# Manual para colaboradores — códigos, descripciones y UVR en el panel de Administración
 
-**Fecha:** 2026-12-23  
-**Destinatarios:** colaboradores que cargan/actualizan códigos, títulos y descripciones, y colaboradores que proponen valoraciones UVR.  
-**URL base:** panel `/admin` (ruta sin prefijo de idioma). No es `/operaciones` ni `/portal-clientes`.  
-**Evidencia:** `portal/Router.php`, `portal/Controllers/AdminCatalogController.php`, `portal/Controllers/AdminUvrController.php`, `portal/Admin/{Rbac,CatalogGovernanceService,UvrGovernanceService,GovernanceService}.php`, `portal/Views/admin/{catalogs,uvr}/*`, `portal/translations/messages.es-AR.yaml`, `docs/audit/implementacion-uvr-multicatalogo.md` (§7b).
+**Fecha:** 2026-12-28  
+**Destinatarios:** colaboradores que cargan o actualizan códigos, términos preferidos, descripciones y relaciones, y colaboradores que proponen, revisan o publican valoraciones UVR.  
+**Sitio de entrada:** `https://med.origen.ar` → botón **Gestión** de arriba a la derecha → pantalla **Acceso al panel** → menú lateral **Gestión de catálogos** o **Gestión UVR**.  
+**Evidencia:** `AdminCatalogController.php`, `AdminUvrController.php`, `AdminOrganizationController.php`, `AdminMembershipController.php`, `AdminInvitationController.php`, `Rbac.php`, `CatalogGovernanceService.php`, `UvrGovernanceService.php`, `GovernanceService.php`, vistas de catálogos, UVR, organizaciones e invitaciones del panel interno, `docs/audit/implementacion-uvr-multicatalogo.md`.
 
-> **Cómo usar este manual:** cada captura se indica **entre paréntesis** en el paso correspondiente (**Captura ADM-NN**): pantalla exacta, qué debe verse y pie sugerido para el documento final. Antes de capturar, ocultá correos personales, tokens o datos de producción sensibles; si es material de capacitación, usá el entorno de prueba.
+> **Cómo usar este manual:** cada captura se indica entre paréntesis en el paso correspondiente (**Captura ADM-NN**): pantalla o pestaña, qué debe verse y pie sugerido. En la captura mostrar siempre la URL visible en el navegador y el encabezado de la pantalla; para llegar a cada pantalla usá únicamente los botones y menús indicados (nunca rutas técnicas tecleadas). Este manual es interno y requiere sesión de Administración. Antes de capturar, ocultá correos personales, tokens o datos sensibles de producción; para capacitación usá el entorno de prueba.
 
 ---
 
-## 1. Regla de oro y responsabilidades
+## 1. Regla de oro, roles y permisos por catálogo
 
-**Nunca se edita directamente el catálogo publicado ni un valor UVR publicado.** Todo cambio pasa por:
+**Nunca se edita directamente el catálogo publicado ni un valor UVR publicado.** Todo cambio pasa por el mismo circuito de gobierno:
 
-`Propuesta → 2 revisiones aprobadas (roles distintos, actores distintos) → Decisión con evidencia → Publicación`
+`Propuesta → 2 revisiones aprobadas (roles de revisión distintos y personas distintas) → Decisión con evidencia → Publicación`
 
-- La publicación de cambios de catálogo se ejecuta mediante el aplicador gestionado de la base (`SECURITY DEFINER`), no con escritura directa del usuario web.
-- Quien propone **no puede** aprobar su propia propuesta (`Rbac::canApprove`).
-- Se exige `source_reference` (fuente verificable) en toda propuesta y `evidence_reference` en toda decisión.
-- Los permisos se validan siempre en backend; la UI solo muestra u oculta botones.
+- La publicación de cambios de catálogo se ejecuta mediante la función segura gestionada de la base (`SECURITY DEFINER`), no con escritura directa del usuario web.
+- Quien propone **no puede** aprobar su propia propuesta (`Rbac::canApprove`), y una misma persona **no puede registrar dos revisiones** de la misma propuesta: el servicio rechaza la repetición de actor y también la repetición del rol de revisión.
+- Es obligatoria una **Fuente verificable** en toda propuesta y una **Referencia de evidencia** en toda decisión.
+- Los permisos se validan siempre en el servidor (`AdminGuard`, `CatalogGovernanceService`, `UvrGovernanceService`); que un botón o formulario se vea en pantalla no garantiza que el envío sea aceptado si faltan permisos o grants por catálogo.
 
-### 1.1 Roles y permisos (`portal/Admin/Rbac.php`)
+### 1.1 Roles del panel y permisos de catálogo (`Rbac.php`)
 
-| Rol | Permisos principales (`catalog.*`) | Qué puede hacer |
-|---|---|---|
-| `collaborator` | `view`, `propose` | Consultar y enviar propuestas |
-| `editor` | `view`, `propose`, `edit_draft` | Además preparar borradores/definiciones |
-| `reviewer` | `view`, `review`, `approve` | Registrar revisión y decidir (nunca en propuesta propia) |
-| `publisher` | `view`, `publish` | Publicar propuestas aprobadas |
-| `catalog_admin` | `view`, `propose`, `edit_draft`, `review`, `publish`, `audit.view` | No tiene `catalog.approve` |
-| `superadmin` | `*` | Todo, incluido gestión de organizaciones, invitaciones y grants |
+| Código interno | Etiqueta en pantalla | Permisos de catálogo del rol (`catalog.*`) | Qué puede hacer |
+|---|---|---|---|
+| `collaborator` | Colaborador | `view`, `propose` | Consultar códigos/valoraciones visibles para él y enviar propuestas |
+| `editor` | Editor | `view`, `propose`, `edit_draft` | Además preparar borradores y corregir definiciones propuestas |
+| `reviewer` | Revisor | `view`, `review`, `approve` | Registrar revisiones clínicas/técnicas/económicas y decidir (nunca sobre propuesta propia) |
+| `publisher` | Publicador | `view`, `publish` | Publicar propuestas ya aprobadas |
+| `catalog_admin` | Administrador de catálogos | `view`, `propose`, `edit_draft`, `review`, `publish` (más `audit.view`) | Opera y coordina el flujo, **pero no tiene `catalog.approve`**: no puede registrar decisiones |
+| `auditor` | Auditor | ninguno de `catalog.*` (solo `audit.view` y ver el panel) | Consultar la **Auditoría de acceso** |
+| `viewer` | Lector | `view` | Solo consulta de catálogos y UVR habilitados para sus grants |
+| `superadmin` | Superadministrador | Todos (`*`) | Todo lo anterior, incluida gestión de organizaciones de colaboradores, invitaciones, membresías y grants |
 
-Además de los permisos globales del rol, **cada usuario necesita grants por catálogo** (`os_admin.catalog_grant`) para las operaciones `view`, `propose`, `edit_draft`, `review`, `approve`, `publish`. Una denegación explícita gana sobre un permiso amplio. Si un catálogo no aparece en los selectores, revisar grants antes de suponer que es un problema de elegibilidad.
+**Doble llave: permiso del rol + grant por catálogo.** Además del permiso global del rol, cada persona necesita **grants por catálogo** (permisos de catálogo cargados en su membresía para los catálogos concretos: **Ver**, **Proponer**, **Editar borrador**, **Revisar**, **Aprobar**, **Publicar**). Una **Denegación explícita** prevalece siempre sobre una autorización. Si un catálogo no aparece en el selector, revisar primero los grants de esa persona antes de suponer un problema del catálogo.
 
-**Estado verificado en producción (2026-12-22, `docs/audit/implementacion-uvr-multicatalogo.md` §7b):**
-- Elegibilidad UVR activa: `dentar-pr`, `kinesiologia`, `nn-pmo`, `oftar-pr`.
-- Diagnósticos **no** elegibles para UVR: `dentar-dx`, `oftar-dx` (0 filas habilitadas).
-- Grants `os_admin.catalog_grant` para `nn-pmo` y `kinesiologia` con `view`, `edit_draft`, `propose`, `review`, `approve`, `publish` (`allowed=true`).
-- `origen_admin` tiene solo `SELECT` sobre `public.v_os_uvr_multicatalog_work`; `origen_med` no tiene escritura.
+**Permisos de administración de personas (por defecto solo en Superadministrador):** crear/editar organizaciones de colaboradores (`admin.orgs.manage`), invitar colaboradores y reenviar/revocar invitaciones (`admin.invites.manage`), asignar membresías o cambiar roles (`admin.memberships.manage`) y guardar grants (`admin.grants.manage`). En las migraciones estándar esos cuatro permisos se entregan al rol **Superadministrador**.
+
+**Estado verificado de elegibilidad UVR (2026-12-22, `docs/audit/implementacion-uvr-multicatalogo.md` §7b):**
+- Catálogos elegibles para propuesta UVR: `dentar-pr`, `kinesiologia`, `nn-pmo` y `oftar-pr`.
+- Catálogos de diagnóstico **no** elegibles para UVR: `dentar-dx` y `oftar-dx`.
+- Para poder proponer UVR en `nn-pmo` o `kinesiologia` el usuario necesita además sus grants (`view`, `edit_draft`, `propose`, `review`, `approve` o `publish` según la tarea, con permiso `allow`).
+- El usuario de base del panel de administración es de mínimo privilegio (no escribe directamente catálogos publicados; el aplicador seguro es quien los actualiza al publicar).
 
 ### 1.2 Criterios UVR multicatálogo (recordatorio operativo)
 
-- Elegibilidad solo por **prestación profesional valiosa**: `dentar-pr`, `oftar-pr`, `kinesiologia`, `nn-pmo` (según gobernanza vigente).
-- **No** se crean equivalencias por similitud de texto.
-- **No** se alteran valores publicados sin propuesta gobernada.
-- Se preservan códigos originales e identificadores (`CODIGO_ANTERIOR`, `ORIGEN_KIN`, etc.); kinesiología usa `KIN-PR-000001..000024` y no tiene `KIN-DX-*`.
+- La valoración UVR aplica solo a **prestaciones profesionales valorables** según la gobernanza vigente (`dentar-pr`, `oftar-pr`, `kinesiologia`, `nn-pmo`).
+- **No** se crean equivalencias ni vínculos de prestación por similitud de texto: si falta el vínculo con la prestación profesional, hay que vincularla por el circuito correspondiente antes de proponer UVR.
+- **No** se alteran valores publicados sin una nueva propuesta gobernada.
+- Se preservan los códigos originales e identificadores de trazabilidad (`CODIGO_ANTERIOR`, `ORIGEN_KIN`, etc.); kinesiología usa `KIN-PR-000001..000024` y no tiene códigos diagnósticos `KIN-DX-*`.
+- **La UVR no es un arancel:** los importes referenciales que se ven en pantalla se calculan al mostrar (`total_uvr` derivado × valor de conversión vigente aprobado, ajustado por índices cuando aplica) y llevan la aclaración «Estimación; no es arancel.» Si no hay conversión aprobada para la jurisdicción y período, la columna muestra **Sin conversión aprobada**.
 
 ---
 
-## 2. Acceso y alta de colaboradores
+## 2. Acceso al panel y gestión de colaboradores
 
-### 2.1 Ingreso al panel
-1. Abrir `/admin/login`.
-2. Ingresar email y contraseña; si corresponde completar reset desde `/admin/forgot` y `/admin/reset`.
-(**Captura ADM-01**: `/admin/login` (o `/admin` ya autenticado, con menú lateral visible); mostrar formulario de acceso / pantalla de inicio del panel con el menú de Gestión y el usuario activo; pie sugerido: «Acceso al panel `/admin`. El menú muestra las áreas disponibles según rol y grants del colaborador.»; no capturar contraseñas ni tokens.)
+### 2.1 Ingreso al panel y contexto activo
 
-### 2.2 Invitar a un colaborador (solo con `admin.invites.manage`)
-Ruta: `/admin/invitations` → formulario de invitación (`AdminInvitationController::store`, `GovernanceService::createInvitation`).
+1. Abrí `https://med.origen.ar` en el navegador y tocá el botón **Gestión** de arriba a la derecha (no confundir con **Portal Cliente**, que es para las organizaciones clientes de la API).
+2. En la pantalla **Acceso al panel** escribí **Correo electrónico** y **Contraseña**, y pulsá **Ingresar**.
+   - Si olvidaste la contraseña: tocá **Olvidé mi contraseña**, escribí tu correo y pulsá **Enviar vínculo**. La respuesta es genérica por seguridad («Si la cuenta existe, se envió un vínculo de restablecimiento.»). Abrí el correo, ingresá en la pantalla **Nueva contraseña** una contraseña de al menos 12 caracteres y pulsá **Guardar contraseña**. Luego volvés a **Acceso al panel** e ingresás.
+3. Una vez dentro, arriba a la izquierda aparece la marca **Administración de catálogos** y debajo el menú lateral. Las opciones que ves dependen de tus permisos:
+   - **Panel de administración:** portada interna del panel.
+   - **Gestión UVR** y **Gestión de catálogos** (y **Relaciones**): visibles con `catalog.view`.
+   - **Organizaciones**, **Invitaciones** y **Auditoría de acceso:** solo aparecen si tenés sus permisos correspondientes (`admin.orgs.manage`, `admin.invites.manage`, `audit.view`).
+4. **Contexto activo:** si tu usuario tiene membresías activas en más de una organización del panel, en la barra superior (arriba a la derecha, junto a **Cerrar sesión**) se muestra un desplegable de organización junto al botón **Cambiar** (también cambia automáticamente al seleccionar otra opción). Elegí la organización correcta: el rol, los permisos y los grants se evalúan según el contexto activo.
 
-Campos: organización, email, rol, mensaje, TTL de la invitación y **grants por catálogo** (chips `view | propose | edit_draft | review | approve | publish` por cada catálogo; sección plegable de denegaciones explícitas).
+(**Captura ADM-01**: pantalla inicial **Panel de administración** del panel interno después de ingresar desde el botón **Gestión** del sitio; mostrar la marca lateral «Administración de catálogos», el menú lateral con las opciones visibles para el usuario y el bloque superior con el nombre/correo del usuario activo; pie sugerido: *«Panel interno de Administración: el menú lateral muestra únicamente las áreas habilitadas para el rol y los permisos del colaborador.»*; tapar correo personal completo si no es institucional, nunca capturar contraseñas)
 
-1. Elegir organización activa y rol.
-2. Marcar los grants necesarios para los catálogos que el colaborador trabajará.
-3. Enviar invitación: se genera token (hash en base) y se envía correo con enlace `/admin/invite?token=...`.
-4. El colaborador abre el enlace, define nombre y contraseña en `/admin/invite` y queda habilitado.
-(**Captura ADM-02**: `/admin/invitations` con el formulario de invitación y el selector de grants por catálogo desplegado; mostrar selector de organización/rol, chips de operaciones por catálogo (ej. `dentar-pr`, `kinesiologia`, `nn-pmo`, `oftar-pr`), botón de denegaciones; pie sugerido: «Alta de colaborador: rol global + permisos por catálogo. Sin grant de catálogo, el colaborador no ve ni puede proponer sobre ese catálogo.»; ocultar emails reales si el manual es público.)
+### 2.2 Invitar a un colaborador (permiso `admin.invites.manage`)
 
-### 2.3 Ajustar grants de un colaborador existente
-Ruta: `/admin/organizations/{id}` → membresías → `/admin/grants/{membership_id}` (`AdminMembershipController::grant`).
-(**Captura ADM-03**: `/admin/organizations/{id}` (detalle de organización y miembros) o el formulario de grants de la membresía; mostrar rol asignado y casillas de operaciones por catálogo; pie sugerido: «Grants por catálogo de una membresía. Se usan tanto para gestión de códigos como para propuestas UVR.»)
+Desde el menú lateral del panel interno, tocá **Invitaciones**. Se abre la pantalla **Invitaciones** (bajada: «El alta de colaboradores externos es solo por invitación. El vínculo es de un solo uso.»).
+
+1. En el bloque **Nueva invitación** (columna izquierda) completá:
+   - **Nombre** (selector de organización colaboradora activa).
+   - **Correo electrónico** del invitado.
+   - **Rol** (`Colaborador`, `Editor`, `Revisor`, `Publicador`, `Administrador de catálogos`, `Auditor`, `Lector`, `Superadministrador`, según la lista habilitada).
+   - **Vigencia en segundos (máximo 2592000)**: por defecto `604800` (7 días); mínimo 60 segundos.
+   - **Mensaje adicional** (opcional).
+2. En el bloque **Permisos por catálogo** se marcan automáticamente las operaciones habituales del rol elegido («Al elegir un rol se marcan sus permisos de catálogo; podés ajustarlos manualmente.»). Para cada catálogo que el colaborador va a trabajar (por ejemplo `dentar-pr`, `kinesiologia`, `nn-pmo`, `oftar-pr`), revisá o marcá las casillas **Ver**, **Proponer**, **Editar borrador**, **Revisar**, **Aprobar**, **Publicar**.
+3. Solo si necesitás bloquear una operación concreta, desplegá **Denegaciones explícitas** y marcá allí la denegación. Recordá que **una denegación prevalece sobre cualquier permiso**.
+4. Pulsá **Enviar invitación**. El sistema genera un token cuyo hash guarda en base, envía un correo con un enlace de un solo uso y muestra la invitación en la tabla de la derecha (estado **Pendiente**).
+5. Gestión de invitaciones existentes (tabla **Invitaciones**, con filtros **Pendientes**, **Vencidas**, **Aceptadas**, **Revocadas** y **Todas**):
+   - Botón **Reenviar**: genera un enlace nuevo y vuelve a enviar el correo para invitaciones pendientes. No uses «reenviar» para borrar la anterior sin control: verificá la vigencia.
+   - Botón **Revocar**: deja la invitación sin efecto.
+6. Qué hace el invitado: abre el enlace recibido por correo, cae en la pantalla **Aceptar invitación** (muestra **Organización**, **Rol asignado**, **Vence** y **Correo invitado**). Si ya inició sesión con el mismo correo ve la nota «Se usará su cuenta actual...»; si todavía no tiene sesión completa **Nombre y apellido** y **Nueva contraseña (mínimo 12 caracteres)** (o inicia sesión desde **Ir al acceso** si ya tenía cuenta con ese correo y el sistema se lo solicita). Pulsá/confirmá **Aceptar invitación**.
+
+(**Captura ADM-02**: pantalla **Invitaciones** del panel interno con el bloque **Nueva invitación** visible; mostrar los selectores de organización y **Rol**, el campo **Vigencia en segundos**, el grupo **Permisos por catálogo** con casillas **Ver**, **Proponer**, **Editar borrador**, **Revisar**, **Aprobar**, **Publicar** para varios catálogos y el plegable **Denegaciones explícitas**; pie sugerido: *«Invitación de colaborador: rol general del panel más permisos por catálogo; sin grant de catálogo, el colaborador no opera sobre ese catálogo.»*; tapar correos reales de personas invitadas o usar direcciones ficticias)
+
+### 2.3 Crear organizaciones de colaboradores y ajustar grants de un colaborador existente
+
+**Diferencia clave:** el menú **Organizaciones** del panel interno administra **organizaciones de colaboradores editoriales** (colegios, universidades, organismos, proveedores, etc.), **no** organizaciones clientes del Portal de clientes. Estas últimas se aprovisionan por otro procedimiento (ver manual `PADM` y script autorizado `tools/sql/portal_clientes/provision_customer_organization.sql`).
+
+1. Tocá **Organizaciones** en el menú lateral (requiere `admin.orgs.manage` para crear/editar). En la tarjeta **Nueva organización** completá **Código**, **Nombre**, **Razón social**, **Tipo** (**Externa**, **Ministerio u organismo público**, **Centro de salud**, **Universidad**, **Colegio profesional**, **Proveedor**, **ONG** u **Otra**), **País**, **Correo electrónico**, **Sitio web** y **Notas**, y pulsá **Crear organización**. El código es inmutable y la baja es lógica.
+2. En la tabla **Organizaciones registradas**, hacé clic sobre el **nombre** de la organización para abrir su detalle.
+3. En la ficha de la organización encontrás:
+   - **Editar organización:** modifica datos y pulsa **Guardar cambios**, o usa **Dar de baja** / **Reactivar** (permiso `admin.orgs.manage`).
+   - **Asignar colaborador existente** (permiso `admin.memberships.manage`): escribí el **Correo electrónico** de una persona que ya tiene cuenta, elegí el **Rol**, revisá los grants que se preseleccionan y pulsá **Asignar**.
+   - Tabla **Colaboradores**: columnas **Correo electrónico**, **Rol**, **Estado** y **Acciones**. En **Acciones** están los botones de cambio de estado de membresía (**Activar**, **Suspender**, **Revocar** — muestran las acciones permitidas según el estado actual; requiere `admin.memberships.manage`).
+4. **Ajustar grants de un colaborador existente (permiso `admin.grants.manage`):** en esa misma tabla **Colaboradores**, dentro de la fila de la persona, hacé clic sobre el plegable **Permisos de este colaborador**. Se despliega en la misma página (no abre otra pantalla) el grupo **Permisos por catálogo** con una fila por catálogo y las casillas **Ver**, **Proponer**, **Editar borrador**, **Revisar**, **Aprobar** y **Publicar**, además del plegable **Denegaciones explícitas**. Ajustá las casillas y pulsá **Guardar grants** dentro de ese plegable.
+5. Más abajo en la ficha está **Invitaciones de esta organización**, con el estado de cada invitación (**Pendiente**, **Aceptada** o **Revocada**) y su vencimiento.
+
+(**Captura ADM-03**: ficha de detalle de una organización de colaboradores abierta haciendo clic en su nombre desde **Organizaciones**, con el plegable **Permisos de este colaborador** desplegado en la fila de un miembro de la tabla **Colaboradores**; mostrar la tabla de colaboradores con rol y botones de estado, y dentro del plegable abierto las casillas de operaciones por catálogo y el botón **Guardar grants**; pie sugerido: *«Permisos por catálogo de un colaborador existente: se editan desplegando Permisos de este colaborador dentro de la ficha de la organización.»*; tapar correos reales)
 
 ---
 
-## 3. Códigos y descripciones (`/admin/catalogs`)
+## 3. Códigos y descripciones (menú **Gestión de catálogos**)
 
-Pestañas: **«Catálogos y códigos»* (`/admin/catalogs`) y **«Solicitudes»* (`/admin/catalogs/proposals`).
+Desde el menú lateral tocá **Gestión de catálogos** (requiere `catalog.view` y grant **Ver** sobre el catálogo). La pantalla **Gestión de catálogos** tiene arriba dos pestañas de navegación: **Catálogos y códigos** y **Solicitudes**. Por defecto se abre **Catálogos y códigos**.
 
 ### 3.1 Elegir catálogo y buscar un código
-1. Entrar a `/admin/catalogs`.
-2. En «Elegir catálogo», seleccionar el catálogo y pulsar **Abrir**.
-3. En «Buscar códigos» ingresar código, identificador o término y pulsar **Buscar**.
-4. La tabla muestra: Código, Identificadores, Término preferido, Estado, Categoría del concepto y el botón **«Ver UVR»*.
-(**Captura ADM-04**: `/admin/catalogs/{code}` con resultados de búsqueda; mostrar selector de catálogo, buscador, columnas Código / Identificadores / Término preferido / Estado / Categoría del concepto y botón «Ver UVR»; pie sugerido: «Listado de códigos del catálogo. «Identificadores» conserva los códigos originales y de trazabilidad; el botón «Ver UVR» lleva a la propuesta valorable de ese ítem.»)
 
-### 3.2 Ver detalle de un código
-Ruta: `/admin/catalogs/{code}/items/{item_id}` (icono de enlace externo en la fila).
-Muestra versiones, relaciones, idiomas y acceso UVR.
-(**Captura ADM-05**: `/admin/catalogs/{code}/items/{item_id}`; mostrar ficha del código con versiones (término, definición, criterios clínicos, idioma), relaciones e idiomas del catálogo; pie sugerido: «Ficha de un código: versiones, definición, criterios clínicos, relaciones e idiomas habilitados.»)
+1. En la tarjeta **Elegir catálogo** (etiqueta **Código**) seleccioná el catálogo en el desplegable (por ejemplo `dentar-pr`, `oftar-pr`, `dentar-dx`, `oftar-dx`, `kinesiologia`, `nn-pmo`, etc., según tus grants) y pulsá **Abrir**. Nota: al elegir en el desplegable la vista también se actualiza automáticamente.
+2. En **Buscar códigos**, escribí en **Código, identificador o término** un código (`11524-6`, `OFT-PR-000025`), un identificador de trazabilidad o una palabra del término (ej. `glaucoma`), y pulsá **Buscar**.
+3. La tabla de resultados muestra las columnas **Código**, **Identificadores**, **Término preferido**, **Estado**, **Categoría del concepto** y **Gestión UVR** (botón **Ver UVR**).
+   - En **Código** hay dos gestos distintos:
+     - Hacer clic sobre el **texto del código**: carga ese ítem en el panel derecho de **Editar código** para proponer cambios (§3.4).
+     - Hacer clic en el **icono de enlace externo** que acompaña a la fila: abre la ficha de solo consulta **Detalle del código** (§3.2).
+   - El botón **Ver UVR** abre la **Gestión UVR** con ese código seleccionado para proponer su valoración (§4.1).
+
+(**Captura ADM-04**: pestaña **Catálogos y códigos** de **Gestión de catálogos** con un catálogo abierto y una búsqueda realizada; mostrar el selector **Elegir catálogo**, el buscador **Código, identificador o término**, las columnas **Código**, **Identificadores**, **Término preferido**, **Estado**, **Categoría del concepto** y **Gestión UVR** con el botón **Ver UVR**, y a la derecha el panel de código; pie sugerido: *«Listado de códigos del catálogo: Identificadores conserva los códigos originales y de trazabilidad, y Ver UVR lleva a la propuesta de valoración del ítem.»*)
+
+### 3.2 Ver el detalle completo de un código
+
+1. En la tabla de códigos, hacé clic en el **icono de enlace externo** de la fila (no sobre el texto del código, que abre la edición de propuesta).
+2. Se abre la ficha **Detalle del código**, de solo lectura, con los bloques **Versiones del código** (término preferido, definición, criterios clínicos, idioma, release y vigencia según las versiones cargadas), **Relaciones** (con código relacionado, tipo de relación, valor de fuente, etc.) e **Idiomas del catálogo** (idioma y cobertura, indicando cuál es el `predeterminado`).
+3. Para volver al listado de códigos pulsá **Volver a códigos**.
+
+(**Captura ADM-05**: ficha **Detalle del código** abierta con el icono de enlace externo de un código; mostrar el encabezado **Detalle del código**, el bloque **Versiones del código** con término, definición, criterios clínicos e idioma, el bloque **Relaciones** y el enlace **Volver a códigos**; pie sugerido: *«Detalle de un código: versiones publicadas, definición, criterios clínicos, relaciones e idiomas con su cobertura.»*)
 
 ### 3.3 Proponer un código nuevo
-1. En `/admin/catalogs/{code}`, sección **«Nuevo código»* (`operation=create`).
-2. Completar: catálogo, **Código** (`permanent_code`), **Estado** (`active|retired|superseded`), fuente verificable y los datos de versión/release/idioma que correspondan.
-3. Pulsar **«Enviar propuesta»*. El código **no** se crea hasta aprobación y publicación.
-(**Captura ADM-06**: `/admin/catalogs/{code}` → panel «Nuevo código» (mitad derecha); mostrar campos Código, Estado, Fuente verificable y botón «Enviar propuesta»; pie sugerido: «Alta de código como propuesta gobernada. El alta efectiva ocurre solo tras dos revisiones, decisión y publicación.»)
 
-### 3.4 Proponer cambios de descripción / definición / título
-1. En la tabla, hacer clic sobre el **código** (abre `?edit={item_id}`), sección **«Editar código»* (`operation=update`).
-2. Completar **solo** los campos a modificar, agrupados en:
-   - **Ítem: código y estado** (`permanent_code`, `status`).
-   - **Categoría del concepto** (`clinical_category_code`: dimensión transversal, no se graba en `os_catalog`).
-   - **Release y vigencia** (`release_id`, `version_tag`, `valid_from`, `valid_to`, `release_status`).
-   - **Versión: nombre y texto** (`preferred_term`, `definition`, `clinical_criteria`, `language_code` ∈ `es-AR|es|en|pt-BR`).
-   - **Relaciones** (`target_item_id`, `relation_type`, `source_field`, `source_value`, `provenance`).
-   - **Idiomas** (`language_code`, `enabled`, `coverage_status` ∈ `original|complete|partial|planned|undetermined`).
-   - **Fuente verificable** (`source_reference`, obligatorio).
-3. Pulsar **«Enviar propuesta»*.
-(**Captura ADM-07**: `/admin/catalogs/{code}?edit={item_id}` → «Editar código», sección «Versión: nombre y texto»; mostrar término preferido, Definición, Criterios clínicos, Idioma y, más abajo, Fuente verificable y «Enviar propuesta»; pie sugerido: «Edición gobernada de la descripción: término preferido, definición y criterios clínicos por idioma y release.»)
-(**Captura ADM-08**: `/admin/catalogs/{code}?edit={item_id}` → secciones «Relaciones» e «Idiomas del catálogo»; mostrar campos de relación y de cobertura idiomática; pie sugerido: «Relaciones e idiomas: se preservan identificadores y se registra cobertura de cada traducción.»)
+1. En la pestaña **Catálogos y códigos**, abrí primero el catálogo destino con **Elegir catálogo** → **Abrir**.
+2. En la columna derecha localizá la tarjeta **Nuevo código** (nota aclaratoria: «La alta se registra como propuesta; el código se crea solo tras aprobación y publicación.»). Requiere permiso `catalog.propose` y grant **Proponer** en ese catálogo.
+3. Completá:
+   - **Código** (selector del catálogo, preseleccionado con el catálogo abierto).
+   - **Código** permanente (campo de texto del nuevo código, siguiendo el formato del catálogo).
+   - **Estado** (`active`, `retired` o `superseded` según corresponda para el alta).
+   - **Término preferido** (nombre/título de la prestación o concepto).
+   - **Release** (a qué versión del catálogo pertenece el alta) y **Etiqueta de versión**.
+   - **Vigencia desde** (y demás datos de vigencia que muestre el formulario).
+   - **Fuente verificable** (**obligatoria**: norma, resolución, documento oficial o URL pública que respalde la existencia y definición del código).
+4. Pulsá **Enviar propuesta**. El código **no existe todavía en el catálogo publicado**: pasa a la pestaña **Solicitudes** en estado inicial de propuesta hasta completar revisiones, decisión y publicación.
+
+(**Captura ADM-06**: tarjeta **Nuevo código** en la columna derecha de la pestaña **Catálogos y códigos**; mostrar el encabezado **Nuevo código**, los campos **Código** del catálogo, el código permanente, **Estado**, **Término preferido**, **Release**, **Fuente verificable** y el botón **Enviar propuesta**; pie sugerido: *«Alta de código como propuesta gobernada: el código solo se incorpora al catálogo tras dos revisiones, decisión con evidencia y publicación.»*)
+
+### 3.4 Proponer cambios de descripción, definición, título, relaciones o idiomas
+
+1. En la tabla de resultados de **Catálogos y códigos**, hacé clic sobre el **texto del código** (no sobre el icono externo). La columna derecha muestra el panel **Editar código** con el aviso «Complete solo los campos que desea cambiar. Todo cambio queda sujeto a dos revisiones y una decisión con evidencia.»
+2. Completá **solo los grupos y campos que querés modificar** (si dejás un campo sin tocar, no se pisa su valor actual):
+   - **Ítem: código y estado:** **Código** y **Estado**.
+   - **Categoría clínica del concepto:** **Categoría del concepto** (clasificación transversal, independiente del catálogo al que pertenece el código).
+   - **Release y vigencia:** **Release**, **Etiqueta de versión**, **Vigencia desde**, **Vigencia hasta** y **Estado** del release.
+   - **Versión: nombre y texto:** **Término preferido**, **Definición**, **Criterios clínicos** e **Idioma** (por ejemplo `es-AR`, `es`, `en`, `pt-BR`). Para cambiar la descripción de un término, este es el grupo principal.
+   - **Relaciones:** **Código relacionado**, **Tipo de relación**, **Campo de fuente**, **Valor de fuente** y **Proveniencia**.
+   - **Idiomas:** **Idioma**, casilla de habilitación y **Cobertura** (valores `original`, `complete`, `partial`, `planned`, `undetermined`, según lo ofrecido en el desplegable).
+3. En todos los casos completá **Fuente verificable** (obligatoria) con la referencia documental del cambio.
+4. Pulsá **Enviar propuesta**. Si intentás enviar sin fuente o sin ningún cambio válido, el sistema lo rechaza con mensaje de error.
+
+(**Captura ADM-07**: panel **Editar código** de la pestaña **Catálogos y códigos** después de hacer clic en el texto de un código; mostrar la nota aclaratoria y el grupo **Versión: nombre y texto** con **Término preferido**, **Definición**, **Criterios clínicos** e **Idioma**, y en la parte inferior del formulario visible el campo **Fuente verificable** y el botón **Enviar propuesta**; pie sugerido: *«Propuesta de cambio de descripción: término preferido, definición y criterios clínicos por idioma y release, respaldados por fuente verificable.»*)
+
+(**Captura ADM-08**: en el mismo panel **Editar código** de un código existente, encuadre centrado en los grupos **Relaciones** e **Idiomas**; mostrar en **Relaciones** los campos **Código relacionado**, **Tipo de relación**, **Campo de fuente**, **Valor de fuente** y **Proveniencia**, y en **Idiomas** el selector de **Idioma** y **Cobertura**; pie sugerido: *«Propuesta de relaciones entre códigos y de cobertura de idiomas: se conservan los identificadores y la trazabilidad documental.»*)
 
 ### 3.5 Bandeja de solicitudes de cambio de catálogo
-Ruta: `/admin/catalogs/proposals` → **«Solicitudes»*; detalle `/admin/catalogs/proposals/{id}`.
-(**Captura ADM-09**: `/admin/catalogs/proposals`; mostrar tabla de propuestas con ID, asunto, fuente, actor, estado de revisión y fecha; pie sugerido: «Bandeja de propuestas de catálogo: cada cambio espera dos revisiones y una decisión con evidencia.»)
 
-### 3.6 Revisiones, decisión y publicación (catálogo)
-En `/admin/catalogs/proposals/{id}`:
-1. **Revisión 1 y 2** (`catalog.review`): roles `clinical` y `technical`, actores distintos, resultado `approved|reviewed|unreviewed` y `rationale` obligatorio. Con ambas revisiones `approved`, el estado pasa a `reviewed`.
-2. **Decisión** (`catalog.approve` + grant `approve` del catálogo): `evidence_reference` obligatorio; no se permite autoprobación; se registran decisiones por revisión aprobada y el estado pasa a `approved`.
-3. **Publicación** (`catalog.publish` + grant `publish`): botón habilitado solo si el estado es `approved`; ejecuta el aplicador gestionado de la base.
-(**Captura ADM-10**: `/admin/catalogs/proposals/{id}` con la tabla de revisiones y el formulario «Registrar revisión»; mostrar roles «Revisión clínica» / «Revisión técnica», resultado, fundamento y botón «Guardar revisión»; pie sugerido: «Doble revisión de una propuesta de catálogo: clínica y técnica, por personas distintas.»)
-(**Captura ADM-11**: `/admin/catalogs/proposals/{id}` con «Decisión gestionada» y/u opción «Publicar» visibles; mostrar referencia de evidencia, «Registrar decisión» y, una vez aprobada, el bloque de publicación con «Publicar»; pie sugerido: «Decisión con evidencia y publicación controlada. El catálogo publicado solo cambia después de este paso.»)
+1. En la parte superior de **Gestión de catálogos**, tocá la pestaña **Solicitudes**.
+2. Se abre la tabla **Solicitudes de cambio** (bajada: «Propuestas de catálogo con revisión clínica y técnica, decisión y publicación gestionada.»).
+3. Columnas reales: **ID**, **Valoración** (en esta columna se muestra el identificador interno del ítem o asunto de la propuesta, aunque el encabezado diga «Valoración»), **Fuente verificable**, **Actor** (quién la envió), **Estado** (código literal: `proposed`, `reviewed`, `approved`, etc.) y **Creada** (fecha).
+4. Para abrir el detalle de una propuesta, hacé clic en el número de su columna **ID**.
+
+(**Captura ADM-09**: pestaña **Solicitudes** de **Gestión de catálogos** con la tabla **Solicitudes de cambio**; mostrar las pestañas **Catálogos y códigos** y **Solicitudes** arriba, y la tabla con las columnas **ID** con enlace numérico, **Valoración**, **Fuente verificable**, **Actor**, **Estado** y **Creada**; pie sugerido: *«Bandeja de propuestas de catálogo: cada cambio espera dos revisiones aprobadas, una decisión con evidencia y publicación.»*; tapar correos completos del actor si son personales)
+
+### 3.6 Revisiones, decisión y publicación de una propuesta de catálogo
+
+En la ficha **Detalle de la solicitud** (abierta desde el ID en **Solicitudes**) se trabaja en este orden:
+
+1. **Doble revisión (requiere permiso `catalog.review` y grant Revisar en ese catálogo):**
+   - El formulario **Registrar revisión** aparece mientras haya menos de 2 revisiones cargadas (si ya hay 2 o más, se muestran únicamente en la tabla de **Revisiones**).
+   - En **Rol** elegí **Revisión clínica** (`clinical`) o **Revisión técnica** (`technical`). No se puede repetir el mismo rol ni la misma persona para las dos revisiones: la segunda revisión **la debe cargar otra persona** y con el otro rol.
+   - En **Resultado** elegí **Aprobado** (`approved`), **Revisado** (`reviewed`) o **Sin revisar** (`unreviewed`). Para que la propuesta avance a `reviewed` hacen falta **ambas** revisiones con resultado `approved`.
+   - Completá **Fundamento** (obligatorio) con el criterio técnico/clínico y pulsá **Guardar revisión**.
+   - Cuando las dos revisiones en estado `approved` quedan registradas, el **Estado** de la solicitud pasa a `reviewed`.
+2. **Decisión gestionada (requiere `catalog.approve`, grant Aprobar en el catálogo y no ser el autor de la propuesta):**
+   - En el bloque **Decisión gestionada** escribí la **Referencia de evidencia** (acta, resolución, ticket o documento que respalda la aprobación final; obligatorio).
+   - Pulsá **Registrar decisión**. El servidor verifica: permiso de aprobación + grant del catálogo, que no seas quien propuso (`catalog_self_approval_denied`), que estén las dos revisiones `approved` (`catalog_reviews_incomplete`) y la evidencia. Si todo es correcto, las decisiones quedan vinculadas en el bloque **Decisiones** y la propuesta pasa a `approved`. **Administrador de catálogos (`catalog_admin`) no puede hacer este paso** porque no tiene `catalog.approve`.
+3. **Publicación (requiere `catalog.publish` y grant Publicar en el catálogo):**
+   - Una vez que el estado es `approved` aparece el bloque **Publicar cambio aprobado** (no aparece antes, ni siquiera con permiso de publicación).
+   - Revisá la leyenda («La publicación aplica el cambio en la base mediante una función segura y registra la auditoría.») y pulsá **Publicar**. Recién ahí el código nuevo o la descripción modificada se aplica al catálogo publicado.
+4. **Verificación posterior:** volvé a **Catálogos y códigos**, buscá el código y comprobá que el cambio ya figura publicado (o abrí **Detalle del código** con el icono externo).
+
+(**Captura ADM-10**: bloque de revisiones de **Detalle de la solicitud** de catálogo, mostrando la tabla **Revisiones** con al menos una fila y el formulario **Registrar revisión**; mostrar las columnas de revisión (Rol, Actor, Resultado, Fundamento) y en el formulario el selector **Rol** con **Revisión clínica**, el selector **Resultado** con **Aprobado**, el campo **Fundamento** y el botón **Guardar revisión**; pie sugerido: *«Doble revisión de catálogo: revisión clínica y revisión técnica registradas por personas distintas con fundamento obligatorio.»*)
+
+(**Captura ADM-11**: sección inferior de **Detalle de la solicitud** de catálogo en estado `approved` ya decidido, mostrando la lista **Decisiones** y el bloque **Publicar cambio aprobado**; mostrar el estado `approved` en el encabezado o datos generales, la evidencia cargada en Decisiones y el botón **Publicar** dentro de **Publicar cambio aprobado**; pie sugerido: *«Decisión con evidencia ya registrada y botón Publicar habilitado únicamente porque la propuesta alcanzó el estado aprobado.»*)
 
 ---
 
-## 4. UVR (`/admin/uvr`, vistas A–G)
+## 4. UVR (menú **Gestión UVR**, pestañas A a G)
 
-Todas las vistas cuelgan de `/admin` y exigen `catalog.view` + grants. No se crean rutas `/v1` ni `/fhir` y no se publican valores no aprobados.
+Desde el menú lateral tocá **Gestión UVR** (requiere `catalog.view`). La pantalla **Gestión UVR** muestra la bajada «Valoración relativa: fuentes, revisiones y decisiones. Los valores se derivan, nunca se inventan.» y una barra de pestañas con siete vistas. En este manual se las nombra por su **letra + nombre** tal como aparecen:
 
-| Pestaña | Ruta | Contenido |
+| Referencia | Nombre exacto de la pestaña | Qué muestra |
 |---|---|---|
-| **A** | `/admin/uvr` | Valoraciones con filtros por catálogo/especialidad y cálculo de importe en presentación |
-| **B** | `/admin/uvr/catalogs` | Catálogos sobre los que se puede proponer (según elegibilidad + grants `edit_draft`) |
-| **C** | `/admin/uvr/proposals` | Bandeja y formulario de propuesta UVR |
-| **D** | `/admin/uvr/tasks` | Cola derivada del estado de solicitudes y revisiones (no tabla propia) |
-| **E** | `/admin/uvr/compare` | Comparación de valoraciones por componentes |
-| **F** | `/admin/uvr/methodologies` | Metodología, versión, fuente y estado |
-| **G** | `/admin/uvr/monetary` | Conversiones e índices geográficos (importe calculado, nunca almacenado) |
+| A | **Valoraciones** | Tabla de valoraciones con filtros y columna de publicación. Columnas: **Código**, **Código original**, **Especialidad**, **Versión**, **Vigencia**, **Componentes**, **Total UVR**, **Importe referencial**, **Estado** y **Publicación** |
+| B | **Catálogos editables** | Catálogos sobre los que podés trabajar (según elegibilidad UVR y tus grants). Columnas **Código**, **Nombre** y **Nombre corto** |
+| C | **Propuestas** | Arriba: formulario **Nueva propuesta UVR**. Abajo: tabla de propuestas enviadas |
+| D | **Tareas** | Cola derivada del estado de solicitudes y revisiones (`tasks_note`: «no crea una tabla de tareas»). Columnas **ID**, **Código**, **Tipo de solicitud**, **Revisiones pendientes**, **Actor** y **Estado** |
+| E | **Comparación** | Comparación de versiones/valoraciones por componentes; los valores son ilustrativos hasta su aprobación |
+| F | **Metodologías** | Metodología, **Etiqueta de versión**, cantidad de **Valoraciones**, **Fuente verificable** y **Estado** sobre las valoraciones registradas |
+| G | **Valores monetarios** | Bloques **Conversiones** (moneda, jurisdicción, período, fuente/estado) e **Índices geográficos** (componente e índice por jurisdicción/período). Nota: «El importe se calcula en la presentación, nunca se almacena.» |
 
-(**Captura ADM-12**: `/admin/uvr` (pestaña A) con las pestañas A–G visibles; mostrar navegación A–G, filtros de catálogo/especialidad y tabla de valoraciones con importe calculado; pie sugerido: «Panel UVR: pestañas A–G. Los importes se calculan al mostrar; la UVR no constituye por sí misma un arancel.»)
-(**Captura ADM-13**: `/admin/uvr/catalogs` (pestaña B); mostrar listado de catálogos UVR elegibles habilitados para el usuario según grants; pie sugerido: «Catálogos UVR disponibles para proponer. Si falta uno, se revisa la elegibilidad y los grants del colaborador.»)
+### 4.1 Vista general de Valoraciones (pestaña A) y Catálogos editables (pestaña B)
 
-### 4.1 Flujo para proponer una valoración UVR (pestaña C)
-Enlace directo desde la tabla de códigos: botón **«Ver UVR»* → `/admin/uvr/proposals?service_item_id={id}` (el servidor resuelve el catálogo del ítem).
+1. Al entrar en **Gestión UVR** estás en **Valoraciones** (pestaña A).
+2. Filtros disponibles: **Código** (catálogo), **Especialidad**, **Estado**, **Estado del vínculo**, **Versión**, **Código original**, **Prestación canónica**, texto de **Buscar** y la casilla **Solo pendientes de publicación**. Pulsá **Filtrar** para aplicar o **Limpiar** para volver a ver todo.
+3. En **Total UVR** ves la suma de componentes; en **Importe referencial** ves el importe estimado en la moneda de la conversión (o **Sin conversión aprobada**) con la aclaración «Estimación; no es arancel.». En **Estado** se muestra el código literal del estado de revisión (`review_status`).
+4. Tocá la pestaña **Catálogos editables** (pestaña B) para ver qué catálogos están habilitados para propuesta UVR y accesibles para tu usuario.
 
-1. **Elegir catálogo** y **buscar código** (o usar el enlace «Ver UVR»).
-2. Hacer clic en el código deseado: se cargan los **«Valores extraídos del catálogo»* (código, término preferido, estado, release, idioma, definición, criterios, vigencia). Si hace falta corregir la definición, existe el enlace **«Editar definición del código»* (requiere `catalog.edit_draft`).
-3. En **«Nuevos valores UVR»* completar:
-   - Si el modo transversal está activo: **Prestación de referencia** (vinculada al código) y **Perfil de valoración** (define qué componentes aplican y la metodología; no se carga a mano).
-   - En modo legacy: `release_id`, `version_tag`, `methodology`.
-   - `version_tag`, **Fuente verificable**, **Fecha de evaluación**, **Vigencia desde/hasta** (opcionales).
-   - Componentes: **Trabajo profesional** (`work`), **Gastos de prestación** (`practice_expense`), **Cobertura de responsabilidad profesional** (`professional_liability`); cada uno con Valor (decimal), «No aplicable», «Evidencia de ajuste negativo» y «Nota de cálculo».
-4. Pulsar **«Enviar propuesta»*.
-(**Captura ADM-14**: `/admin/uvr/proposals?catalog={code}&item={id}` → bloque «Valores extraídos del catálogo»; mostrar código, término preferido, definición, criterios clínicos, release/vigencia y enlace «Editar definición del código»; pie sugerido: «Datos tomados del catálogo antes de proponer UVR. La propuesta siempre apunta a un código existente del catálogo elegido.»)
-(**Captura ADM-15**: `/admin/uvr/proposals?catalog={code}&item={id}` → formulario «Nuevos valores UVR» (parte superior: prestación/perfil o release/metodología, fuente, fechas); mostrar selectores de Prestación de referencia y Perfil de valoración (si aplica), Fuente verificable, Fecha de evaluación y Vigencias; pie sugerido: «Selección de prestación y perfil: el perfil determina metodología y componentes aplicables.»)
-(**Captura ADM-16**: mismo formulario → «Componentes de la valoración» y botón «Enviar propuesta»; mostrar los tres componentes con Valor, casilla «No aplicable», Evidencia de ajuste negativo y Nota de cálculo; pie sugerido: «Componentes UVR: trabajo profesional, gastos de prestación y responsabilidad profesional, con evidencia y nota de cálculo.»)
+(**Captura ADM-12**: pestaña **Valoraciones** (A) de **Gestión UVR** con las siete pestañas A–G visibles arriba; mostrar la barra de pestañas, los filtros de catálogo y especialidad con **Filtrar**, y la tabla con **Componentes**, **Total UVR**, **Importe referencial** (o **Sin conversión aprobada** con la nota de estimación), **Estado** y **Publicación**; pie sugerido: *«Gestión UVR, pestaña Valoraciones: totales en UVR y estimación de importe calculada al mostrar; la UVR no constituye por sí misma un arancel.»*)
 
-### 4.2 Bandeja, revisiones, decisión y publicación UVR
-1. En la parte inferior de `/admin/uvr/proposals`, tabla de propuestas (ID, código, fuente, actor, estado, creada) → abrir `/admin/uvr/proposals/{id}`.
-2. **Revisiones** (`catalog.review` + grant `review`): roles **`clinical`** y **`economic`** (revisión clínica y económica/metodológica), actores distintos, `rationale` obligatorio, resultado `approved|reviewed|unreviewed`. Con ambas `approved` → `reviewed`.
-3. **Decisión** (`catalog.approve` + grant `approve`): `evidence_reference` obligatorio, sin autoprobación; vincula la aprobación a la valoración y pasa el estado a `approved`.
-4. **Publicación** (`catalog.publish` + grant `publish`): desde la vista A o el detalle, según la valoración aprobada. No se publican valores sin decisión aprobada.
-(**Captura ADM-17**: `/admin/uvr/proposals` → tabla «C» de propuestas UVR; mostrar iD, código, fuente verificable, actor solicitante, estado (`proposed`/`reviewed`/`approved`) y fecha; pie sugerido: «Bandeja de propuestas UVR. Cada propuesta queda trazada a su fuente y solicitante.»)
-(**Captura ADM-18**: `/admin/uvr/proposals/{id}` → «Detalle de propuesta UVR», revisiones y decisión; mostrar cambio propuesto, tabla de revisiones (clínica / económica y metodológica), formulario «Registrar revisión», «Decisión gestionada» con «Referencia de evidencia»; pie sugerido: «Revisión clínica y económico-metodológica, decisión con evidencia y publicación posterior de la valoración UVR.»)
+(**Captura ADM-13**: pestaña **Catálogos editables** (B) de **Gestión UVR**; mostrar el encabezado **Catálogos editables**, la nota explicativa de que la propuesta UVR aplica a prestaciones valorables vinculadas sin crear catálogos nuevos, y la tabla con las columnas **Código**, **Nombre** y **Nombre corto**; pie sugerido: *«Catálogos UVR disponibles para el colaborador según elegibilidad de valoración y permisos por catálogo asignados.»*)
 
-### 4.3 Vistas de consulta (D–E–F–G)
+### 4.2 Flujo para proponer una valoración UVR (pestaña C: Propuestas)
 
-(**Captura ADM-19**: `/admin/uvr/tasks` (D) y `/admin/uvr/compare` (E); mostrar cola de tareas pendientes derivada del estado de solicitudes; comparación de valoraciones por componentes; pie sugerido: «Seguimiento de tareas pendientes y comparación de valoraciones antes de aprobar.»)
-(**Captura ADM-20**: `/admin/uvr/methodologies` (F) y `/admin/uvr/monetary` (G); mostrar metodología/versión/fuente/estado; conversiones e índices geográficos; pie sugerido: «Metodologías y conversiones monetarias. El importe se calcula en la presentación, nunca se almacena como valor publicado.»)
+Hay dos caminos narrativos equivalentes para llegar al formulario:
+
+- **Desde un código del catálogo:** en **Gestión de catálogos** → **Catálogos y códigos**, pulsá **Ver UVR** en la fila del código. El sistema abre **Gestión UVR → Propuestas** con ese ítem ya seleccionado (el servidor resuelve el catálogo dueño del ítem).
+- **Directo desde UVR:** en **Gestión UVR** tocá la pestaña **Propuestas**, y en **Nueva propuesta UVR** elegí el catálogo y buscá el código; después **hacé clic en el código** de la lista de resultados para seleccionarlo. El mensaje «Elegí un código del listado para proponer su valoración UVR.» te indica que falta ese clic.
+
+Una vez seleccionado el código:
+
+1. **Revisar «Valores extraídos del catálogo»:** muestra los datos actuales del ítem (código, término preferido, estado, release, idioma, definición, criterios clínicos y vigencia) tomados del catálogo. La propuesta UVR siempre apunta a un código existente: nunca crea un código nuevo.
+2. Si la definición está desactualizada, podés pulsar el enlace **Editar definición del código** (visible solo con `catalog.edit_draft` y grant correspondiente), que abre la propuesta de edición de catálogo (§3.4). **Orden recomendado:** si cambia mucho el texto clínico de la prestación, resolvé primero esa propuesta de catálogo para no valorar sobre una definición que va a quedar vieja.
+3. **Completar «Nuevos valores UVR»** (requiere permiso `catalog.propose` y grant **Proponer** en el catálogo):
+   - **Prestación de referencia:** prestación profesional valorable vinculada a ese código. Si aparece el aviso «No hay prestaciones valorables vinculadas a este código. Vincule una prestación antes de proponer UVR.», **no sigas**: hay que resolver antes el vínculo con la prestación (nunca por similitud de texto).
+   - **Perfil de valoración:** define qué componentes aplican y bajo qué metodología se valora. Texto aclaratorio en pantalla: «La metodología se toma del perfil elegido. No se carga a mano.» Solo se muestran los componentes aplicables del perfil elegido. (En casos legacy sin modo transversal, el formulario muestra **Release** y **Metodología** en lugar de prestación/perfil.)
+   - **Etiqueta de versión:** identifica la versión de la valoración.
+   - **Fuente verificable** (**obligatoria**): norma, estudio, documento metodológico o resolución que respalda los valores propuestos.
+   - **Fecha de evaluación**, **Vigencia desde** y **Vigencia hasta** (opcionales según el formulario).
+4. **Componentes de la valoración** (cada uno se muestra solo si aplica al perfil elegido):
+   - **Trabajo profesional**, **Gastos de prestación** y **Responsabilidad profesional**.
+   - Para cada componente visible completá **Valor** (acepta punto o coma decimal: `1.5` o `1,5`, y miles tipo `1.234,56`). Si corresponde un ajuste negativo, es obligatorio justificarlo en **Evidencia de ajuste negativo** y explicarlo en **Nota de cálculo**; si el componente no corresponde valorarlo, marcá **No aplicable** según las reglas del perfil.
+5. Pulsá **Enviar propuesta**. La valoración queda registrada como propuesta pendiente de revisión (estado inicial `proposed`), **no** se publica.
+
+(**Captura ADM-14**: pestaña **Propuestas** de **Gestión UVR** con un código ya elegido, enfocada en el bloque **Valores extraídos del catálogo**; mostrar el bloque con el código, término preferido, definición, criterios clínicos y vigencia del ítem, y el enlace **Editar definición del código** si está habilitado para el usuario; pie sugerido: *«Valores extraídos del catálogo antes de proponer UVR: la valoración siempre referencia un código existente del catálogo elegido.»*)
+
+(**Captura ADM-15**: bloque **Nuevos valores UVR** de la pestaña **Propuestas** en **Gestión UVR**, encuadre de la parte superior del formulario; mostrar los selectores **Prestación de referencia** y **Perfil de valoración** con la aclaración de que la metodología se toma del perfil, **Etiqueta de versión**, **Fuente verificable**, **Fecha de evaluación** y vigencias; pie sugerido: *«Nueva valoración UVR: selección de prestación de referencia y perfil, que determina metodología y componentes aplicables.»*)
+
+(**Captura ADM-16**: misma pantalla de **Propuestas** en **Gestión UVR**, encuadre de la parte inferior del formulario **Nuevos valores UVR** centrado en los componentes y el envío; mostrar los bloques de **Trabajo profesional**, **Gastos de prestación** y **Responsabilidad profesional** que aplique el perfil, con **Valor**, casilla **No aplicable**, **Evidencia de ajuste negativo**, **Nota de cálculo** y el botón **Enviar propuesta**; pie sugerido: *«Componentes de la valoración UVR: trabajo profesional, gastos de prestación y responsabilidad profesional con valor y justificación.»*)
+
+### 4.3 Bandeja, doble revisión, decisión y publicación UVR
+
+1. **Bandeja de propuestas:** en la pestaña **Propuestas** (C) de **Gestión UVR**, bajá debajo del formulario hasta la tabla de propuestas. Columnas: **ID**, **Código**, **Fuente verificable**, **Actor**, **Estado** y **Creada**. El estado se muestra en código literal (`proposed` al crearse, `reviewed` con ambas revisiones aprobadas, `approved` tras la decisión). Hacé clic en el número de la columna **ID** para abrir **Detalle de propuesta UVR**.
+
+(**Captura ADM-17**: tabla inferior de propuestas UVR en la pestaña **Propuestas** (C) de **Gestión UVR**, con al menos una propuesta en estado `proposed` y otra en `reviewed` o `approved`; mostrar las columnas **ID** (con su enlace), **Código**, **Fuente verificable**, **Actor**, **Estado** y **Creada**; pie sugerido: *«Bandeja de propuestas UVR: cada solicitud queda trazada a su código, fuente verificable, autor y estado de revisión.»*; tapar correos personales del actor si corresponde)
+
+2. **Doble revisión (en Detalle de propuesta UVR; requiere `catalog.review` y grant Revisar del catálogo):**
+   - Sección **Cambio propuesto**: revisá los valores y componentes propuestos antes de opinar.
+   - Tabla de **Revisiones** (columnas **Rol**, **Actor**, **Resultado**, **Fundamento**): muestra lo ya registrado.
+   - Formulario **Registrar revisión** (visible mientras haya menos de 2 revisiones): en **Rol** elegí **Revisión clínica** (`clinical`) o **Revisión económica y metodológica** (`economic`). Son dos personas y dos roles **distintos** (no se admite repetir persona ni rol). En **Resultado** elegí **Aprobado**, **Revisado** o **Sin revisar**. En **Fundamento** escribí el sustento (obligatorio). Pulsá **Guardar revisión**.
+   - Cuando las dos revisiones en `approved` están cargadas, la propuesta pasa a `reviewed`.
+
+3. **Decisión gestionada (requiere `catalog.approve` y grant Aprobar del catálogo; nunca la aprueba quien propuso):**
+   - Más abajo en **Detalle de propuesta UVR**, mientras la propuesta no esté en `approved`, aparece el bloque **Decisión gestionada** con el campo **Referencia de evidencia** y el botón **Registrar decisión**. (Ojo: el formulario se ve antes de completar las dos revisiones, pero el servidor exige ambas revisiones `approved`; si faltan devuelve error de revisiones incompletas.)
+   - Cargá la **Referencia de evidencia** (acta, comité, documento aprobado) y pulsá **Registrar decisión**. El sistema verifica las dos revisiones `approved`, la ausencia de autoprobación y la evidencia, crea los registros en **Decisiones** y pasa la propuesta a `approved`.
+
+(**Captura ADM-18**: pantalla **Detalle de propuesta UVR** abierta desde el ID en la pestaña **Propuestas**; mostrar el título **Detalle de propuesta UVR**, la sección **Cambio propuesto**, la tabla de **Revisiones** y el formulario **Registrar revisión** con **Rol** desplegado mostrando **Revisión clínica** y **Revisión económica y metodológica**, **Resultado**, **Fundamento** y botón **Guardar revisión**; pie sugerido: *«Doble revisión de una propuesta UVR: revisión clínica y revisión económica y metodológica por actores distintos, con fundamento.»*)
+
+4. **Publicación de la valoración UVR (desde la pestaña A, no desde el detalle de propuesta):**
+   - El botón **Publicar** de una valoración **no está en la ficha de la propuesta**, sino en la tabla de la **pestaña Valoraciones (A)**, dentro de la columna **Publicación**.
+   - Volvé a la pestaña **Valoraciones (A)** y marcá la casilla **Solo pendientes de publicación** (y elegí el **Código** del catálogo si querés acotar) → pulsá **Filtrar**. Eso facilita encontrar las valoraciones en estado `approved` que todavía no fueron publicadas.
+   - En la fila de la valoración aprobada, en la columna **Publicación**, pulsá **Publicar** (requiere `catalog.publish` y grant Publicar en ese catálogo). Tras publicar, la columna muestra la fecha de publicación y el estado pasa a publicado.
+
+### 4.4 Vistas de consulta y control (pestañas D, E, F y G)
+
+Son pantallas de consulta para organizar el trabajo y verificar consistencia antes de revisar o aprobar; no reemplazan las acciones de propuesta/decisión/publicación:
+
+- **Tareas (D):** muestra la cola de solicitudes de UVR pendientes de revisión, calculada directamente a partir del estado de las solicitudes y de sus revisiones cargadas (no existe una tabla de tareas separada que alguien tenga que «marcar como hecha»: a medida que se cargan las revisiones faltantes, la tarea se actualiza o deja de estar pendiente). Columnas: **ID**, **Código**, **Tipo de solicitud**, **Revisiones pendientes**, **Actor** y **Estado**.
+- **Comparación (E):** permite contrastar dos o más valoraciones y ver sus componentes lado a lado (`compare_note`: «Compare versiones usando los componentes derivados; los valores son ilustrativos hasta su aprobación.»; si hay menos de dos valoraciones seleccionadas indica «Se necesitan al menos dos valoraciones para comparar.»). Útil para detectar saltos bruscos entre versiones antes de aprobar.
+- **Metodologías (F):** lista qué metodologías, versiones y fuentes respaldan las valoraciones registradas, y su estado.
+- **Valores monetarios (G):** muestra las **Conversiones** (valor monetario de la UVR por moneda, jurisdicción y período, con fuente y estado de revisión) y los **Índices geográficos** por componente. Los importes referenciales de la pestaña A se calculan a partir de estos valores aprobados en el momento de mostrarse, nunca se guardan como importe fijo publicado.
+
+(**Captura ADM-19**: pestaña **Tareas** (D) de **Gestión UVR** con la cola visible; mostrar la barra de pestañas con **Tareas** activa, el título **Tareas**, la nota aclaratoria de cola derivada del estado de solicitudes y revisiones, y la tabla con las columnas **ID**, **Código**, **Tipo de solicitud**, **Revisiones pendientes**, **Actor** y **Estado**; pie sugerido: *«Pestaña Tareas de UVR: seguimiento de revisiones pendientes derivado del estado de las propuestas, sin tabla de tareas manual.»*)
+
+(**Captura ADM-20**: pestaña **Metodologías** (F) de **Gestión UVR**; mostrar la barra de pestañas con **Metodologías** activa, el título **Metodologías**, su texto explicativo y la tabla con las columnas **Metodología**, **Etiqueta de versión**, **Valoraciones**, **Fuente verificable** y **Estado**; pie sugerido: *«Pestaña Metodologías de UVR: metodologías, versiones y fuentes aplicadas a las valoraciones registradas; los importes monetarios se calculan al mostrar.»*)
+
+> Para capturar también la pestaña **Valores monetarios (G)** como material complementario interno, usá el mismo formato entrando a esa pestaña desde la barra de navegación de **Gestión UVR**; no mezcles dos pestañas en una misma imagen.
 
 ---
 
-## 5. Auditoría
+## 5. Auditoría del panel (menú **Auditoría de acceso**)
 
-Ruta: `/admin/audit` (`audit.view`). Registra acciones como `catalog_change_proposed`, `catalog_review_recorded`, `catalog_decision_recorded`, `uvr_valuation_proposed`, `uvr_review_clinical_recorded`, `uvr_review_economic_recorded`, `uvr_decision_recorded`, `uvr_published`, invitaciones y grants.
-(**Captura ADM-21**: `/admin/audit`; mostrar traza de acciones con actor, tipo de entidad, entidad y estado posterior; pie sugerido: «Auditoría de gobernanza: cada propuesta, revisión, decisión y publicación queda registrada con actor.»)
+1. En el menú lateral del panel general (volvé con **Panel de administración** si estás en Operaciones) tocá **Auditoría de acceso** (requiere permiso `audit.view`; lo tienen `superadmin`, `catalog_admin`, `reviewer`, `publisher` y `auditor`).
+2. La pantalla se titula **Auditoría de acceso** con la leyenda «Registro append-only de autenticación y eventos de seguridad.» (es un registro de solo agregar: nadie edita ni borra líneas desde la interfaz).
+3. Columnas: **Fecha**, **Actor**, **Acción** y **Detalle**.
+4. Eventos que podés reconocer en la columna **Acción** y su detalle asociado: `catalog_change_proposed`, `catalog_review_recorded`, `catalog_decision_recorded`, publicación de catálogo, `uvr_valuation_proposed`, `uvr_review_clinical_recorded`, `uvr_review_economic_recorded`, `uvr_decision_recorded`, publicación UVR, además de invitaciones creadas/reenviadas/revocadas, aceptaciones y cambios de permisos por catálogo. En **Detalle** se ven datos de contexto como el tipo e identificador de la entidad y el estado posterior registrado.
+
+(**Captura ADM-21**: pantalla **Auditoría de acceso** abierta desde el menú lateral del panel interno; mostrar el título **Auditoría de acceso**, la leyenda de registro append-only y la tabla con las columnas **Fecha**, **Actor**, **Acción** y **Detalle** con eventos de gobernanza de catálogo o UVR; pie sugerido: *«Auditoría de acceso del panel: cada propuesta, revisión, decisión, publicación y cambio de permisos queda registrado con su actor y fecha.»*; tapar correos personales en Actor/Detalle)
 
 ---
 
 ## 6. Solución de problemas frecuentes
 
-| Síntoma | Causa probable | Acción |
+| Síntoma | Causa probable | Cómo resolverlo desde la interfaz o con soporte interno |
 |---|---|---|
-| No aparece un catálogo en los selectores | Falta `os_admin.catalog_grant` para ese catálogo u operación | Revisar grants de la membresía (`/admin/grants/{id}`); ver §2.3 |
-| No aparece `kinesiologia` / `nn-pmo` en UVR | Elegibilidad o grants no cargados | Verificar `os_uvr_eligible_catalog` y grants (`docs/audit/implementacion-uvr-multicatalogo.md` §7b) |
-| «No se puede aprobar la propia propuesta» | Separación de funciones (`Rbac::canApprove`) | Otra persona con `catalog.approve` + grant `approve` debe decidir |
-| «Revisiones incompletas» | Faltan las 2 revisiones aprobadas o se repitió rol/actor | Registrar `clinical` + `technical` (catálogo) o `clinical` + `economic` (UVR) con actores distintos |
-| «No hay prestaciones valorables vinculadas» en UVR | El código no tiene prestación vinculada en modo transversal | Vincular la prestación antes de proponer UVR; no usar similitud de texto |
-| «Fuente verificable / evidencia requerida» | Campo obligatorio vacío | Completar `source_reference` en propuesta y `evidence_reference` en decisión |
-| Botón «Publicar» no aparece | La propuesta aún no está `approved` o falta grant `publish` | Completar revisiones + decisión y verificar grants |
+| No aparece un catálogo en **Elegir catálogo** | Falta grant **Ver** para tu usuario en ese catálogo o en el contexto activo equivocado | Verificá primero el desplegable de contexto en la barra superior (botón **Cambiar**); si sigue sin aparecer, pedí al responsable (`admin.grants.manage`) que ajuste los grants en **Organizaciones → detalle de la organización → Permisos de este colaborador** |
+| No aparece `kinesiologia` o `nn-pmo` en los selectores de UVR | Falta grant de propuesta/edición para ese catálogo o elegibilidad no habilitada | Confirmá con el administrador los grants de la membresía y la elegibilidad UVR del catálogo |
+| Puedo entrar a **Invitaciones** o **Organizaciones** pero al guardar falla el permiso | Tu rol no tiene `admin.invites.manage`, `admin.orgs.manage`, `admin.memberships.manage` o `admin.grants.manage` | Por defecto esas gestiones son del **Superadministrador**: pedile a un superadmin que haga el alta/ajuste o que revise el permiso asignado a tu rol en la base |
+| «No se puede aprobar la propia propuesta» al pulsar **Registrar decisión** | Separación de funciones (`Rbac::canApprove`): intentaste decidir una propuesta que enviaste vos | Pedí a otra persona con `catalog.approve` y grant Aprobar del catálogo que registre la decisión con evidencia |
+| El usuario `catalog_admin` ve el formulario de decisión pero el servidor lo rechaza | El rol **Administrador de catálogos** no tiene `catalog.approve` | Que registre la decisión un `reviewer` con grant Aprobar (si no es el proponente) o un `superadmin` |
+| «Revisiones incompletas» al registrar la decisión | Faltan dos revisiones con resultado **Aprobado** (`approved`), o una fue «Revisado»/«Sin revisar», o no se cargaron | Verificá en la tabla de revisiones que haya exactamente las dos filas esperadas (clínica + técnica para catálogo; clínica + económica para UVR) y ambas en `approved`. Las revisiones no se editan ni borran desde la interfaz: coordinar con administración |
+| «Actor ya registrado» / «Rol ya revisado» al guardar una segunda revisión | La misma persona intentó cargar las dos revisiones, o se eligió dos veces el mismo rol de revisión | Que una segunda persona distinta registre el otro rol de revisión |
+| «No hay prestaciones valorables vinculadas a este código» al proponer UVR | El código no tiene prestación profesional valorable vinculada en modo transversal | Gestionar primero la vinculación de la prestación por el circuito interno correspondiente; no elegir una prestación por parecido de nombre |
+| «Fuente verificable / evidencia requerida» | Campo obligatorio vacío | Completar **Fuente verificable** en la propuesta (`Fuente verificable`) y **Referencia de evidencia** en la decisión |
+| El botón **Publicar** no aparece en catálogo | La propuesta todavía no está en estado `approved`, o te falta `catalog.publish` + grant Publicar | Confirmá que ya se registró **Registrar decisión** (no basta con `reviewed`) y revisá tus grants de publicación |
+| El botón **Publicar** no aparece en la ficha de propuesta UVR | La publicación UVR se hace en **otra pantalla**: pestaña **Valoraciones (A)** | Ir a **Gestión UVR → Valoraciones**, marcar **Solo pendientes de publicación** y pulsar **Publicar** en la fila (si tenés permiso y grant de publicación) |
 
 ---
 
-## 7. Checklist para el colaborador
+## 7. Checklist para el colaborador antes de cerrar su tarea
 
-- [ ] Ingresé a `/admin` con mi usuario y verifiqué mis grants de catálogo.
-- [ ] Identifiqué el catálogo y el código correcto (sin crear equivalencias por texto similar).
-- [ ] Completé `source_reference` verificable.
-- [ ] Para descripciones: revisé término preferido, definición, criterios clínicos, idioma, release y vigencia.
-- [ ] Para UVR: verifiqué prestación vinculada, perfil y los tres componentes con evidencia/nota.
-- [ ] La propuesta fue revisada por dos roles distintos y dos actores distintos.
-- [ ] Otra persona registró la decisión con `evidence_reference`.
-- [ ] Solo después se publicó y se verificó el resultado en `/admin/catalogs` o `/admin/uvr`.
-- [ ] Las capturas del manual no exponen secretos ni datos personales reales.
+- [ ] Ingresé al panel desde `https://med.origen.ar` con el botón **Gestión** e inicié sesión con mi cuenta, y verifiqué que el contexto activo (barra superior) sea el correcto.
+- [ ] Identifiqué el catálogo y el código correctos sin crear equivalencias por similitud de texto, y verifiqué mis permisos y grants por catálogo.
+- [ ] Completé una **Fuente verificable** real y trazable (documento, norma o enlace público verificable).
+- [ ] Si propuse cambios de descripción: revisé término preferido, definición, criterios clínicos, idioma, release y vigencia, completando **solo** lo que quería cambiar.
+- [ ] Si propuse UVR: confirmé que el código tiene **Prestación de referencia** vinculada, elegí el **Perfil de valoración** adecuado (sin cargar metodología a mano) y completé los componentes aplicables con valor y evidencia/nota cuando hubo ajustes negativos.
+- [ ] La propuesta fue revisada por **dos personas distintas**, con los **dos roles de revisión** correspondientes (clínica + técnica en catálogo; clínica + económica y metodológica en UVR), ambas con resultado `approved` y fundamento.
+- [ ] Una persona **distinta del proponente** y con `catalog.approve` registró la **Decisión gestionada** con **Referencia de evidencia** (propuesta en estado `approved`).
+- [ ] La publicación se hizo desde el lugar correcto: botón **Publicar** en **Publicar cambio aprobado** para catálogo, o en la columna **Publicación** de la pestaña **Valoraciones (A)** para UVR.
+- [ ] Verifiqué en **Catálogos y códigos** o en **Valoraciones** que el cambio quedó publicado, y que en **Auditoría de acceso** figuran los eventos.
+- [ ] Las capturas incluidas en documentación no exponen contraseñas, tokens, claves ni datos personales reales.
