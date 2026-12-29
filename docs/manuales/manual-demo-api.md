@@ -9,7 +9,7 @@
 
 ## 1. Qué hace (y qué no hace) una solicitud demo
 
-Al entrar al inicio de `https://med.origen.ar`, tocar **Servicios** en la barra superior y elegir el producto **API Demo (10 días)** (`API-DEMO-10D`) en el formulario:
+Desde el inicio de `https://med.origen.ar`, tocar **Servicios** en la barra superior y agregar el producto **`API-DEMO-10D`** (10 días) desde el formulario **Solicitud de Servicios**:
 
 1. Se emite **en el acto** una clave `org_demo_...` que queda registrada en la base de la API con su vencimiento y límites (`rate_limit_per_second`, `daily_limit`, `expires_at`, `is_active`).
 2. Se registra la solicitud con una referencia `SR-...` en el registro de solicitudes públicas.
@@ -25,13 +25,13 @@ Requisitos de habilitación: `API_TRIAL_ENABLED=true` y `API_TRIAL_PRODUCT_KEY=A
 ## 2. Paso a paso para el solicitante
 
 ### 2.1 Llegar al formulario y completarlo
-1. Abrir el navegador en `https://med.origen.ar`.
-2. En la barra de navegación superior, tocar **Servicios** (o el botón/enlace de solicitud de acceso que aparezca en la página de inicio).
-3. En el catálogo del formulario seleccionar **API Demo (10 días)** (`API-DEMO-10D`).
-4. Completar Organización, Nombre y apellido, Correo institucional, País, identificador fiscal (opcional), comentarios y aceptación de condiciones.
+1. Abrir el navegador en el inicio de `https://med.origen.ar`.
+2. En la barra de navegación superior, tocar **Servicios** (o el botón/enlace de solicitud de acceso que aparezca en la página de inicio): se abre la página **Solicitud de Servicios**.
+3. En el bloque **Servicios disponibles** buscar la tarjeta cuyo título es **`API-DEMO-10D`**, dejar la **Cantidad** en `1` y pulsar el botón **Agregar** de esa tarjeta. El producto queda incluido en **Tu selección de servicios**.
+4. En el bloque **Datos de tu organización** completar **Organización** *, **Nombre y apellido** *, **Correo institucional** *, **País** (opcional), **Identificador fiscal (opcional)** y **Comentarios** (opcional), y marcar la casilla «Acepto que Origen Salud me contacte para evaluar esta solicitud.».
 5. Presionar el botón **Enviar solicitud**.
 
-(**Captura DEMO-01**: formulario de Solicitud de Servicios abierto desde `https://med.origen.ar` tocando «Servicios»; mostrar `API-DEMO-10D` seleccionado, resumen de selección y formulario de datos; pie sugerido: *«Solicitud pública de demo API: 10 días, una clave por correo electrónico, sin cuenta ni revisión humana.»*; ocultar datos reales)
+(**Captura DEMO-01**: formulario **Solicitud de Servicios** abierto desde `https://med.origen.ar` tocando **Servicios**, con la tarjeta `API-DEMO-10D` y su botón **Agregar** junto al bloque **Tu selección de servicios**; pie sugerido: *«Solicitud pública de demo API: 10 días, una clave por correo electrónico, sin cuenta ni revisión humana.»*; ocultar datos reales)
 
 ### 2.2 Confirmación en pantalla
 Tras presionar **Enviar solicitud**, la misma página muestra el aviso **«Acceso API Demo activado»**, el texto «Te enviamos un único correo con tu clave de acceso de prueba por 10 días...» y el número de referencia `SR-...`. La clave **no** se muestra en pantalla: llega por correo.
@@ -78,7 +78,7 @@ curl -H "X-API-Key: org_demo_XXXX..." "https://api.origen.ar/v1/search?q=diabete
 
 Si no se envían `limit` o `count`, la API de prueba los fija automáticamente en 10. La clave se valida en cada solicitud contra el registro de demos.
 
-(**Captura DEMO-05**: salida de `curl` o Postman contra `https://api.origen.ar` con encabezado `X-API-Key` enmascarada: una respuesta `200` y los errores `403 trial_expired`, `429 rate_limit_exceeded` y `403 trial_limit_exceeded`; pie sugerido: *«Validación de la clave demo: vigencia de 10 días, 1 consulta por segundo, 100 por día y tope de resultados y paginación.»*; ocultar clave real)
+(**Captura DEMO-05**: una sola corrida de `curl` o Postman contra `https://api.origen.ar/v1/search?q=diabetes&limit=10` con el encabezado `X-API-Key` enmascarado y la respuesta `200` con resultados; pie sugerido: *«Consulta válida con la clave demo vigente: los errores de vencimiento, velocidad, resultados y paginación se explican en la tabla anterior.»*; ocultar siempre la clave real)
 
 ---
 

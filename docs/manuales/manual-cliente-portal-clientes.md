@@ -24,8 +24,8 @@
 ### 1.2 Iniciar sesión
 
 1. Entrá al inicio de `https://med.origen.ar` y tocá el botón de arriba a la derecha **Portal Cliente**.
-2. Se abre el Portal de clientes. Si todavía no iniciaste sesión, vas a ver directamente la pantalla **Ingresar al portal de clientes**; si ya entraste a alguna vista pública del portal sin sesión, tocá el enlace **Iniciar sesión** de la barra superior.
-3. Completá **Correo electrónico** y **Contraseña** y pulsá el botón **Ingresar** (no «Iniciar sesión»: ese es el nombre del enlace de la barra; el botón del formulario dice **Ingresar**). Hay límite de intentos: si fallan, se muestra un mensaje de error genérico.
+2. Se abre el Portal de clientes. Si todavía no iniciaste sesión, vas a ver directamente la pantalla **Ingresar al portal de clientes**; si ya entraste a alguna vista pública del portal sin sesión, tocá el botón/enlace **Iniciar sesión** de arriba a la derecha (en pantallas chicas está dentro del menú desplegable).
+3. Completá **Correo electrónico** y **Contraseña** y pulsá el botón **Ingresar** (en la pantalla de login el botón dice **Ingresar**; **Iniciar sesión** es el enlace del encabezado que te lleva hasta esa pantalla). Hay límite de intentos: si fallan, se muestra un mensaje de error genérico.
 4. Si olvidaste la contraseña, tocá el enlace **Olvidé mi contraseña** debajo del formulario (§1.3).
 
 (**Captura CLI-02**: pantalla **Ingresar al portal de clientes** del Portal de clientes; mostrar el título, los campos **Correo electrónico** y **Contraseña** con la contraseña vacía, el botón **Ingresar**, el enlace **Olvidé mi contraseña** y la URL visible del navegador; pie sugerido: *«Pantalla de acceso al Portal de clientes de Origen Salud.»*)
@@ -41,7 +41,7 @@
 
 ### 1.4 Cerrar sesión
 
-- En el menú lateral izquierdo del Portal de clientes, al final de las opciones, tocá **Cerrar sesión** (en pantallas chicas está dentro del menú desplegable del ícono de tres líneas). Cierra la sesión del portal y vuelve a la vista pública del portal.
+- En el encabezado superior derecho del Portal de clientes tocá el botón **Cerrar sesión** (en pantallas chicas está dentro del menú desplegable del ícono de tres líneas). Cierra la sesión del portal y vuelve a la vista pública del portal.
 
 ---
 
@@ -76,8 +76,8 @@ Requiere permiso de lectura de miembros (`member.read`, presente en `organizatio
    - Elegí en el selector **Rol** una de las opciones asignables: `organization_admin` (**Administrador de organización**), `technical_admin` (**Administrador técnico**), `developer` (**Desarrollador**) o `viewer` (**Observador**).
    - Pulsá el botón **Invitar miembro**. La invitación queda registrada y se envía el correo al invitado.
 4. Para **cambiar el rol** de un miembro (con `member.update`): en su fila elegí el nuevo rol en el selector y pulsá **Guardar rol**.
-5. Para **revocar el acceso** de un miembro (con `member.revoke`): pulsá **Revocar** en su fila. Por protección del sistema no podés cambiar el rol ni revocar al responsable principal (`organization_owner`, que aparece en la tabla con la etiqueta **Owner de organización**), ni actuar sobre vos mismo desde esas acciones.
-6. La tabla **Invitaciones** (columnas **Correo electrónico**, **Rol**, **Estado**, **Vence**) muestra las invitaciones enviadas y su estado, pero **no tiene botón de reenvío** en esta pantalla: si venció o falló el envío, volvé a invitar con el formulario **Invitar miembro** según lo permita el sistema, o contactá a soporte.
+5. Para **revocar el acceso** de un miembro (con `member.revoke`): pulsá **Revocar** en su fila. Por protección del sistema no podés cambiar el rol ni revocar al responsable principal (el badge de **Rol** muestra el código `organization_owner` literalmente), ni actuar sobre vos mismo desde esas acciones.
+6. La tabla **Invitaciones** (columnas **Correo electrónico**, **Rol**, **Estado**, **Vencimiento**) muestra las invitaciones enviadas y su estado, pero **no tiene botón de reenvío** en esta pantalla: si venció o falló el envío, volvé a invitar con el formulario **Invitar miembro** según lo permita el sistema, o contactá a soporte.
 
 **Qué puede hacer cada rol estándar en la práctica (resumen útil):**
 

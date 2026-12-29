@@ -186,7 +186,7 @@ Quien no tenga `member.invite` (por ejemplo `technical_admin`, `developer` o `vi
 | «No se puede habilitar: el pago confirmado todavía no fue verificado.» al pulsar **Habilitar** | Portal de clientes → **Mis servicios** → tarjeta **Verificar pago confirmado** | Confirmar primero el cobro en Invoice Ninja y ejecutar **Registrar verificación** con el ID de contrato correcto; después volver a **Habilitar** |
 | Aprobé en Operaciones y el cliente dice que no tiene acceso | Portal de clientes → **Mis servicios** (como cliente, estado **Aprobada**) y luego el bloque del operador | Es normal: `approved` es solo la aprobación comercial. Faltan los pasos 7 a 9 (vínculo/contrato, verificación de pago y habilitación) |
 | No aparece la organización en **Operaciones → Comercial** | Verificar tabla **Organizaciones técnicas** en **Comercial** | Falta el aprovisionamiento en la base `os_customer` (paso 2 de §1); recordar que no se crea desde **Organizaciones** del panel general |
-| No aparece **Credenciales API** en el menú del cliente | Menú lateral del Portal de clientes | La cuenta del cliente tiene rol owner/admin/viewer y no `credential.read`. Entrar con el usuario de rol **Administrador técnico** de esa organización |
+| No aparece **Credenciales API** en el menú del cliente | Menú lateral del Portal de clientes | La cuenta del cliente tiene un rol sin `credential.read` (por ejemplo `organization_owner`, `organization_admin` o `viewer`). Entrar con el usuario de rol **Administrador técnico** de esa organización |
 | La clave demo no funciona | Correo de acceso del solicitante y panel de facturación/operación interna según corresponda | La demo dura 10 días y se emite una sola vez por email; al vencer devuelve `403 trial_expired` |
 
 ---

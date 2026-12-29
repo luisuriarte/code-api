@@ -57,7 +57,7 @@ manual_context($locale, $capturesDir);
 
 /**
  * Valida un archivo de captura por prefijo de manual (CLI/DEMO públicos;
- * ADM/OPS/PADM/COB internos). Devuelve null si el nombre no es permitido.
+ * ADM/OPS/PADM/COB/SIT internos). Devuelve null si el nombre no es permitido.
  *
  * @return array{internal: bool}|null
  */
@@ -176,8 +176,8 @@ $manuals = [
     [
         'slug' => 'colaboradores-codigos-descripciones-uvr-admin',
         'file' => 'manual-colaboradores-codigos-descripciones-uvr-admin.md',
-        'title' => 'Colaboradores — códigos, descripciones y UVR (Administración)',
-        'summary' => 'Gestión gobernada de catálogos y valoraciones UVR desde el área de Administración.',
+        'title' => 'Colaboradores — códigos, descripciones y UVR (Gestión)',
+        'summary' => 'Gestión gobernada de catálogos y valoraciones UVR desde el panel interno de Gestión.',
         'internal' => true,
         'group' => 'internal',
     ],
@@ -192,8 +192,8 @@ $manuals = [
     [
         'slug' => 'administrador-portal-clientes',
         'file' => 'manual-administrador-portal-clientes.md',
-        'title' => 'Administrador — registro interno de portal-clientes',
-        'summary' => 'Organizaciones, miembros/roles, contratos, verificación de pago, entitlements y vencimientos.',
+        'title' => 'Administrador — Portal de clientes',
+        'summary' => 'Organizaciones, miembros/roles, contratos, verificación de pago, habilitaciones y vencimientos.',
         'internal' => true,
         'group' => 'internal',
     ],
@@ -209,7 +209,7 @@ $manuals = [
         'slug' => 'administrativo-sitio',
         'file' => 'manual-administrativo-sitio.md',
         'title' => 'Administrativo — pasos y pantallas por caso',
-        'summary' => 'Mapa de URLs y procedimiento paso a paso para altas de clientes, colaboradores, vínculos, cobros, habilitaciones y demo API.',
+        'summary' => 'Guía paso a paso por menús y botones del sitio para altas de clientes, colaboradores, vínculos, cobros, habilitaciones y demo API.',
         'internal' => true,
         'group' => 'internal',
     ],
