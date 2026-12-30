@@ -25,6 +25,56 @@ nav:
     search: "Buscar"
     access_api: "Solicitação de acesso à API"
 
+manuals:
+    meta:
+        title: "Manuais operacionais"
+        description: "Manuais operacionais da Origen Salud: cliente, colaboradores, operações, administração, faturamento e demo da API."
+    lead: "Guias passo a passo com as capturas de tela indicadas entre parênteses em cada procedimento. Cada manual pode ser impresso ou salvo em PDF pelo botão superior."
+    sidebar:
+        label: "Índice de manuais"
+        title: "Índice de manuais"
+        all: "Todos os manuais"
+        public: "Públicos"
+        internal: "Internos (sessão de Administração)"
+        note: "Para exportar em PDF: use o botão «Imprimir / Salvar como PDF» do navegador."
+    breadcrumb:
+        label: "Trilha de navegação"
+        home: "Início"
+        manuals: "Manuais"
+    print: "Imprimir / Salvar como PDF"
+    tag:
+        public: "Público"
+        internal: "Interno"
+    not_found:
+        title: "Manual não encontrado"
+        before: "Volte ao"
+        link: "índice de manuais"
+        after: "."
+    unavailable:
+        title: "Manual indisponível"
+    items:
+        cliente-portal-clientes:
+            title: "Cliente — Portal do cliente"
+            summary: "Convite, entrada e recuperação de senha, organização, membros, credenciais de API, solicitações de serviços, faturamento e suporte."
+        demo-api:
+            title: "Demo da API"
+            summary: "Solicitação de chave demo, e-mail único de acesso, expiração, cota e rejeição por e-mail já utilizado."
+        colaboradores-codigos-descripciones-uvr-admin:
+            title: "Colaboradores — códigos, descrições e UVR (Gestão)"
+            summary: "Gestão governada de catálogos e valorações UVR pelo painel interno de Gestão."
+        operador-operaciones:
+            title: "Operador — Operações comerciais"
+            summary: "Vínculos, revisão de solicitações, estados, notas, PDF, aprovação e gate INVOICE_NINJA_WRITE_ENABLED."
+        administrador-portal-clientes:
+            title: "Administrador — Portal do cliente"
+            summary: "Organizações, membros/funções, contratos, verificação de pagamento, habilitações e vencimentos."
+        cobranza-invoice-ninja:
+            title: "Faturamento — Invoice Ninja"
+            summary: "Orçamento, fatura, cobrança e registro manual da evidência no sistema próprio."
+        administrativo-sitio:
+            title: "Administrativo — passos e telas por caso"
+            summary: "Guia passo a passo pelos menus e botões do site para cadastros de clientes, colaboradores, vínculos, cobranças, habilitações e demo da API."
+
 a11y:
     skip: "Ir para o conteúdo"
 

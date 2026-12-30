@@ -5,7 +5,9 @@ declare(strict_types=1);
 /**
  * Manuales operativos del proyecto (docs/manuales/*.md) publicados en el sitio.
  *
- * - Una sola fuente: los archivos Markdown de docs/manuales/.
+ * - Una sola fuente por idioma: docs/manuales/{es-AR,en-US,pt-BR}/*.md, con
+ *   capturas compartidas en docs/manuales/capturas/. El locale web `en` usa los
+ *   manuales en-US (inglés de EE. UU., og:locale en_US).
  * - HTML/CSS con estilo de impresión (@media print) para exportar a PDF desde
  *   el navegador sin mantener una segunda versión.
  * - Los manuales internos (ADM, OPS, PADM, COB, SIT) exigen sesión de /admin y
@@ -38,6 +40,12 @@ $locale = I18n::boot($routeLocale);
 
 $manualsDir = dirname(__DIR__) . '/docs/manuales';
 $capturesDir = $manualsDir . '/capturas';
+/** Locale del sitio → carpeta de manuales (inglés de EE. UU. = en-US). */
+$manualLocale = match ($locale) {
+    'en' => 'en-US',
+    'pt-BR' => 'pt-BR',
+    default => 'es-AR',
+};
 
 /** Contexto compartido por el renderer (el script se incluye dentro del Router). */
 function manual_context(?string $locale = null, ?string $capturesDir = null): array
@@ -102,7 +110,7 @@ function manual_capture_file(string $code): ?string
 function manual_capture_caption(string $raw, string $code): string
 {
     $plain = trim(html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-    if (preg_match('/pie sugerido:\s*[«"]([^»"]+)[»"]/u', $plain, $m) === 1) {
+    if (preg_match('/(?:pie sugerido|suggested caption|legenda sugerida):\s*[«"]([^»"]+)[»"]/u', $plain, $m) === 1) {
         return trim($m[1]);
     }
 
@@ -155,61 +163,47 @@ if ($captureFilename !== null) {
 $t = static fn (string $key, array $parameters = []): string => trans($key, $parameters, $locale);
 $esc = static fn (string $value): string => e($value);
 
-/** @var list<array{slug:string,file:string,title:string,summary:string,internal:bool,group:string}> */
+/** @var list<array{slug:string,file:string,internal:bool,group:string}> */
 $manuals = [
     [
         'slug' => 'cliente-portal-clientes',
         'file' => 'manual-cliente-portal-clientes.md',
-        'title' => 'Cliente — Portal de clientes',
-        'summary' => 'Invitación, login y reset, organización, miembros, credenciales API, solicitud de servicios, facturación y soporte.',
         'internal' => false,
         'group' => 'public',
     ],
     [
         'slug' => 'demo-api',
         'file' => 'manual-demo-api.md',
-        'title' => 'Demo API',
-        'summary' => 'Solicitud de clave demo, correo único de acceso, vencimiento, cuota y rechazo por email ya usado.',
         'internal' => false,
         'group' => 'public',
     ],
     [
         'slug' => 'colaboradores-codigos-descripciones-uvr-admin',
         'file' => 'manual-colaboradores-codigos-descripciones-uvr-admin.md',
-        'title' => 'Colaboradores — códigos, descripciones y UVR (Gestión)',
-        'summary' => 'Gestión gobernada de catálogos y valoraciones UVR desde el panel interno de Gestión.',
         'internal' => true,
         'group' => 'internal',
     ],
     [
         'slug' => 'operador-operaciones',
         'file' => 'manual-operador-operaciones.md',
-        'title' => 'Operador — Operaciones comerciales',
-        'summary' => 'Vínculos, revisión de solicitudes, estados, notas, PDF, aprobación y gate INVOICE_NINJA_WRITE_ENABLED.',
         'internal' => true,
         'group' => 'internal',
     ],
     [
         'slug' => 'administrador-portal-clientes',
         'file' => 'manual-administrador-portal-clientes.md',
-        'title' => 'Administrador — Portal de clientes',
-        'summary' => 'Organizaciones, miembros/roles, contratos, verificación de pago, habilitaciones y vencimientos.',
         'internal' => true,
         'group' => 'internal',
     ],
     [
         'slug' => 'cobranza-invoice-ninja',
         'file' => 'manual-cobranza-invoice-ninja.md',
-        'title' => 'Cobranza — Invoice Ninja',
-        'summary' => 'Presupuesto, factura, cobro y registro manual de la evidencia en el sistema propio.',
         'internal' => true,
         'group' => 'internal',
     ],
     [
         'slug' => 'administrativo-sitio',
         'file' => 'manual-administrativo-sitio.md',
-        'title' => 'Administrativo — pasos y pantallas por caso',
-        'summary' => 'Guía paso a paso por menús y botones del sitio para altas de clientes, colaboradores, vínculos, cobros, habilitaciones y demo API.',
         'internal' => true,
         'group' => 'internal',
     ],
@@ -217,6 +211,8 @@ $manuals = [
 
 $manualIndex = [];
 foreach ($manuals as $manual) {
+    $manual['title'] = $t('manuals.items.' . $manual['slug'] . '.title');
+    $manual['summary'] = $t('manuals.items.' . $manual['slug'] . '.summary');
     $manualIndex[$manual['slug']] = $manual;
 }
 
@@ -532,19 +528,19 @@ function manual_render_markdown(string $markdown): string
 }
 
 $manualContent = '';
-$manualTitle = 'Manuales operativos';
+$manualTitle = $t('manuals.meta.title');
 $robots = 'index, follow';
 
 if ($notFound) {
     http_response_code(404);
-    $manualTitle = 'Manual no encontrado';
+    $manualTitle = $t('manuals.not_found.title');
     $robots = 'noindex, follow';
 } elseif ($selected !== null) {
-    $path = $manualsDir . '/' . $selected['file'];
+    $path = $manualsDir . '/' . $manualLocale . '/' . $selected['file'];
     if (!is_file($path)) {
         http_response_code(404);
         $notFound = true;
-        $manualTitle = 'Manual no disponible';
+        $manualTitle = $t('manuals.unavailable.title');
         $robots = 'noindex, follow';
     } else {
         $rawMarkdown = (string) file_get_contents($path);
@@ -590,7 +586,7 @@ $manualHref = static fn (string $targetSlug): string => I18n::localizedPath($loc
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $esc($manualTitle) ?> | Origen Salud</title>
-    <meta name="description" content="Manuales operativos de Origen Salud: cliente, colaboradores, operaciones, administración, cobranza y demo API.">
+    <meta name="description" content="<?= $esc($t('manuals.meta.description')) ?>">
     <meta name="robots" content="<?= $esc($robots) ?>">
     <meta property="og:type" content="website">
     <meta property="og:title" content="<?= $esc($manualTitle) ?> | Origen Salud">
@@ -691,50 +687,50 @@ require dirname(__DIR__) . '/portal/Views/partials/header.php';
 
 <main id="main">
     <div class="container manuals-shell">
-        <aside class="manuals-sidebar" aria-label="Índice de manuales">
-            <p class="manuals-sidebar__title">Índice de manuales</p>
+        <aside class="manuals-sidebar" aria-label="<?= $esc($t('manuals.sidebar.label')) ?>">
+            <p class="manuals-sidebar__title"><?= $esc($t('manuals.sidebar.title')) ?></p>
             <ul class="manuals-nav">
-                <li><a href="<?= $esc(I18n::localizedPath($locale, '/manuales')) ?>" <?= $slug === '' ? 'class="is-active" aria-current="page"' : '' ?>>Todos los manuales</a></li>
+                <li><a href="<?= $esc(I18n::localizedPath($locale, '/manuales')) ?>" <?= $slug === '' ? 'class="is-active" aria-current="page"' : '' ?>><?= $esc($t('manuals.sidebar.all')) ?></a></li>
             </ul>
-            <p class="manuals-sidebar__title">Públicos</p>
+            <p class="manuals-sidebar__title"><?= $esc($t('manuals.sidebar.public')) ?></p>
             <ul class="manuals-nav">
                 <?php foreach ($publicManuals as $item): ?>
                     <li><a href="<?= $esc($manualHref($item['slug'])) ?>" <?= $slug === $item['slug'] ? 'class="is-active" aria-current="page"' : '' ?>><?= $esc($item['title']) ?></a></li>
                 <?php endforeach; ?>
             </ul>
             <?php if ($internalManuals !== []): ?>
-                <p class="manuals-sidebar__title">Internos (sesión de Administración)</p>
+                <p class="manuals-sidebar__title"><?= $esc($t('manuals.sidebar.internal')) ?></p>
                 <ul class="manuals-nav">
                     <?php foreach ($internalManuals as $item): ?>
                         <li><a href="<?= $esc($manualHref($item['slug'])) ?>" <?= $slug === $item['slug'] ? 'class="is-active" aria-current="page"' : '' ?>><?= $esc($item['title']) ?></a></li>
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>
-            <p class="manuals-sidebar__note">Para exportar a PDF: usar el botón «Imprimir / Guardar como PDF» del navegador.</p>
+            <p class="manuals-sidebar__note"><?= $esc($t('manuals.sidebar.note')) ?></p>
         </aside>
 
         <div class="manuals-main">
             <div class="manuals-topbar">
-                <nav class="manuals-breadcrumb" aria-label="Ruta de navegación">
+                <nav class="manuals-breadcrumb" aria-label="<?= $esc($t('manuals.breadcrumb.label')) ?>">
                     <ol>
-                        <li><a href="<?= $esc(I18n::localizedPath($locale, '/')) ?>">Inicio</a></li>
-                        <li><a href="<?= $esc(I18n::localizedPath($locale, '/manuales')) ?>">Manuales</a></li>
+                        <li><a href="<?= $esc(I18n::localizedPath($locale, '/')) ?>"><?= $esc($t('manuals.breadcrumb.home')) ?></a></li>
+                        <li><a href="<?= $esc(I18n::localizedPath($locale, '/manuales')) ?>"><?= $esc($t('manuals.breadcrumb.manuals')) ?></a></li>
                         <?php if ($selected !== null && !$notFound): ?><li aria-current="page"><?= $esc($selected['title']) ?></li><?php endif; ?>
                     </ol>
                 </nav>
-                <button class="manuals-print" type="button" onclick="window.print()">Imprimir / Guardar como PDF</button>
+                <button class="manuals-print" type="button" onclick="window.print()"><?= $esc($t('manuals.print')) ?></button>
             </div>
 
             <?php if ($notFound): ?>
-                <h1>Manual no encontrado</h1>
-                <p>Volvé al <a href="<?= $esc(I18n::localizedPath($locale, '/manuales')) ?>">índice de manuales</a>.</p>
+                <h1><?= $esc($t('manuals.not_found.title')) ?></h1>
+                <p><?= $esc($t('manuals.not_found.before')) ?> <a href="<?= $esc(I18n::localizedPath($locale, '/manuales')) ?>"><?= $esc($t('manuals.not_found.link')) ?></a><?= $esc($t('manuals.not_found.after')) ?></p>
             <?php elseif ($selected === null): ?>
-                <h1>Manuales operativos</h1>
-                <p>Guías paso a paso con las capturas de pantalla indicadas entre paréntesis en cada procedimiento. Cada manual puede imprimirse o guardarse como PDF desde el botón superior.</p>
+                <h1><?= $esc($t('manuals.meta.title')) ?></h1>
+                <p><?= $esc($t('manuals.lead')) ?></p>
                 <div class="manuals-card-grid">
                     <?php foreach (array_merge($publicManuals, $internalManuals) as $item): ?>
                         <a class="manuals-card" href="<?= $esc($manualHref($item['slug'])) ?>">
-                            <span class="manuals-card__tag <?= $item['internal'] ? 'manuals-card__tag--internal' : '' ?>"><?= $item['internal'] ? 'Interno' : 'Público' ?></span>
+                            <span class="manuals-card__tag <?= $item['internal'] ? 'manuals-card__tag--internal' : '' ?>"><?= $esc($item['internal'] ? $t('manuals.tag.internal') : $t('manuals.tag.public')) ?></span>
                             <h2><?= $esc($item['title']) ?></h2>
                             <p><?= $esc($item['summary']) ?></p>
                         </a>

@@ -25,6 +25,56 @@ nav:
 
     access_api: "API access request"
 
+manuals:
+    meta:
+        title: "Operations manuals"
+        description: "Origen Salud operations manuals: client, collaborators, operations, administration, billing and API demo."
+    lead: "Step-by-step guides with the screenshots indicated in parentheses in each procedure. Each manual can be printed or saved as a PDF using the button above."
+    sidebar:
+        label: "Manuals index"
+        title: "Manuals index"
+        all: "All manuals"
+        public: "Public"
+        internal: "Internal (Administration session)"
+        note: "To export as PDF: use the browser's «Print / Save as PDF» button."
+    breadcrumb:
+        label: "Breadcrumb"
+        home: "Home"
+        manuals: "Manuals"
+    print: "Print / Save as PDF"
+    tag:
+        public: "Public"
+        internal: "Internal"
+    not_found:
+        title: "Manual not found"
+        before: "Return to the"
+        link: "manuals index"
+        after: "."
+    unavailable:
+        title: "Manual unavailable"
+    items:
+        cliente-portal-clientes:
+            title: "Client — Client portal"
+            summary: "Invitation, sign-in and password reset, organization, members, API credentials, service requests, billing and support."
+        demo-api:
+            title: "API demo"
+            summary: "Demo key request, one-time access email, expiration, quota and rejection for an already used email."
+        colaboradores-codigos-descripciones-uvr-admin:
+            title: "Collaborators — codes, descriptions and UVR (Management)"
+            summary: "Governed management of catalogs and UVR valuations from the internal Management panel."
+        operador-operaciones:
+            title: "Operator — Commercial operations"
+            summary: "Links, request review, statuses, notes, PDF, approval and the INVOICE_NINJA_WRITE_ENABLED gate."
+        administrador-portal-clientes:
+            title: "Administrator — Client portal"
+            summary: "Organizations, members/roles, contracts, payment verification, enablements and expirations."
+        cobranza-invoice-ninja:
+            title: "Billing — Invoice Ninja"
+            summary: "Quote, invoice, payment and manual recording of evidence in the internal system."
+        administrativo-sitio:
+            title: "Administrative — steps and screens by case"
+            summary: "Step-by-step guide to site menus and buttons for client and collaborator onboarding, links, payments, enablements and API demo."
+
 a11y:
     skip: "Skip to content"
 
