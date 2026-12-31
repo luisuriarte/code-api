@@ -239,6 +239,14 @@ final class FreeScoutService
      */
     private function request(string $method, string $path, array $query = [], ?array $jsonBody = null): array
     {
+        if (!class_exists(\OrigenSalud\Portal\Services\HttpClient::class)) {
+            $root = defined('BASE_PATH') ? BASE_PATH : dirname(__DIR__, 2);
+            $file = $root . '/portal/Services/HttpClient.php';
+            if (is_file($file)) {
+                require_once $file;
+            }
+        }
+
         $url = $this->baseUrl . $path;
         if ($query !== []) {
             $url .= '?' . http_build_query($query);
