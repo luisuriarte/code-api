@@ -6,8 +6,8 @@ declare(strict_types=1);
  * Manuales operativos del proyecto (docs/manuales/*.md) publicados en el sitio.
  *
  * - Una sola fuente por idioma: docs/manuales/{es-AR,en-US,pt-BR}/*.md, con
- *   capturas compartidas en docs/manuales/capturas/. El locale web `en` usa los
- *   manuales en-US (inglés de EE. UU., og:locale en_US).
+ *   capturas en docs/manuales/capturas/{es-AR,en-US,pt-BR}/ (respaldo en es-AR
+ *   y raíz legacy). El locale web `en` usa los manuales en-US (inglés de EE. UU., og:locale en_US).
  * - HTML/CSS con estilo de impresión (@media print) para exportar a PDF desde
  *   el navegador sin mantener una segunda versión.
  * - Los manuales internos (ADM, OPS, PADM, COB, SIT) exigen sesión de /admin y
@@ -48,20 +48,23 @@ $manualLocale = match ($locale) {
 };
 
 /** Contexto compartido por el renderer (el script se incluye dentro del Router). */
-function manual_context(?string $locale = null, ?string $capturesDir = null): array
+function manual_context(?string $locale = null, ?string $capturesDir = null, ?string $manualLocale = null): array
 {
-    static $ctx = ['locale' => 'es-AR', 'capturesDir' => ''];
+    static $ctx = ['locale' => 'es-AR', 'capturesDir' => '', 'manualLocale' => 'es-AR'];
     if ($locale !== null) {
         $ctx['locale'] = $locale;
     }
     if ($capturesDir !== null) {
         $ctx['capturesDir'] = $capturesDir;
     }
+    if ($manualLocale !== null) {
+        $ctx['manualLocale'] = $manualLocale;
+    }
 
     return $ctx;
 }
 
-manual_context($locale, $capturesDir);
+manual_context($locale, $capturesDir, $manualLocale);
 
 /**
  * Valida un archivo de captura por prefijo de manual (CLI/DEMO públicos;
@@ -89,15 +92,38 @@ function manual_capture_url(string $filename, string $locale): string
     return I18n::localizedPath($locale, '/manuales/captura') . '?f=' . rawurlencode($filename);
 }
 
+/** Resuelve la ruta en disco de una captura: idioma actual, luego es-AR y raíz legacy. */
+function manual_capture_resolve_path(string $filename, string $capturesDir, string $manualLocale): ?string
+{
+    if (manual_capture_info($filename) === null) {
+        return null;
+    }
+
+    $dirs = array_values(array_unique([
+        $capturesDir . '/' . $manualLocale,
+        $capturesDir . '/es-AR',
+        $capturesDir,
+    ]));
+
+    foreach ($dirs as $dir) {
+        $candidate = $dir . '/' . $filename;
+        if (is_file($candidate)) {
+            return $candidate;
+        }
+    }
+
+    return null;
+}
+
 /** Busca la imagen correspondiente a un marcador «Captura XX-NN». */
 function manual_capture_file(string $code): ?string
 {
-    $capturesDir = manual_context()['capturesDir'];
+    $ctx = manual_context();
 
     foreach (['Captura ' . $code, $code] as $stem) {
         foreach (['png', 'jpg', 'jpeg', 'webp'] as $ext) {
             $candidate = $stem . '.' . $ext;
-            if (manual_capture_info($candidate) !== null && is_file($capturesDir . '/' . $candidate)) {
+            if (manual_capture_resolve_path($candidate, $ctx['capturesDir'], $ctx['manualLocale']) !== null) {
                 return $candidate;
             }
         }
@@ -131,7 +157,9 @@ if (is_string($seoRequestPath)) {
 if ($captureFilename !== null) {
     $filename = rawurldecode($captureFilename);
     $captureInfo = manual_capture_info($filename);
-    $capturePath = $captureInfo !== null ? $capturesDir . '/' . $filename : null;
+    $capturePath = $captureInfo !== null
+        ? manual_capture_resolve_path($filename, $capturesDir, $manualLocale)
+        : null;
 
     if ($capturePath === null || !is_file($capturePath)) {
         http_response_code(404);
