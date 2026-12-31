@@ -604,8 +604,8 @@ foreach (I18n::SUPPORTED as $supported) {
     ];
 }
 
-$publicManuals = array_values(array_filter($manuals, static fn (array $m): bool => !$m['internal']));
-$internalManuals = $isAdmin ? array_values(array_filter($manuals, static fn (array $m): bool => $m['internal'])) : [];
+$publicManuals = array_values(array_filter($manualIndex, static fn (array $m): bool => !$m['internal']));
+$internalManuals = $isAdmin ? array_values(array_filter($manualIndex, static fn (array $m): bool => $m['internal'])) : [];
 $manualHref = static fn (string $targetSlug): string => I18n::localizedPath($locale, '/manuales/' . $targetSlug);
 ?>
 <!doctype html>
