@@ -243,6 +243,9 @@ final class Config
     public static function freeScout(): array
     {
         $url = self::externalPortalUrl('FREESCOUT_API_URL') ?? '';
+        // El servicio agrega /api/... a cada llamada; tolerar que el .env
+        // incluya el sufijo /api evita URLs del tipo /api/api/customers.
+        $url = preg_replace('#/api$#', '', $url) ?? $url;
         $apiKey = trim((string) env('FREESCOUT_API_KEY', ''));
         $mailboxId = max(0, (int) env('FREESCOUT_MAILBOX_ID', 0));
 

@@ -53,7 +53,9 @@ final class FreeScoutService
             return ['ok' => false, 'items' => [], 'error' => $customerResp['error']];
         }
 
-        $customers = $customerResp['data']['_embedded']['customers'] ?? [];
+        $customers = $customerResp['data']['_embedded']['customers']
+            ?? $customerResp['data']['data']
+            ?? [];
         if (!is_array($customers) || $customers === []) {
             return ['ok' => true, 'items' => [], 'error' => null];
         }
@@ -68,12 +70,15 @@ final class FreeScoutService
             'sortField' => 'updatedAt',
             'sortOrder' => 'desc',
             'pageSize' => 25,
+            'limit' => 25,
         ]);
         if (!$convResp['ok']) {
             return ['ok' => false, 'items' => [], 'error' => $convResp['error']];
         }
 
-        $raw = $convResp['data']['_embedded']['conversations'] ?? [];
+        $raw = $convResp['data']['_embedded']['conversations']
+            ?? $convResp['data']['data']
+            ?? [];
         if (!is_array($raw)) {
             return ['ok' => true, 'items' => [], 'error' => null];
         }
@@ -265,11 +270,15 @@ final class FreeScoutService
 
         $response = HttpClient::request($method, $url, $headers, $body, 8);
         if (!$response['ok']) {
+            $error = is_string($response['error'] ?? null) && $response['error'] !== ''
+                ? $response['error']
+                : 'http_' . (int) $response['status'];
+
             return [
                 'ok' => false,
                 'status' => $response['status'],
                 'data' => [],
-                'error' => is_string($response['error'] ?? null) ? $response['error'] : 'http_error',
+                'error' => $error,
             ];
         }
 

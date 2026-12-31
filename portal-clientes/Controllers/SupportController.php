@@ -38,6 +38,8 @@ final class SupportController
                 $tickets = $list['items'];
             } else {
                 $ticketsError = $list['error'];
+                // Solo el código de error, sin correos ni credenciales.
+                error_log('[freescout] tickets_error: ' . (string) ($ticketsError ?? 'unknown'));
             }
 
             if ($ticketId > 0) {

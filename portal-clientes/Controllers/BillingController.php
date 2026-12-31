@@ -64,6 +64,9 @@ final class BillingController
     private static function resolvePortalAccess(array $context): array
     {
         $billingUrl = Config::billingPortalUrl();
+        if ($billingUrl !== null) {
+            $billingUrl = self::normalizeInPortalUrl($billingUrl);
+        }
         $requiresPassword = false;
         $direct = false;
 
@@ -96,5 +99,26 @@ final class BillingController
             'password_required' => $requiresPassword,
             'direct' => $direct,
         ];
+    }
+
+    /**
+     * Si la URL configurada apunta al host de Invoice Ninja pero no al portal
+     * del cliente (/client...), la normaliza para no abrir el escritorio del
+     * personal (/dashboard) cuando no hay magic link disponible.
+     */
+    private static function normalizeInPortalUrl(string $url): string
+    {
+        $inBaseUrl = rtrim((string) Config::invoiceNinja()['base_url'], '/');
+        $inHost = strtolower((string) parse_url($inBaseUrl, PHP_URL_HOST));
+        $urlHost = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $path = (string) parse_url($url, PHP_URL_PATH);
+
+        if ($inHost !== '' && $urlHost === $inHost
+            && ($path === '' || $path === '/' || !str_starts_with($path, '/client'))
+        ) {
+            return $inBaseUrl . '/client';
+        }
+
+        return $url;
     }
 }
