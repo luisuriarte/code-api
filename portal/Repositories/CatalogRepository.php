@@ -1434,7 +1434,7 @@ final class CatalogRepository
         $codeLike = $byKey || preg_match('/[0-9]/', $term) === 1;
         $tokens = $byKey ? [] : self::searchTokens($term);
         $tokenPrefilter = implode(' OR ', array_map(
-            static fn (int $i): string => "unaccent((l.value)::text) ILIKE unaccent((:{$p}_t{$i})::text)",
+            static fn (int $i): string => "f_unaccent(l.value) ILIKE f_unaccent((:{$p}_t{$i})::text)",
             array_keys($tokens)
         ));
         $matched = $byKey
